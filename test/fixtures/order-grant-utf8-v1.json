@@ -1,0 +1,28 @@
+{
+  "digest": "d119311a24d934393a728eb86cf2d19fda64bc46684166dc905f86870e6650ca",
+  "grant": {
+    "deposit": "41c89c9d59fab821ac426eca46f8fda371611bb799",
+    "deposit_root": "0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12",
+    "energy": 2000000,
+    "expires_at_ms": 1700003600000,
+    "fee_budget_sun": 300000000,
+    "fee_cover_permille": 50,
+    "lease_seconds": 86400,
+    "max_fee_limit_sun": 100000000,
+    "max_target_sun": "100000000",
+    "min_part_energy": 500000,
+    "network_id": "2222222222222222222222222222222222222222222222222222222222222222",
+    "operator": "414a62316623ad457f02cdc5d997ded67a383ec569",
+    "operator_epoch": 1,
+    "order_id": "order-1",
+    "owner": "4199c851eaa3c3976914d63b822c67e201ec0bfbb8",
+    "payment_budget_sun": 2000000,
+    "pool": "411111111111111111111111111111111111111111",
+    "price_sun_per_million_energy_day": 1000000,
+    "receiver": "414444444444444444444444444444444444444444",
+    "resource": 1,
+    "signature_scheme": "tip191_utf8_v1"
+  },
+  "payload": "67d0549895da53a3c3c6c15e50b12fe0b557ec33bffb0f9dd97df6b7e7484e2a",
+  "signing_message": "TEP standing energy order UTF-8 v2\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: order-1\nnetwork_id: 2222222222222222222222222222222222222222222222222222222222222222\npool: 411111111111111111111111111111111111111111\nowner: 4199c851eaa3c3976914d63b822c67e201ec0bfbb8\ndeposit: 41c89c9d59fab821ac426eca46f8fda371611bb799\ndeposit_root: 0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12\noperator: 414a62316623ad457f02cdc5d997ded67a383ec569\noperator_epoch: 1\nreceiver: 414444444444444444444444444444444444444444\nresource: 1\nenergy: 2000000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 1000000\npayment_budget_sun: 2000000\nfee_budget_sun: 300000000\nmax_fee_limit_sun: 100000000\nmax_target_sun: 100000000\nmin_part_energy: 500000\nfee_cover_permille: 50\nexpires_at_ms: 1700003600000"
+}

@@ -1,0 +1,91 @@
+// The wiki: what a holder of TEP and what a renter of Energy asks before trusting the pool,
+// each question a heading that opens its answer. Nothing is done here. What it says about the
+// safety of funds is what the contract and the operator's code enforce, no more; what they do
+// not promise is said as plainly. The numbers are the network's and the pool's of the moment.
+import {escapeHtml as e,formatUnits as amount,number} from '../format.mjs';
+import {timeSpan,exitPeriod,apyLabel,apyNote} from '../pool-words.mjs';
+import {live} from './text.mjs';
+// Said to both: the rules are to be fixed for good once the contract is final.
+const IMMUTABLE='The contract will be made immutable: once it is final, no key will be able to change its rules.';
+export const HOLDERS={name:'holders',title:'For TEP holders',items:({dashboard:d})=>{
+    const tep=d?.tep, rate=tep?.nav?.one_tep_sun, apy=apyLabel(tep);
+    // The holders' part of every payment, said once the operator has set one; and how often
+    // what came in is counted to the holders, where the pool has a rewards contract.
+    const permille=d?.reward_policy.reward_holders_permille??'0';
+    const part=BigInt(permille)>0n?amount(permille,1,1)+'%':null;
+    const every=d?.rewards.contract?timeSpan(d.rewards.period_seconds):null;
+    const days=d?.unstake_delay_days, unstake=typeof days==='string'&&/^[1-9][0-9]{0,3}$/.test(days)?days+(days==='1'?' day':' days'):null;
+    return [
+      ['tep','What is TEP?',[
+        'The pool is a contract on the TRON network. It stakes TRX and rents out the Energy the stake gives. TEP is its share token: it says what part of the pool is yours.',
+        'The pool has a rate, TRX for 1 TEP'+(rate!=null?': now '+live(amount(rate,6,6)+' TRX'):'')+'. Income is added to the pool without new TEP being issued, so the rate grows with it.']],
+      ['custody','Where are my TRX kept?',[
+        'In the pool contract, staked there. Not in the operator&rsquo;s wallet. Every deposit and exit is signed by your wallet; the site never receives your keys.',
+        'They leave the contract in one way: as the payout of an exit, to the address that asked for it. It can go to no other address.',
+        'The operator&rsquo;s key delegates Energy for paid orders, votes with the stake and adds income to the pool. It cannot take the TRX behind TEP.',
+        IMMUTABLE]],
+      ['less','Can I get back fewer TRX than I put in?',[
+        'The contract takes nothing from the pool: no fee on entering or leaving, no charge on the stake. So the rate of TEP does not go down.',
+        'Amounts are rounded down, by a fraction too small to see. You pay the network fee of your own transactions.',
+        'The yield is not promised. And the TRX of an exit are fixed when you ask for it: they earn nothing while you wait for the payout.']],
+      ['yield','Where does the yield come from?',[
+        'One source is held by the contract: the staking rewards. The pool votes with its stake, and what the network pays for the votes goes into the pool. It can be sent nowhere else: exits that wait are paid from it first, and the rest is staked again and gives the pool more Energy.',
+        'The other is what renters pay for Energy. The pool contract splits every payment in the transaction that delivers the Energy: a part goes to the rewards contract of the holders, the rest to the operator. The operator sets the part'+(part?': now '+live(part)+' of every payment':'')+'. It can change, and can be nothing.',
+        'What comes into the rewards contract is counted to the holders of TEP'+(every?' every '+live(every.replace(/^1 /,'')):'')+', by the balances they held at the count before. The operator&rsquo;s service keeps this count, not the contract. The contract pays a holder only against a statement of the count signed by the operator&rsquo;s key: never more than it says, and never while more is counted in all than came in.',
+        'What one rental pays the holders is not counted at once: it is spread evenly over the time of the rental.',
+        'The operator can also add TRX of its own part to the pool: no new TEP are issued, so the rate of TEP grows.',
+        (apy!=='—'?'The yield now: '+live(apy+' a year')+', ':'The yield is not known yet: ')+e(apyNote(tep).replace(/^./,c=>c.toLowerCase()))+'. It is an estimate, not a promise. The rewards you claim are not part of this number.']],
+      ['rewards','How do I take my rewards?',[
+        'On the <a class="inline-link" href="#/stake">Stake</a> tab, with Claim. The TRX come from the rewards contract to your address; your wallet signs the transaction and pays its network fee.',
+        'You take them when you like. What was counted to you stays yours if you later send or return your TEP.',
+        'A claim needs a statement the operator&rsquo;s key has just signed. It holds for ten minutes at most: it ends sooner when the administrator sets the operator anew or voids the statements given. The site gets a new one for each claim. Without the operator there is none.']],
+      ['enter','How do I get TEP?',[
+        'On the <a class="inline-link" href="#/stake">Stake</a> tab you deposit TRX and the pool stakes them. The TEP are counted at the rate of that moment.',
+        'They are in your wallet with the same transaction: yours to hold, send or return.']],
+      ['leave','How long does leaving take?',[
+        'You return TEP and the pool unstakes the TRX behind them. '+e(exitPeriod(d)),
+        'An exit can be turned back until its group is closed. That happens when the unstaking for it begins, or sooner: any address may close the group. The TEP come back to your wallet at the rate of that moment.']],
+      ['alone','Can I get my TRX back if the site and the operator are gone?',[
+        'Yes. Every step of an exit is a function of the contract that any address can call. None needs this site, the operator or an administrator. Rewards you have not claimed are another matter: a claim needs the operator&rsquo;s signature.',
+        'You return your TEP to the contract from your wallet. Within minutes the stake your exit needs cannot be delegated to new rentals.',
+        'Stake that is rented out comes back when its rental ends: anyone can undelegate it then. Anyone can start the unstaking; after the network&rsquo;s '+(unstake?live(unstake):'unstaking time')+' anyone can collect the TRX and send your payout, and it goes only to your address.',
+        'The pool may have the TRX for your exit already. Then nothing is unstaked for it, and settleEpochs closes its group and marks it ready. A payout is possible once the contract says that the group is ready; if it does not yet, call settleEpochs again later.',
+        'Leave with an ordinary wallet. The TRX are sent as a plain transfer: a contract that needs more than 2,300 Energy to receive them cannot be paid.',
+        'All of it is on the blockchain. The contract, your exit and the rentals with their ends can be read from any TRON node or explorer. The functions, in order: unmint, endLease, unstake, collectUnfrozen, settleEpochs, withdraw.']]];
+  }};
+export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>{
+    const terms=d?.rental_terms, cost=d?.fill_cost, floor=d?.minimum_price_sun_per_million_energy_day;
+    const recovery=timeSpan(terms?.recovery_seconds);
+    const minimum=floor&&BigInt(floor)>0n?amount(floor,6,6)+' SUN':null;
+    return [
+      ['price','How is the price of Energy counted?',[
+        'You name the price yourself, in SUN per 1 Energy per day. The order with the higher price is served first; of orders at one price, the one placed earlier.',
+        'Payment = Energy × price × days charged. The days charged are the rental period'+(recovery?' and '+live(recovery)+' more':' and the recovery time')+': used Energy takes that long to come back, and the stake behind it cannot be rented again sooner.',
+        (minimum?'The lowest price the pool takes now: '+live(minimum)+' per 1 Energy per day. ':'The pool has no lowest price now. ')+
+          (terms?'The smallest order: '+live(number(terms.min_order_energy)+' Energy')+'.':''),
+        'You pay only for what was delivered. What an order did not spend stays in your payment wallet.']],
+      ['fees','What else do I pay?',[
+        'The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it.'+(terms&&BigInt(terms.fee_cover_permille)>0n?' The pool gives a discount on it: up to '+live(amount(terms.fee_cover_permille,1,1)+'%')+' of what the delivery pays.':''),
+        (cost?'At the network&rsquo;s prices now: up to '+live(amount(cost.first_fee_limit_sun,6,2)+' TRX')+' for the Energy of the first delivery of an order and up to '+live(amount(cost.next_fee_limit_sun,6,2)+' TRX')+' for that of each next one, and '+live(amount(cost.network_fee_sun,6,2)+' TRX')+' set aside for the Bandwidth of each. ':'')+
+          'Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. It does not pay for the Bandwidth. For that the network first checks the wallet&rsquo;s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.']],
+      ['locked','Can the Energy be taken back before the end?',[
+        'No. The contract refuses to reduce or shorten a rental until its end: neither the operator nor anyone else can take it back sooner.',
+        'Payment and delivery are one transaction. Either both happen or neither: a payment is never taken for Energy that did not arrive.',
+        'What is delegated to you is stake of the pool. The Energy it gives is the network&rsquo;s figure for that stake and moves a little with the network.',
+        'After the end the stake returns to the pool.',
+        IMMUTABLE]],
+      ['wallet','What is the payment wallet?',[
+        'An address of your own inside the pool&rsquo;s service. You top it up, and your orders are paid from it.',
+        'Its key is kept by the operator, not by you, and the contract does not know your orders. It is the operator&rsquo;s service that checks each payment from it against the order your wallet signed: the receiver, the Energy, the price, the period, the fee limit and the date it ends.',
+        'What is not reserved for an order can be withdrawn, and only to your own address. Keep there what your orders need.']],
+      ['parts','Can my order be filled in parts?',[
+        'Only if you allow it. An order is delivered whole unless you set &ldquo;Max partial executions&rdquo; in it; then it may arrive in up to that many parts, as the pool has free stake.',
+        'The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.',
+        'The number sets two things. The smallest part is your Energy divided by it'+(terms?', and cannot be under '+live(number(terms.min_part_energy)+' Energy'):'')+'; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee, less the discount on it.',
+        'You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.']],
+      ['cancel','Can I cancel an order?',[
+        'Yes, at any time, and one that is partly delivered too.',
+        'What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet.',
+        'A delivery already sent to the network cannot be called back: it may still arrive and be paid, or expire. What it holds stays reserved until that is known.',
+        'An order that is not filled in time ends by itself in the same way. So does one whose Energy has come to need more stake than you signed for.']]];
+  }};

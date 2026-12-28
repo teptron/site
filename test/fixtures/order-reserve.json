@@ -1,0 +1,178 @@
+[
+ {
+  "name": "fewer parts fit than were asked for",
+  "energy": "10",
+  "lease_days": "1",
+  "price": "1000000",
+  "max_fills": 4,
+  "recovery_seconds": "0",
+  "fill_cost": {
+   "first_fee_limit_sun": "10000000",
+   "next_fee_limit_sun": "7000000",
+   "network_fee_sun": "500000",
+   "cover_permille": "1000",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "3",
+  "parts": 3,
+  "payment_budget_sun": "12",
+  "fee_budget_sun": "25499994",
+  "max_fee_limit_sun": "10000000",
+  "fees_borne_sun": "6"
+ },
+ {
+  "name": "a payment of one SUN is never paid nothing",
+  "energy": "1",
+  "lease_days": "1",
+  "price": "1000000",
+  "max_fills": 1,
+  "recovery_seconds": "0",
+  "fill_cost": {
+   "first_fee_limit_sun": "10000000",
+   "next_fee_limit_sun": "7000000",
+   "network_fee_sun": "500000",
+   "cover_permille": "1000",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "1",
+  "parts": 1,
+  "payment_budget_sun": "1",
+  "fee_budget_sun": "10500000",
+  "max_fee_limit_sun": "10000000",
+  "fees_borne_sun": "0"
+ },
+ {
+  "name": "an uneven share",
+  "energy": "100000",
+  "lease_days": "3",
+  "price": "60000000",
+  "max_fills": 3,
+  "recovery_seconds": "86400",
+  "fill_cost": {
+   "first_fee_limit_sun": "10670000",
+   "next_fee_limit_sun": "7480000",
+   "network_fee_sun": "640000",
+   "cover_permille": "50",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "33333",
+  "parts": 3,
+  "payment_budget_sun": "24000002",
+  "fee_budget_sun": "26350012",
+  "max_fee_limit_sun": "10670000",
+  "fees_borne_sun": "1200000"
+ },
+ {
+  "name": "a part more than the share",
+  "energy": "11",
+  "lease_days": "1",
+  "price": "5000000",
+  "max_fills": 4,
+  "recovery_seconds": "0",
+  "fill_cost": {
+   "first_fee_limit_sun": "10000000",
+   "next_fee_limit_sun": "7000000",
+   "network_fee_sun": "500000",
+   "cover_permille": "50",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "3",
+  "parts": 3,
+  "payment_budget_sun": "57",
+  "fee_budget_sun": "25500000",
+  "max_fee_limit_sun": "10000000",
+  "fees_borne_sun": "0"
+ },
+ {
+  "name": "seven parts in a week",
+  "energy": "300000",
+  "lease_days": "7",
+  "price": "35500000",
+  "max_fills": 7,
+  "recovery_seconds": "86400",
+  "fill_cost": {
+   "first_fee_limit_sun": "10670000",
+   "next_fee_limit_sun": "7480000",
+   "network_fee_sun": "640000",
+   "cover_permille": "50",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "42857",
+  "parts": 7,
+  "payment_budget_sun": "85200006",
+  "fee_budget_sun": "55770017",
+  "max_fee_limit_sun": "10670000",
+  "fees_borne_sun": "4259997"
+ },
+ {
+  "name": "one part",
+  "energy": "59999",
+  "lease_days": "1",
+  "price": "100000007",
+  "max_fills": 1,
+  "recovery_seconds": "86400",
+  "fill_cost": {
+   "first_fee_limit_sun": "10670000",
+   "next_fee_limit_sun": "7480000",
+   "network_fee_sun": "640000",
+   "cover_permille": "50",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "59999",
+  "parts": 1,
+  "payment_budget_sun": "11999801",
+  "fee_budget_sun": "10710010",
+  "max_fee_limit_sun": "10670000",
+  "fees_borne_sun": "599990"
+ },
+ {
+  "name": "all the fees borne",
+  "energy": "10000000",
+  "lease_days": "3",
+  "price": "60000000",
+  "max_fills": 2,
+  "recovery_seconds": "86400",
+  "fill_cost": {
+   "first_fee_limit_sun": "10670000",
+   "next_fee_limit_sun": "7480000",
+   "network_fee_sun": "640000",
+   "cover_permille": "50",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "5000000",
+  "parts": 2,
+  "payment_budget_sun": "2400000001",
+  "fee_budget_sun": "1650000",
+  "max_fee_limit_sun": "10670000",
+  "fees_borne_sun": "17780000"
+ },
+ {
+  "name": "nothing borne",
+  "energy": "300000",
+  "lease_days": "1",
+  "price": "100000000",
+  "max_fills": 5,
+  "recovery_seconds": "86400",
+  "fill_cost": {
+   "first_fee_limit_sun": "10670000",
+   "next_fee_limit_sun": "7480000",
+   "network_fee_sun": "640000",
+   "cover_permille": "0",
+   "first_cost_sun": "9700000",
+   "next_cost_sun": "6800000"
+  },
+  "min_part_energy": "60000",
+  "parts": 5,
+  "payment_budget_sun": "60000004",
+  "fee_budget_sun": "43790000",
+  "max_fee_limit_sun": "10670000",
+  "fees_borne_sun": "0"
+ }
+]

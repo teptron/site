@@ -1,0 +1,13 @@
+{
+  "name": "teptron-site",
+  "private": true,
+  "description": "The website of Teptron, a pool on TRON: the pages and their tests",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

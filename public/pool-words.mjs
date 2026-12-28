@@ -1,0 +1,38 @@
+// What the page says of the pool in words made of its figures, on the tabs and in the wiki alike.
+/// A span of seconds in the largest unit that says it exactly enough: days, hours, minutes.
+export function timeSpan(seconds) {
+  const n=Number(seconds);
+  if (!(n>0)) return null;
+  const say=(count,unit)=>count+' '+unit+(count===1?'':'s');
+  if (n>=86400&&n%86400===0) return say(n/86400,'day');
+  if (n>=7200) return say(Math.round(n/3600),'hour');
+  return say(Math.max(1,Math.round(n/60)),'minute');
+}
+// How long a share takes to leave the pool: the TRX behind it are unstaked, which takes the
+// time the network sets, and TRX that are rented out are first released. No end is promised:
+// the network has a number of unstakings it takes at once, and the pool starts them at intervals.
+// The days are said where the operator names the network's time.
+export function exitPeriod(dashboard) {
+  const given=dashboard?.unstake_delay_days;
+  const why=', and longer while the TRX it needs are rented out: they are released first.';
+  if (typeof given!=='string'||!/^[1-9][0-9]{0,3}$/.test(given))
+    return 'Leaving the pool usually takes the unstaking time of the network'+why;
+  return 'Leaving the pool usually takes '+given+(given==='1'?' day':' days')+', the unstaking time of the network'+why;
+}
+export function apyLabel(tep) {
+  const apy=tep?.apy_14d;
+  if (apy?.status==='available' && apy.percent!==null) return String(apy.percent)+'%';
+  return '—';
+}
+export function apyNote(tep) {
+  const apy=tep?.apy_14d;
+  if (!tep) return 'Waiting for pool data';
+  if (apy?.status==='available') {
+    // The operator takes the last 14 days, or the history there is when it is shorter.
+    const days=Math.max(1,Math.round(Number(apy.window_ms)/86400000)||14);
+    return 'By the change of the rate over the last '+(days===1?'day':days+' days')+', staking rewards included';
+  }
+  if (apy?.status==='history_invalidated') return 'The history is recalculated after a change of the canonical chain';
+  if (apy?.status==='no_supply') return 'No shares in circulation yet';
+  return 'Collecting history: at least one day is needed';
+}
