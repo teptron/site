@@ -7,6 +7,8 @@
 import {escapeHtml as e} from '../format.mjs';
 // Where the source code is published, or null: then nothing of it is said, here, in the footer and in llms.txt.
 export const GITHUB='https://github.com/teptron';
+// The group for questions and feedback.
+export const TELEGRAM='https://t.me/teptron';
 export const live=text=>'<strong class="wiki-live">'+e(text)+'</strong>';
 /// Plain text as HTML: `code` in backquotes, [words](#/section) and [words](https://…) as links.
 export function rich(text) {

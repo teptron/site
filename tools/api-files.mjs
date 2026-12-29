@@ -8,7 +8,7 @@ import {API,EXAMPLES,METHODS} from '../public/wiki/api.mjs';
 import {CONTRACT} from '../public/wiki/contract.mjs';
 import {HOLDERS,RENTERS} from '../public/wiki/pool.mjs';
 import {CODE} from '../public/wiki/links.mjs';
-import {GITHUB} from '../public/wiki/text.mjs';
+import {GITHUB,TELEGRAM} from '../public/wiki/text.mjs';
 export const SITE='https://pool.example';
 const GROUPS=[...API.filter(group=>!group.faucet),CONTRACT,HOLDERS,RENTERS];
 /// The methods told of: test TRX are asked for on the site.
@@ -71,7 +71,7 @@ export function llms() {
     [to('/api/v1','the network, the pool, the limits'),...EXAMPLES.info.result.getters.map(path=>to(path,small((METHODS['get_'+path.split('/').at(-1)]||METHODS.describe).says)))].join('\n'),
     ...(GITHUB?['## Source code',CODE.map(([title,name,what])=>'- ['+title+']('+GITHUB+'/'+name+'): '+what).join('\n')]:[]),
     '## Optional',
-    '- [Wiki]('+SITE+'/#/wiki): the same for people, needs JavaScript'].join('\n\n')+'\n';
+    '- [Wiki]('+SITE+'/#/wiki): the same for people, needs JavaScript\n- [Telegram]('+TELEGRAM+'): the group for questions and feedback'].join('\n\n')+'\n';
 }
 
 const ref=name=>({$ref:'#/components/schemas/'+name});

@@ -32,3 +32,4 @@
 ## Optional
 
 - [Wiki](https://pool.example/#/wiki): the same for people, needs JavaScript
+- [Telegram](https://t.me/teptron): the group for questions and feedback

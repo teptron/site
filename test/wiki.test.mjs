@@ -200,6 +200,7 @@ test('the links to the source code are one switch: in the wiki, and nothing of i
   for (const name of ['node','contract','site']) assert.ok(told(GITHUB).includes('href=\\"'+GITHUB+'/'+name+'\\"'),name);
   assert.ok(!/github|source code|repositor/i.test(told(null)));
   assert.ok(main(whole()).includes('Source code'));
+  assert.ok(told(null).includes('https://t.me/teptron'));
 });
 
 test('a link of the wiki opens its entry and brings it into view once; a press writes the link of what it opened',async()=>{
