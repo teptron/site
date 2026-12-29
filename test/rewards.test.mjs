@@ -200,29 +200,49 @@ test('over the rewards stands the yield of the same days: what it was, and broke
   const draw=yields=>rewardSchedule({schedule},yields),count=(html,mark)=>html.split(mark).length-1;
   const chart=draw([of(-2,'4.00'),of(-1,'-2.00'),of(0,'6.00'),of(1,'1084.16','0.50','1083.66'),of(2,'3.00')]);
   // One line to today, one broken from today on, meeting on it; a point a day.
-  const lines=[...chart.matchAll(/<polyline class="chart-line([^"]*)" points="([^"]*)"/g)].map(m=>[m[1],m[2].split(' ').map(p=>p.split(',').map(Number))]);
+  const linesOf=html=>[...html.matchAll(/<polyline class="chart-line([^"]*)" points="([^"]*)"/g)].map(m=>[m[1],m[2].split(' ').map(p=>p.split(',').map(Number))]).filter(([kind])=>kind!==' chart-halo');
+  const lines=linesOf(chart);
   assert.deepEqual(lines.map(([kind,points])=>[kind,points.length]),[['',3],[' chart-expected',3]]);
   assert.deepEqual(lines[0][1][2],lines[1][1][0]);
   assert.deepEqual([count(chart,'<circle class="chart-dot"'),count(chart,'<circle class="chart-dot chart-expected"')],[3,2]);
-  // The higher stands higher, each over the bar of its own day, all above the bars.
+  // The higher stands higher, each over the middle of the bar of its own day, drawn after the bars.
   const [before,yesterday,now]=lines[0][1];
   assert.ok(yesterday[1]>before[1]&&before[1]>now[1]);
   const bars=[...chart.matchAll(/<rect class="chart-bar reward-[a-z]+" tabindex="0" x="([^"]+)" y="([^"]+)" width="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
   assert.ok(Math.abs(bars[7][0]+bars[7][2]/2-now[0])<1e-9&&Math.abs(bars[5][0]+bars[5][2]/2-before[0])<1e-9);
-  assert.ok(lines.every(([,points])=>points.every(([,y])=>y<bars[7][1])));
-  // Its own axis: the highest, zero and the lowest, whose number is left out where it would run into the zero's.
-  for (const mark of ['>1,084%</text>','>0%</text>','>APY</text>','>Expected</text>']) assert.ok(chart.includes(mark),mark);
-  assert.ok(!chart.includes('>-2%</text>')&&draw([of(-1,'-2.00'),of(0,'2.00')]).includes('>-2%</text>'));
+  assert.ok(chart.lastIndexOf('<rect class="chart-bar reward-future" tabindex="0"')<chart.indexOf('<polyline'));
+  // Two axes with one zero, their lines the same: the rewards on the left, the yield on the right to
+  // a round number, and under zero to one too, left out where it would run into the zero's.
+  const axes=html=>['end','start'].map(side=>[...html.matchAll(new RegExp('<text class="chart-axis" x="[^"]*" y="([^"]*)" text-anchor="'+side+'">([^<]*)<','g'))].map(m=>[m[2],Number(m[1])]));
+  const [ofRewards,ofYield]=axes(chart);
+  assert.deepEqual([ofRewards.map(([n])=>n),ofYield.map(([n])=>n)],[['0','0.5','1'],['0%','1K%','2K%']]);
+  assert.deepEqual(ofRewards.map(([,y])=>y),ofYield.map(([,y])=>y));
+  const ends=(...values)=>axes(draw(values.map((value,i)=>of(i-values.length+1,value))))[1].map(([n])=>n);
+  assert.deepEqual(ends('86.67'),['0%','50%','100%']);
+  assert.deepEqual(ends('2.40'),['0%','1.5%','3%']);
+  assert.deepEqual(ends('-2.00','2.00'),['0%','1%','2%','-2%']);
+  assert.deepEqual(ends('-25000.00'),['0%','10K%','20K%','-30K%']);
+  for (const mark of ['>APY</text>','>APY expected</text>']) assert.ok(chart.includes(mark),mark);
+  // A point stands by the right axis: 100 % at its top, where the tallest bar ends.
+  const full=draw([of(0,'100.00')]),[,[point]]=full.match(/<circle class="chart-dot" cx="[^"]*" cy="([^"]*)"/).slice(0,2).map((m,i)=>i?[Number(m)]:m);
+  assert.ok(Math.abs(point-Number(full.match(/reward-today" tabindex="0" x="[^"]+" y="([^"]+)"/)[1]))<1e-9);
+  // Below zero there is room: the point under the foot of the bars, inside the chart.
+  const deep=draw([of(-1,'-1000.00'),of(0,'5.00')]),depth=linesOf(deep)[0][1];
+  assert.ok(depth[0][1]>axes(deep)[1][0][1]&&depth[0][1]<=246-34);
+  // The days are named so that the names do not touch: every third beside the second axis.
+  const named=html=>[...html.matchAll(/text-anchor="middle"[^>]*>([^<]*)</g)].map(m=>m[1]);
+  assert.deepEqual(named(chart),['19 Dec','22 Dec','Today','28 Dec','31 Dec']);
+  assert.equal(named(draw([])).length,8-1);
   // Each day says its yield and its two parts, a day ahead that it is expected; the table says it too.
-  for (const said of ['<title>23 Dec: 4.00% APY — 1.00% growth of TEP, 2.00% rentals</title>','<title>26 Dec: 1,084.16% APY expected — 0.50% growth of TEP, 1,083.66% rentals</title>',
+  for (const said of ['<title>23 Dec: 0 TRX released; 4.00% APY — 1.00% growth of TEP, 2.00% rentals</title>','<title>26 Dec: 0 TRX scheduled; 1,084.16% APY expected — 0.50% growth of TEP, 1,083.66% rentals</title>',
     '<span role="cell">23 Dec</span><strong role="cell">0 <small class="unit">TRX</small></strong><span role="cell">4.00% APY</span>']) assert.ok(chart.includes(said),said);
   assert.ok(chart.includes('; over them the APY of each day'));
   // A day not told has no point; none told is the chart of the rewards as it was.
-  assert.ok(!chart.includes('22 Dec: ')||!chart.includes('22 Dec: undefined'));
+  assert.ok(chart.includes('<title>22 Dec: 0 TRX released</title>')&&!chart.includes('undefined'));
   const alone=draw([of(0,'0.00')]);
-  assert.equal(count(alone,'<polyline'),0);assert.equal(count(alone,'<circle'),1);assert.ok(alone.includes('>1%</text>'));
+  assert.equal(count(alone,'<polyline'),0);assert.equal(count(alone,'<circle'),1);assert.deepEqual(ends('0.00'),['0%','0.5%','1%']);
   const none=draw([]);
-  assert.ok(!none.includes('APY')&&none.includes('viewBox="0 0 440 200"')&&chart.includes('viewBox="0 0 440 272"'));
+  assert.ok(!none.includes('APY')&&none.includes('viewBox="0 0 440 200"')&&chart.includes('viewBox="0 0 440 246"'));
 });
 
 test('the dashboard\'s word of what the schedule gave is taken whole or refused',()=>{

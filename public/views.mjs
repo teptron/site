@@ -134,9 +134,10 @@ export function releaseChart(schedule) {
 /// on the day still. Today: both. Each day is looked up by its own date, never by its place in
 /// the answer; what lies after the seven days ahead is one line. Nothing where the operator does
 /// not tell the schedule whole: an unknown one is never a chart of zeros.
-/// Over the bars, in a band with an axis of its own, the yield a year of the same days (`tep.apy_days`,
-/// the growth of TEP and the rental rewards together): a line up to today and a broken one ahead,
-/// where it is what is expected by the rewards already scheduled.
+/// Over the bars, by an axis of its own on the right, the yield a year of the same days
+/// (`tep.apy_days`, the growth of TEP and the rental rewards together): a line up to today and a
+/// broken one ahead, where it is what is expected by the rewards already scheduled. Both axes have
+/// one zero; a yield under it makes room below the bars.
 export function rewardSchedule(rewards,yields=[]) {
   const s=rewards?.schedule,DAY=86400000;
   if (!s||!Array.isArray(s.dates)||!s.dates.length||!Number.isSafeInteger(s.today_ms)||s.today_ms%DAY!==0||!Array.isArray(s.released)) return '';
@@ -172,13 +173,23 @@ export function rewardSchedule(rewards,yields=[]) {
   const head='<p class="small muted reward-days-title">Rental rewards by day (UTC), '+(inSun?'SUN':'TRX')+'</p>';
   // Zeros are drawn as any other sums: the fifteen days, Today and the exact table stay.
   const earns=d=>d.apy?percents(d.apy.percent)+' APY'+(d.kind==='future'?' expected':'')+' — '+percents(d.apy.growth_percent)+' growth of TEP, '+percents(d.apy.rental_percent)+' rentals':'';
-  const says=d=>d.kind==='past'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX released'
+  const gives=d=>d.kind==='past'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX released'
     :d.kind==='future'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX scheduled'
     :'Today, '+utcDayLabel(d.date)+': '+trx(d.value)+' TRX — '+trx(d.was)+' released, '+trx(d.to)+' to come';
-  const max=days.reduce((a,d)=>d.value>a?d.value:a,1n),width=440,band=line.length?72:0,height=200+band,left=58,right=6,top=18+band,bottom=34,plotH=height-bottom-top,step=(width-left-right)/15,foot=height-bottom;
+  const says=d=>gives(d)+(d.apy?'; '+earns(d):'');
+  const max=days.reduce((a,d)=>d.value>a?d.value:a,1n),width=440,over=line.length>0,height=over?246:200,left=58,right=over?54:6,top=over?40:18,bottom=34,step=(width-left-right)/15;
+  // The yield's axis: a round number at its top and, where a day is under zero, one at its foot. The bars keep two fifths of the height at least.
+  const values=line.map(p=>p.value),under=Math.min(0,...values),low=under<0?-roundUp(-under):0,high=roundUp(Math.max(1,-low*2/3,...values));
+  const plotH=(height-bottom-top)*high/(high-low),foot=top+plotH,yieldAt=value=>foot-value/high*plotH;
   // With nothing to draw the axis is its zero line alone; a line whose number would repeat the one below is left out.
   const drawn=days.some(d=>d.value>0n),marks=(drawn?[0,.5,1]:[0]).filter(v=>v!==.5||max>=2n);
-  const grid=marks.map(v=>'<line class="chart-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+(foot-v*plotH)+'" y2="'+(foot-v*plotH)+'"/><text class="chart-axis" x="'+(left-8)+'" y="'+(foot-v*plotH+4)+'" text-anchor="end">'+e(axis(max*BigInt(Math.round(v*100))/100n))+'</text>').join('');
+  const across=y=>'<line class="chart-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"/>';
+  const percent=value=>Math.abs(value)>=1000?(value<0?'-':'')+shortNumber(BigInt(Math.abs(value)))+'%':percents(value);
+  const steps=over?[0,.5,1]:marks;
+  const grid=steps.map(v=>across(foot-v*plotH)).join('')+(low<0?across(yieldAt(low)):'')+
+    marks.map(v=>'<text class="chart-axis" x="'+(left-8)+'" y="'+(foot-v*plotH+4)+'" text-anchor="end">'+e(axis(max*BigInt(Math.round(v*100))/100n))+'</text>').join('')+
+    // The number at the foot is left out where it would run into the zero's.
+    (over?[0,high/2,high,...(low<0&&yieldAt(low)-foot>=13?[low]:[])].map(value=>'<text class="chart-axis" x="'+(width-right+8)+'" y="'+(yieldAt(value)+4)+'" text-anchor="start">'+e(percent(value))+'</text>').join(''):'');
   const middle=i=>left+(i+.5)*step;
   const bars=days.map((d,i)=>{
     const x=left+i*step+step*.18,mid=middle(i);
@@ -186,36 +197,36 @@ export function rewardSchedule(rewards,yields=[]) {
     const h=d.value===0n?0:Math.max(2,Number(d.value*10000n/max)/10000*plotH);
     const bar='<rect class="chart-bar reward-'+d.kind+'" tabindex="0" x="'+x+'" y="'+(foot-h)+'" width="'+(step*.64)+'" height="'+h+'" rx="'+Math.min(4,h/2)+'"><title>'+e(says(d))+'</title></rect>';
     const label=i===7?'<text class="chart-axis reward-today-label" text-anchor="middle" x="'+mid+'" y="'+(height-11)+'">Today</text>'
-      :i%2===1?'<text class="chart-axis" text-anchor="middle" x="'+mid+'" y="'+(height-11)+'">'+e(utcDayLabel(d.date))+'</text>':'';
+      // Beside a second axis the days stand closer: every third is named, not every other.
+      :(over?i%3===1:i%2===1)?'<text class="chart-axis" text-anchor="middle" x="'+mid+'" y="'+(height-11)+'">'+e(utcDayLabel(d.date))+'</text>':'';
     return '<g>'+bar+label+'</g>';
   }).join('');
   // What the bars are is said in the chart itself, each colour with its word beside it.
-  const keys=[['past','Released'],['today','Today'],['future','Scheduled']].map(([kind,word],i)=>'<rect class="chart-bar chart-key reward-'+kind+'" x="'+(left+8+i*82)+'" y="'+(band+6)+'" width="7" height="7" rx="2"/><text class="chart-axis" text-anchor="start" x="'+(left+20+i*82)+'" y="'+(band+13)+'">'+word+'</text>').join('');
-  const over=line.length?yieldBand(line,days.map(d=>utcDayLabel(d.date)+': '+earns(d)),{left,end:width-right,step,middle}):'';
+  const keys=[['past','Released'],['today','Today'],['future','Scheduled']].map(([kind,word],i)=>'<rect class="chart-bar chart-key reward-'+kind+'" x="'+(left+8+i*82)+'" y="6" width="7" height="7" rx="2"/><text class="chart-axis" text-anchor="start" x="'+(left+20+i*82)+'" y="13">'+word+'</text>').join('')+
+    (over?[['','APY'],[' chart-expected','APY expected']].map(([kind,word],i)=>'<line class="chart-line'+kind+'" x1="'+(left+8+i*82)+'" x2="'+(left+22+i*82)+'" y1="27" y2="27"/><text class="chart-axis" text-anchor="start" x="'+(left+28+i*82)+'" y="31">'+word+'</text>').join(''):'');
+  // A day is pointed at anywhere in its column, and says all there is of it.
+  const columns=over?days.map((d,i)=>'<rect class="chart-column" x="'+(left+i*step)+'" y="'+top+'" width="'+step+'" height="'+(height-bottom-top)+'"><title>'+e(says(d))+'</title></rect>').join(''):'';
   // The table says in words all a bar says when pointed at: today in its two parts and their sum.
   const cell=(name,value,apy)=>'<div role="row"><span role="cell">'+name+'</span><strong role="cell">'+value+'</strong>'+(apy?'<span role="cell">'+e(percents(apy.percent))+' APY</span>':'')+'</div>';
   const sum=value=>e(trx(value))+' <small class="unit">TRX</small>';
   const rows=days.map(d=>d.kind!=='today'?cell(e(utcDayLabel(d.date)),sum(d.value),d.apy)
     :cell('Today, '+e(utcDayLabel(d.date)),sum(d.value),d.apy)+cell('· released',sum(d.was))+cell('· to come',sum(d.to))).join('');
-  return head+'<div class="chart-wrap"><svg class="release-chart reward-chart" role="img" aria-label="Rental rewards by day: released by the schedule in the seven days before today, today, and scheduled for the seven days ahead'+(over?'; over them the APY of each day':'')+'" viewBox="0 0 '+width+' '+height+'">'+over+grid+bars+keys+'</svg></div>'+
+  return head+'<div class="chart-wrap"><svg class="release-chart reward-chart" role="img" aria-label="Rental rewards by day: released by the schedule in the seven days before today, today, and scheduled for the seven days ahead'+(over?'; over them the APY of each day':'')+'" viewBox="0 0 '+width+' '+height+'">'+grid+columns+bars+(over?yieldLine(line,middle,yieldAt):'')+keys+'</svg></div>'+
     (later>0n?'<p class="small muted">Later: '+e(trx(later))+' TRX</p>':'')+
     '<details class="reward-exact"><summary>Exact amounts</summary><div class="reward-days" role="table" aria-label="Rental rewards by day">'+rows+'</div></details>';
 }
 /// The yield of the days over their bars: `line` its points `{i,value}` by the place of the day,
-/// `says` what each day says when pointed at anywhere in its column. Its axis is its own: the
-/// highest, zero, and the lowest where it is under zero; a number that would run into the zero's
-/// is left out, its line stays.
-function yieldBand(line,says,{left,end,step,middle}) {
-  const values=line.map(p=>p.value),low=Math.min(0,...values),high=Math.max(low<0?0:1,...values),top=24,tall=42;
-  const y=value=>top+(high-value)/(high-low)*tall;
-  const label=value=>percents(Math.abs(value)>=100?Math.round(value):Math.round(value*100)/100);
-  const grid=[...new Set([high,0,low])].map(v=>'<line class="chart-grid" x1="'+left+'" x2="'+end+'" y1="'+y(v)+'" y2="'+y(v)+'"/>'+(v&&Math.abs(y(v)-y(0))<12?'':'<text class="chart-axis" x="'+(left-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+e(label(v))+'</text>')).join('');
-  // Up to today what was, from today on what is expected: the two meet on today's point.
-  const through=(points,kind)=>points.length>1?'<polyline class="chart-line'+kind+'" points="'+points.map(p=>middle(p.i)+','+y(p.value)).join(' ')+'"/>':'';
-  const dots=line.map(p=>'<circle class="chart-dot'+(p.i>7?' chart-expected':'')+'" cx="'+middle(p.i)+'" cy="'+y(p.value)+'" r="3.5"/>').join('');
-  const columns=line.map(p=>'<rect class="chart-column" x="'+(left+p.i*step)+'" y="'+(top-6)+'" width="'+step+'" height="'+(tall+12)+'"><title>'+e(says[p.i])+'</title></rect>').join('');
-  const key=(x,kind,word)=>'<line class="chart-line'+kind+'" x1="'+(left+x)+'" x2="'+(left+x+14)+'" y1="9" y2="9"/><text class="chart-axis" text-anchor="start" x="'+(left+x+20)+'" y="13">'+word+'</text>';
-  return grid+through(line.filter(p=>p.i<=7),'')+through(line.filter(p=>p.i>=7),' chart-expected')+dots+columns+key(8,'','APY')+key(90,' chart-expected','Expected');
+/// `at` where a value stands. Up to today what was, from today on what is expected: the two meet on
+/// today's point.
+function yieldLine(line,middle,at) {
+  const through=(points,kind)=>points.length>1?'<polyline class="chart-line'+kind+'" points="'+points.map(p=>middle(p.i)+','+at(p.value)).join(' ')+'"/>':'';
+  return through(line,' chart-halo')+through(line.filter(p=>p.i<=7),'')+through(line.filter(p=>p.i>=7),' chart-expected')+
+    line.map(p=>'<circle class="chart-dot'+(p.i>7?' chart-expected':'')+'" cx="'+middle(p.i)+'" cy="'+at(p.value)+'" r="3.5"/>').join('');
+}
+/// The end of an axis of percents: a round number not under `value`, whose half is round too.
+function roundUp(value) {
+  const ten=10**Math.floor(Math.log10(Math.max(value,1)));
+  return [1,2,3,4,5,6,8,10].find(n=>n*ten>=value)*ten;
 }
 function poolTerms(state) { try { return rentalTerms(state.dashboard); } catch { return NO_RENTAL_TERMS; } }
 // The rental form stands on the page twice at most: the form of a new order
