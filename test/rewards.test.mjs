@@ -234,7 +234,7 @@ test('over the rewards stands the yield of the same days: what it was, and broke
   assert.deepEqual(named(chart),['19 Dec','22 Dec','Today','28 Dec','31 Dec']);
   assert.equal(named(draw([])).length,8-1);
   // Each day says its yield and its two parts, a day ahead that it is expected; the table says it too.
-  for (const said of ['<title>23 Dec: 0 TRX released; 4.00% APY — 1.00% staking, 2.00% rentals</title>','<title>26 Dec: 0 TRX scheduled; 1,084.16% APY expected — 0.50% staking, 1,083.66% rentals</title>',
+  for (const said of ['<title>23 Dec: 0 TRX released; 4.00% APY — 1.00% TEP growth, 2.00% rentals</title>','<title>26 Dec: 0 TRX scheduled; 1,084.16% APY expected — 0.50% TEP growth, 1,083.66% rentals</title>',
     '<span role="cell">23 Dec</span><strong role="cell">0 <small class="unit">TRX</small></strong><span role="cell">4.00% APY</span>']) assert.ok(chart.includes(said),said);
   assert.ok(chart.includes('; over them the APY of each day'));
   // A day not told has no point; none told is the chart of the rewards as it was.
