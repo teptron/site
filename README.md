@@ -15,6 +15,7 @@ The server is not here. Related repositories:
 | Path | What it is |
 | --- | --- |
 | `public/` | the site: `index.html`, `styles.css`, the modules, the icons |
+| `public/llms.txt`, `llms-full.txt`, `openapi.json` | the API for programs and AI agents, made of `public/wiki` by `node tools/api-files.mjs`; the server puts the address of the site in place of `https://pool.example` |
 | `test/` | the tests, for Node's own test runner |
 | `art/` | the picture the icons are made from, and the script that makes them (needs Pillow) |
 

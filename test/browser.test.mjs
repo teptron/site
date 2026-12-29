@@ -267,7 +267,7 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
     'The operator&rsquo;s service keeps this count, not the contract. The contract pays a holder only against a statement of the count signed by the operator&rsquo;s key: never more than it says, and never while more is counted in all than came in.','Without the operator there is none.','a claim needs the operator&rsquo;s signature',
     'The operator can also add TRX of its own part to the pool: no new TEP are issued, so the rate of TEP grows.',
     'with Claim. The TRX come from the rewards contract to your address','What was counted to you stays yours if you later send or return your TEP.',
-    'It can be sent nowhere else: exits that wait are paid from it first, and the rest is staked again and gives the pool more Energy.','any address may close the group',
+    'It can be sent nowhere else: exits that wait are paid from it first, and the rest is staked again and gives the pool more Energy.','settleEpochs closes its group and marks it ready',
     'Its key is kept by the operator, not by you, and the contract does not know your orders.','it may still arrive and be paid, or expire','The contract refuses to reduce or shorten a rental until its end']) assert.ok(open.includes(said),said);
   // No wait for new TEP is told, and nothing of the scheme that was only stated before.
   for (const gone of ['before you can claim them','waiting period','split now','to the holders directly','at a time']) assert.ok(!open.includes(gone),gone);

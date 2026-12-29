@@ -1,0 +1,27 @@
+# Teptron
+
+> A pool on TRON. Holders of its token TEP share what the pool earns; others rent Energy from it. A program can do all a visitor can: read, sign in with a wallet key, prepare, sign, hand in, follow.
+
+- Begin with `GET /api/v1`: the network, the pool, the limits. `test_only` is true on a test network, where nothing has a value.
+- Reading the pool needs no session. Your own data and actions need one: the wallet signs a text, there is nothing to register.
+- Amounts are whole numbers, TRX in SUN: 1 TRX = 1,000,000 SUN. Send them as decimal texts; answers give some as texts and some as numbers. Addresses are hex and begin with `41`.
+- When an answer is lost, ask what became of the action. Never send a new one in its place.
+- Name your program in `User-Agent`, and send no `Origin`.
+
+## Documentation
+
+- [/llms-full.txt](https://pool.example/llms-full.txt): everything in one text: signing in, each method with an example, refusals, a whole program, the contract
+- [/openapi.json](https://pool.example/openapi.json): the methods as OpenAPI 3.1
+
+## Read now
+
+- [/api/v1](https://pool.example/api/v1): the network, the pool, the limits
+- [/api/v1/book](https://pool.example/api/v1/book): orders that wait for Energy
+- [/api/v1/dashboard](https://pool.example/api/v1/dashboard): the pool at a glance
+- [/api/v1/describe](https://pool.example/api/v1/describe): whether the service is in step
+- [/api/v1/pool](https://pool.example/api/v1/pool): the contract’s own state
+- [/api/v1/resources](https://pool.example/api/v1/resources): the pool’s stake in the network
+
+## Optional
+
+- [Wiki](https://pool.example/#/wiki): the same for people, needs JavaScript

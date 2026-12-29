@@ -33,23 +33,33 @@ export const EXAMPLES={
           apy_days:[{date_ms:1797033600000,percent:'14.20',growth_percent:'4.20',rental_percent:'10.00'}]},sync:{state:'ready'}},
   get signIn() { return signIn(); },
   get action() { return action(); },
-  info:{ok:true,result:{network_id:NET,pool:POOL,network:'nile',test_only:false,origin:'https://pool.example',rpc:'/api/v1/rpc',events:'/api/v1/events',max_bulk:50,max_request_bytes:32768,
+  info:{ok:true,result:{network_id:NET,pool:POOL,network:'nile',test_only:true,origin:'https://pool.example',rpc:'/api/v1/rpc',events:'/api/v1/events',docs:['/llms.txt','/llms-full.txt','/openapi.json'],max_bulk:50,max_request_bytes:32768,
     getters:['/api/v1/book','/api/v1/dashboard','/api/v1/describe','/api/v1/pool','/api/v1/resources']}},
   order:{grant:GRANT,payload:ORDER,signature_scheme:SCHEME,signing_mode:'utf8',receiver_defaulted:true,signing_message:orderSigningMessage(GRANT)},
   withdrawal:{withdrawal:WITHDRAWAL,signature_scheme:SCHEME,signing_mode:'utf8',withdrawable_sun:'87290000',network_fee_sun:'0',signing_message:withdrawalSigningMessage(WITHDRAWAL)},
 };
-const OPERATION={id:'my-mint-1',owner:OWNER,kind:'mint',txid:TX,status:'submitted',block:null,indexed:false,solid:false,error:null};
+/// The mint of the examples, whole: its id and its bytes are of what it says.
+const MINT={txID:'bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840',
+  raw_data_hex:'0a02f06d2208b10cb10cb10cb10c40e0f4f4c2b1345ab301081f12ae010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412790a1541a11cea11cea11cea11cea11cea11cea11cea11ce121541b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a71880ade2042244fb2f1ffb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017080a0f1c2b134900180c2d72f',
+  raw_data:{contract:[{parameter:{value:{data:'fb2f1ffb'+'0'.repeat(127)+'1',owner_address:OWNER,contract_address:POOL,call_value:10000000},type_url:'type.googleapis.com/protocol.TriggerSmartContract'},type:'TriggerSmartContract'}],
+    ref_block_bytes:'f06d',ref_block_hash:'b10c'.repeat(4),expiration:NOW+60000,fee_limit:100000000,timestamp:NOW}};
+const OPERATION={id:'my-mint-1',owner:OWNER,kind:'mint',txid:MINT.txID,status:'submitted',block:null,indexed:false,solid:false,error:null};
 const ORDER_VIEW={spec:{id:'my-order-1',owner:OWNER,receiver:OWNER,energy:100000,lease_seconds:86400,price_sun_per_million_energy_day:60000000,budget_sun:12000000,fee_reserve_sun:10710000,expires_at_ms:TERMS.expires_at_ms},
   status:'active',remaining_energy:100000,remaining_budget_sun:12000000,remaining_fee_sun:10710000,created_at_ms:NOW+1000};
-const TRANSACTION={txID:TX,raw_data_hex:'0a02f06d2208b10cb10cb10cb10c40…',raw_data:{expiration:NOW+60000,timestamp:NOW,'…':'…'}};
-/// One method: what it is for, what it takes and gives.
+const CLAIM={txID:TX,raw_data_hex:'0a02f06d2208b10cb10cb10cb10c40…',raw_data:{expiration:NOW+60000,timestamp:NOW,'…':'…'}},CYCLE=POOL+'/'+TX+'/0';
+/// The methods as data, for the files made for programs (tools/api-files.mjs).
+export const METHODS={};
+/// One method: what it is for, what it takes and gives. A parameter is [name, what it is, its kind]:
+/// `text`, `amount`, `integer`, `boolean`, `address`, `hash`, `object` or `list`, with `?` where it may be left out.
 function method(name,says,{session=true,open=null,signed=false,get=null,params=[],call={},id='q-1',answer,notes=[],after=[],more={}}) {
+  METHODS[name]={says,session,open,signed,get,params,
+    request:()=>({id,method:name,params:call,...(typeof more==='function'?more():more)}),answer:()=>({id,ok:true,result:typeof answer==='function'?answer():answer})};
   return [name,name,()=>[
     p((open||(session?'Needs a session.':'No session needed.'))+(signed?' Signed as an action: [how](#/wiki/api/sign-action).':'')+(get?' Also as `GET '+get+'`.':'')),
     ...notes.map(p),
     params.length?table(['Parameter','What it is'],params.map(([key,what])=>['`'+key+'`',what])):p('No parameters.'),
-    code(json({id,method:name,params:call,...(typeof more==='function'?more():more)}),'POST /api/v1/rpc'),
-    code(json({id,ok:true,result:typeof answer==='function'?answer():answer}),'Answer, shortened, values made up'),
+    code(json(METHODS[name].request()),'POST /api/v1/rpc'),
+    code(json(METHODS[name].answer()),'Answer, shortened, values made up'),
     ...after.map(one=>typeof one==='string'?p(one):one)],says];
 }
 /// A whole program: sign in, put TRX into the pool, and learn what became of it, also when an
@@ -72,11 +82,12 @@ let token = null, at = null;
 // One request, sent once. An error with \`refused\` is a plain no: nothing was done.
 // Any other error leaves open whether it was.
 async function send(path, body) {
-  const headers = {'Content-Type': 'application/json'};
+  const headers = {'User-Agent': 'my-program/1.0'};
+  if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = 'Bearer ' + token;
   let status = 0, answer = null;
   try {
-    const got = await fetch(SITE + path, body ? {method: 'POST', headers, body: JSON.stringify(body)} : {});
+    const got = await fetch(SITE + path, body ? {method: 'POST', headers, body: JSON.stringify(body)} : {headers});
     status = got.status;
     answer = await got.json();
   } catch { /* no answer, or not a whole one */ }
@@ -235,7 +246,9 @@ const guide=[
       ['`POST /api/v1/events`','What changed, waited for']]),
     code('curl -s '+site()+'/api/v1','Request'),
     code(json(EXAMPLES.info),'Answer, values made up'),
-    p('It is for programs, not for pages of other sites: a request with an `Origin` header is refused. Everything below is over HTTPS, JSON in UTF-8.')]],
+    p('`test_only` is true on a test network: nothing there has a value.'),
+    p('All of this in one text file: [llms-full.txt]('+site()+'/llms-full.txt). The same for tools, as OpenAPI: [openapi.json]('+site()+'/openapi.json).'),
+    p('It is for programs, not for pages of other sites: a request with an `Origin` header is refused. Everything below is over HTTPS, JSON in UTF-8. Name your program in `User-Agent`: what stands in front of the site may refuse the name a library gives itself, with 403 and no JSON.')]],
   ['calls','A call and its answer',()=>[
     p('A call is a `POST` with `Content-Type: application/json` and a `Content-Length`. It has these three fields and no others, but for `authorization` where [an action is signed](#/wiki/api/sign-action).'),
     table(['Field','What it is'],[
@@ -295,6 +308,7 @@ const guide=[
   }],
   ['outcome','Follow an action; when an answer is lost',()=>[
     p('An accepted action is not yet a finished one. It is sent to the network, comes into a block, and is final when that block is `solid`. Until then even a failure may be undone, when the network replaces the block.'),
+    p('A connection may break before the answer. A read or a preparation is then sent again under the same id. For what was handed in, ask first what became of it.'),
     p('An unknown outcome is asked again, never sent anew. If the connection broke, the answer was no whole JSON object, or it has `"outcome_unknown": true`, any status of 500 and above or `"kind": "internal"`, the action may have been carried out. A new one under a new id may do it twice. So keep its id, and the `txID`, before you hand it in: a program that is started again then asks instead of beginning anew. Keep `network_id` and `pool` of `GET /api/v1` with them, and believe an answer only from that pool and only about that id: another pool would tell `closed` of an id it never saw.'),
     table(['You sent','Ask'],[
       ['`submit_wallet`','[get_wallet_submission](#/wiki/api/get_wallet_submission): only `taken` leads on to following it, only `closed` allows a new one'],
@@ -340,8 +354,7 @@ const guide=[
       ['`pool`','`get_pool`, `get_dashboard`'],
       ['`account`','`get_portfolio`, `get_tep_status`, `get_active_delegations`, `get_operation_list`'],
       ['`sync`','`describe`: whether the service keeps up with the chain']]),
-    p('Pass over a topic you do not know. New blocks, growing rewards and Energy that recovers are not told: read them when you need them.'),
-    p('With `lists` beside the cursor the answer also tells which rows of your operations changed. Take `{"mine": null}` first; `at: true` in [get_operation_list](#/wiki/api/get_operation_list) gives the place to go on from. A program can do without.')]],
+    p('Pass over a topic you do not know. New blocks, growing rewards and Energy that recovers are not told: read them when you need them.')]],
   ['limits','Limits',()=>[
     list('A request: 32,768 bytes, up to 50 calls, 16 levels of nesting.',
       'Waiting for changes: 2 requests at a time for a session.',
@@ -353,14 +366,14 @@ const guide=[
     p('Node.js 18 or newer and [TronWeb](https://tronweb.network) 6. It signs in, puts 10 TRX into the pool and follows them to the end. The key is taken from the environment and never sent. The names of the transaction are kept in `mint.json` before it is handed in: stopped on the way and run again, the program goes on with that one and makes no second.'),
     code(PROGRAM(site()),'JavaScript')]],
 ];
-const PAGE=[['limit','Rows on a page'],['cursor','`next_cursor` of the page before']];
-const VIEW=['view','`solid`: only what is final. `latest`: up to the last block'];
+const PAGE=[['limit','Rows on a page','integer?'],['cursor','`next_cursor` of the page before','text?']];
+const VIEW=['view','`solid`: only what is final. `latest`: up to the last block','text?'];
 const publicReads=[
   method('get_time','The clock to sign by',{session:false,answer:{now_ms:NOW}}),
   method('get_dashboard','The pool at a glance',{session:false,get:'/api/v1/dashboard',
     answer:()=>EXAMPLES.dashboard,
     after:['`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#/wiki/api/prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#/wiki/contract/read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.',
-      '`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days; null until there is a day of history.',
+      '`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.',
           '`tep.apy_days` is the same by UTC date, from seven days back to seven ahead. The days ahead are what is expected: the rewards already scheduled and the growth of the last day. A day that cannot be told is left out.']}),
   method('get_pool','The contract’s own state',{session:false,get:'/api/v1/pool',
     answer:{head:HEAD,solid:SOLID,revision:7,state:{pool:POOL,totalSupply:'1000000000000000000000',accountedLiquid:'0',nonLiquid:'1050000000',inFlight:'0',totalReserved:'0',readyLiabilities:'0',nextUnstakeAt:'0',openEpoch:'0'},sync:{state:'ready'}},
@@ -368,21 +381,21 @@ const publicReads=[
   method('get_resources','The pool’s stake in the network',{session:false,get:'/api/v1/resources',
     answer:{EnergyLimit:9950000,EnergyUsed:120000,total_energy_limit:180000000000,total_energy_weight:19000000000,available_energy:8878793,available_stake_sun:937206666666,free_stake_sun:[0,950000000000],used_stake_sun:12793333334,unstake_needed_sun:0,exit_window_blocks:20,head:HEAD},
     after:['Numbers here are JSON numbers. `free_stake_sun` is for Bandwidth, then Energy. `available_stake_sun` is less: without `used_stake_sun`, whose Energy was used and recovers within a day, and without what exits need.']}),
-  method('get_book','Orders that wait for Energy',{session:false,get:'/api/v1/book',params:[['limit','1 to 50, else 20'],['after','`next` of the page before']],call:{limit:20},
+  method('get_book','Orders that wait for Energy',{session:false,get:'/api/v1/book',params:[['limit','1 to 50, else 20','integer?'],['after','`next` of the page before','text?']],call:{limit:20},
     answer:{schema:1,total:1,limit:20,next:null,rows:[{energy:'100000',lease_seconds:'86400',price_sun_per_million_energy_day:'60000000',expires_at_ms:TERMS.expires_at_ms,confirming:false}]},
     after:['The highest price comes first, orders of one price by their ids. That is not who is served first among them: there the one placed earlier is, if the free stake is enough for it. Whose an order is, is not told. `confirming`: a delivery of it is on its way. On `invalid_cursor` begin again from the first page.']}),
-  method('get_completed_book','Orders that are over',{session:false,params:[['limit','1 to 50, else 20'],['after','`next` of the page before']],call:{limit:20},
+  method('get_completed_book','Orders that are over',{session:false,params:[['limit','1 to 50, else 20','integer?'],['after','`next` of the page before','text?']],call:{limit:20},
     answer:{schema:1,total:41,limit:20,next:'22',rows:[{energy:'100000',lease_seconds:'86400',price_sun_per_million_energy_day:'60000000',expires_at_ms:TERMS.expires_at_ms}]}}),
   method('get_active_delegations','Energy that is rented out now',{session:false,open:'No session needed where `account` is named. Without it, the wallet of the session is meant.',
-    params:[['account','Whose: an address'],['role','`receiver` who has the Energy, `owner` who ordered it, `deposit` the payment wallet it was paid from, or `any`'],VIEW,['include_expired','`false` leaves out what is over but not taken back yet'],['from_expiry, to_expiry','Seconds: ends between these'],['order','`asc` or `desc`, by the end'],...PAGE],
+    params:[['account','Whose: an address','address?'],['role','`receiver` who has the Energy, `owner` who ordered it, `deposit` the payment wallet it was paid from, or `any`','text?'],VIEW,['include_expired','`false` leaves out what is over but not taken back yet','boolean?'],['from_expiry, to_expiry','Seconds: ends between these','integer?'],['order','`asc` or `desc`, by the end','text?'],...PAGE],
     call:{account:OWNER,role:'receiver',view:'latest',limit:100},
-    answer:{schema:1,pool:POOL,rows:[{order:ORDER,receiver:OWNER,resource:1,amount_sun:'10556000000',expiry:1800086400,cycle_id:HEX32,paid_parts:1,payment_sun:'12000000',status:'leased'}],next_cursor:null,head:HEAD,solid:SOLID},
+    answer:{schema:1,pool:POOL,rows:[{order:ORDER,receiver:OWNER,resource:1,amount_sun:'10556000000',expiry:1800086400,cycle_id:CYCLE,paid_parts:1,payment_sun:'12000000',status:'leased'}],next_cursor:null,head:HEAD,solid:SOLID},
     after:['`amount_sun` is the stake delegated; `resource` 1 is Energy. `order` is the order’s name in the contract, and is not the `id` you gave it.']}),
-  method('get_active_delegation_parts','The deliveries behind one of them',{session:false,params:[['order_id','`order` of the row, 64 hex'],['cycle_id','`cycle_id` of the row'],VIEW,['order','`asc` or `desc`'],...PAGE],
-    call:{order_id:ORDER,cycle_id:HEX32},answer:{rows:[{sequence:1,event:'lease_set',txid:TX,time_ms:NOW-86400000,delta_sun:'10556000000',payment_sun:'12000000',effective_expiry:1800086400,status:'leased'}],next_cursor:null},
+  method('get_active_delegation_parts','The deliveries behind one of them',{session:false,params:[['order_id','`order` of the row, 64 hex','hash'],['cycle_id','`cycle_id` of the row, as it came','text'],VIEW,['order','`asc` or `desc`','text?'],...PAGE],
+    call:{order_id:ORDER,cycle_id:CYCLE},answer:{rows:[{sequence:1,event:'lease_set',txid:TX,time_ms:NOW-86400000,delta_sun:'10556000000',payment_sun:'12000000',effective_expiry:1800086400,status:'leased'}],next_cursor:null},
     after:['`inactive_lease`: it is over. `cursor_invalidated`: begin again from the first page.']}),
   method('get_delegation_history','Every delivery and every end of one',{session:false,open:'No session needed where `account` is named. Without it, the wallet of the session is meant.',
-    params:[['account','Whose: an address'],['role','`receiver`, `owner`, `deposit` or `any`'],VIEW,['from_time_ms, to_time_ms','Between these times'],['order','`desc`, the newest first, or `asc`'],['limit','1 to 1000, else 100'],PAGE[1]],
+    params:[['account','Whose: an address','address?'],['role','`receiver`, `owner`, `deposit` or `any`','text?'],VIEW,['from_time_ms, to_time_ms','Between these times','integer?'],['order','`desc`, the newest first, or `asc`','text?'],['limit','1 to 1000, else 100','integer?'],PAGE[1]],
     call:{account:OWNER,role:'receiver',limit:100},
     answer:{schema:1,pool:POOL,rows:[{event:'lease_set',order:ORDER,txid:TX,block_height:49990000,time_ms:NOW-86400000,receiver:OWNER,resource:1,amount_sun:'10556000000',delta_sun:'10556000000',expiry:1800086400,owner:OWNER,payment_sun:'12000000'}],next_cursor:null,head:HEAD,solid:SOLID},
     after:['`event` is `lease_set` or `lease_ended`. `delta_sun` is how much stake came or went with it.']}),
@@ -390,12 +403,12 @@ const publicReads=[
     after:['While `sync.state` is `syncing` reads may be behind the chain and actions are refused. `allowed_ms` is how old the last block may be. Do not build on the other fields.']}),
 ];
 const account=[
-  method('login','Open a session',{session:false,params:[['owner','The wallet’s address'],['nonce','32 random bytes, 64 hex'],['issued_at_ms, expires_at_ms','The times in the text, as numbers'],['signature','Of [the text](#/wiki/api/sign-in), hex']],
+  method('login','Open a session',{session:false,params:[['owner','The wallet’s address','address'],['nonce','32 random bytes, 64 hex','hash'],['issued_at_ms, expires_at_ms','The times in the text, as numbers','integer'],['signature','Of [the text](#/wiki/api/sign-in), hex','text']],
     call:{owner:OWNER,nonce:'7e57'.repeat(16),issued_at_ms:NOW,expires_at_ms:NOW+180000,signature:SIGNATURE},answer:{session_token:TOKEN,owner:OWNER,expires_at_ms:NOW+86400000},
     after:['The token is given in this answer only. `sign-in already used: sign again`: make a new text.']}),
   method('session_info','Whose the session is and until when',{answer:{authenticated:true,owner:OWNER,expires_at_ms:NOW+86400000}}),
   method('logout','Close the session',{answer:{authenticated:false}}),
-  method('get_portfolio','Your orders, payment wallet and actions under way',{params:[['named','Orders and operations to tell of whatever became of them: `{"orders": [id…], "operations": [id…]}`, up to 20 of each']],
+  method('get_portfolio','Your orders, payment wallet and actions under way',{params:[['named','Orders and operations to tell of whatever became of them: `{"orders": [id…], "operations": [id…]}`, up to 20 of each','object?']],
     answer:{owner:OWNER,head:HEAD,solid:SOLID,account:{owner:OWNER,balance:'9523809523809523809',related_deposit:DEPOSIT,deposits:{[DEPOSIT]:{balanceSun:'110000000',reserved_sun:'22710000',withdrawing_sun:'0',available_sun:'87290000'}},
       deposit_energy:{energy_limit:'0',energy_used:'0',delegated_stake_sun:'0',free_stake_sun:'0',withdrawal_fee_sun:'0',source:'live_node'}},wallet:{trx_balance_sun:'900000000',energy_limit:'0',energy_used:'0',source:'live_node'},
       orders:[{id:'my-order-1',status:'active',energy:'100000',remaining_energy:'100000',remaining_budget_sun:'12000000',paid_sun:'0',fills_used:0,max_fills:1,expires_at_ms:TERMS.expires_at_ms}],orders_next:null,operations:[]},
@@ -403,75 +416,75 @@ const account=[
   method('get_tep_status','Your TEP, exits and rewards',{
     answer:{owner:OWNER,head:HEAD,balance:'9523809523809523809',estimated_value_sun:'9999999',exit_tickets:[{id:'12',assets_sun:'5000000',stage:'unstaking',can_cancel:false,can_withdraw:false}],rewards:{contract:REWARDS,accrued_sun:'340000',taken_sun:'0',available_sun:'340000',excluded:false}},
     after:['An exit goes through the stages `waiting_resource`, `unstaking`, `ready`. `rewards.available_sun` can be taken now.']}),
-  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these'],['statuses','`pending` `success` `failed` `cancelled`: some of these'],['sort','`started` or `ended`'],['limit','1 to 100, else 50'],['after','`next` of the page before']],
+  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history','text?'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these','list?'],['statuses','`pending` `success` `failed` `cancelled`: some of these','list?'],['sort','`started` or `ended`','text?'],['limit','1 to 100, else 50','integer?'],['after','`next` of the page before','object?']],
     call:{statuses:['pending'],limit:50},
-    answer:{schema:1,scope:'mine',total:1,limit:50,next:null,rows:[{id:TX,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:TX,block:null,error:null}]}]},
+    answer:{schema:1,scope:'mine',total:1,limit:50,next:null,rows:[{id:MINT.txID,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:MINT.txID,block:null,error:null}]}]},
     after:['An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#/wiki/api/prepare_order).','With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.']}),
-  method('get_order_history','What happened to an order',{params:[['id','The order']],call:{id:'my-order-1'},
+  method('get_order_history','What happened to an order',{params:[['id','The order','text']],call:{id:'my-order-1'},
     answer:{order_id:'my-order-1',status:'active',terminal:false,events:[{id:'book:41',at_ms:String(NOW+1000),stage:'admission',status:'active',message:'Order accepted; reserved 22.71 TRX — 12 TRX for Energy and 10.71 TRX for network fees.',error:null,txid:null,block_number:null,solid:false}]}}),
-  method('get_orders','All your orders',{params:[['open_only','`true`: only those still open'],['limit','1 to 100, else 50'],['after','The `id` of the last order you have']],call:{open_only:true,limit:50},answer:[ORDER_VIEW],
-    after:['They come in the order of their ids; a page that is full may have a next one. `status`: `active`; `filled`, `cancelled`, `expired`, `aborted` are the ends; `reconciliation` while a delivery is being made sure of. Amounts here are JSON numbers.']}),
-  method('get_operations','The records of your transactions',{params:[['limit','1 to 100, else 50'],['before','`next_before` of the page before']],call:{limit:50},answer:{operations:[OPERATION],next_before:null},
+  method('get_orders','All your orders',{params:[['open_only','`true`: only those still open','boolean?'],['limit','1 to 100, else 50','integer?'],['after','`spec.id` of the last order you have','text?']],call:{open_only:true,limit:50},answer:[ORDER_VIEW],
+    after:['The `result` is the list itself, not an object. The orders come in the order of their ids; a page that is full may have a next one. `status`: `active`; `filled`, `cancelled`, `expired`, `aborted` are the ends; `reconciliation` while a delivery is being made sure of. Amounts here are JSON numbers.']}),
+  method('get_operations','The records of your transactions',{params:[['limit','1 to 100, else 50','integer?'],['before','`next_before` of the page before','integer?']],call:{limit:50},answer:{operations:[OPERATION],next_before:null},
     after:['`status` goes `submitted`, `included` in a block, `solid`. `rejected` and `expired` are ends too, and `failed` is one once `solid` is true: before that its block may be replaced. `unknown` and `reorged` are no ends: it is still followed.']}),
   method('get_account','Your TEP and payment wallet, short',{answer:{owner:OWNER,balance:'9523809523809523809',exit_tickets:{},deposits:{[DEPOSIT]:{balanceSun:'110000000',reserved_sun:22710000,available_sun:87290000}}},after:['[get_portfolio](#/wiki/api/get_portfolio) tells the same and more.']}),
-  method('get_events','What was noted of your orders',{params:[['after','`sequence` of the last one you have']],call:{after:0},answer:{events:[{sequence:41,kind:'order',data:ORDER_VIEW}]},
+  method('get_events','What was noted of your orders',{params:[['after','`sequence` of the last one you have','integer?']],call:{after:0},answer:{events:[{sequence:41,kind:'order',data:ORDER_VIEW}]},
     after:['For new programs [changes](#/wiki/api/changes) serves better.']}),
 ];
 const tep=[
-  method('prepare_wallet','Get a transaction to sign',{params:[['action','What it is to do, one of the table below']],id:'my-mint-1',call:{action:{type:'mint',assets_sun:'10000000',min_shares:'0',resource:1}},
-    answer:{operation_id:'my-mint-1',transaction:TRANSACTION,operation:{...OPERATION,status:'awaiting_signature'}},
+  method('prepare_wallet','Get a transaction to sign',{params:[['action','What it is to do, one of the table below','object']],id:'my-mint-1',call:{action:{type:'mint',assets_sun:'10000000',min_shares:'0',resource:1}},
+    answer:{operation_id:'my-mint-1',transaction:MINT,operation:{...OPERATION,status:'awaiting_signature'}},
     after:[table(['Action','What it does'],[
       ['`{"type":"mint","assets_sun","min_shares","resource":1}`','TRX into the pool for TEP, from 1 TRX. Fewer TEP than `min_shares` and it fails; `"0"` sets no bound'],
       ['`{"type":"unmint","shares","min_assets_sun"}`','Ask for the TRX behind TEP: an exit begins'],
       ['`{"type":"cancel_unmint","id","min_shares"}`','Turn an exit back, while `can_cancel` is true'],
       ['`{"type":"withdraw","id","assets_sun"}`','Take the TRX of an exit that is `ready`'],
-      ['`{"type":"deposit","amount_sun"}`','TRX to your payment wallet'],
+      ['`{"type":"deposit","amount_sun"}`','TRX to your payment wallet: a plain transfer to its address, no call of the contract'],
       ['`{"type":"delegate_energy","amount_sun"}`','Lend the payment wallet Energy of your own stake, for its network fees'],
       ['`{"type":"undelegate_energy","amount_sun"}`','Take it back']]),
     'Keep the `id` of this request: it is the `operation_id`. Asked again under it, the same transaction comes. `"transaction": null` means the operation is done already. Then [sign and hand in](#/wiki/api/sign-transaction).']}),
-  method('submit_wallet','Hand in the signed transaction',{params:[['operation_id','From the preparation'],['transaction','The transaction with `signature`']],id:'my-mint-1-submit',
-    call:{operation_id:'my-mint-1',transaction:{...TRANSACTION,signature:[SIGNATURE]}},answer:OPERATION,
+  method('submit_wallet','Hand in the signed transaction',{params:[['operation_id','From the preparation','text'],['transaction','The transaction with `signature`','object']],id:'my-mint-1-submit',
+    call:{operation_id:'my-mint-1',transaction:{...MINT,signature:[SIGNATURE]}},answer:OPERATION,
     after:['The same signed transaction handed in twice is sent once.']}),
-  method('get_wallet_submission','Whether it was taken',{params:[['operation_id','From the preparation']],call:{operation_id:'my-mint-1'},answer:{operation_id:'my-mint-1',state:'taken',operation:OPERATION},
+  method('get_wallet_submission','Whether it was taken',{params:[['operation_id','From the preparation','text']],call:{operation_id:'my-mint-1'},answer:{operation_id:'my-mint-1',state:'taken',operation:OPERATION},
     after:[table(['State','What it means'],[['`taken`','It is on its way or done: `operation` tells'],['`open`','Not taken yet, and still may be: ask again'],['`closed`','Not taken, and will not be: you may prepare anew']])]}),
-  method('prepare_reward_claim','Get your rewards',{params:[['amount_sun','How much; left out, all there is']],id:'my-claim-1',call:{},
-    answer:{operation_id:'my-claim-1',transaction:TRANSACTION,claim:{rewards:REWARDS,holder:OWNER,accrued_sun:'340000',taken_sun:'0',available_sun:'340000',amount_sun:'340000'}},
+  method('prepare_reward_claim','Get your rewards',{params:[['amount_sun','How much; left out, all there is','amount?']],id:'my-claim-1',call:{},
+    answer:{operation_id:'my-claim-1',transaction:CLAIM,claim:{rewards:REWARDS,holder:OWNER,accrued_sun:'340000',taken_sun:'0',available_sun:'340000',amount_sun:'340000'}},
     after:['Then as any [transaction](#/wiki/api/sign-transaction). `Another claim is in progress. Please wait until it is final.`: one at a time. `Nothing is available to claim.`: nothing has been counted to you since the last.']}),
 ];
 const rent=[
   method('prepare_order','Get the terms of an order to sign',{params:[
-      ['energy','How much'],['lease_seconds','For how long, up to 30 days'],['price_sun_per_million_energy_day','Your price'],['payment_budget_sun','The most the Energy may cost'],['fee_budget_sun','The most the network fees may cost'],
-      ['max_fee_limit_sun','The most one delivery may burn for Energy'],['max_target_sun','The most stake of the pool the order may take'],['min_part_energy','The least that may be delivered at once; as much as `energy` for one delivery'],
-      ['fee_cover_permille','`rental_terms.fee_cover_permille` of the dashboard'],['expires_at_ms','Until when the order waits, up to 30 days; a number'],['signature_scheme','`'+SCHEME+'`'],
-      ['receiver','Who gets the Energy; left out, you'],['replaces','An open order of yours this one takes the place of']],
+      ['energy','How much','amount'],['lease_seconds','For how long, up to 30 days','amount'],['price_sun_per_million_energy_day','Your price','amount'],['payment_budget_sun','The most the Energy may cost','amount'],['fee_budget_sun','The most the network fees may cost','amount'],
+      ['max_fee_limit_sun','The most one delivery may burn for Energy','amount'],['max_target_sun','The most stake of the pool the order may take','amount'],['min_part_energy','The least that may be delivered at once; as much as `energy` for one delivery','amount'],
+      ['fee_cover_permille','`rental_terms.fee_cover_permille` of the dashboard','amount'],['expires_at_ms','Until when the order waits, up to 30 days; a number','integer'],['signature_scheme','`'+SCHEME+'`','text'],
+      ['receiver','Who gets the Energy; left out, you','address?'],['replaces','An open order of yours this one takes the place of','text?']],
     id:'my-order-1',call:{signature_scheme:SCHEME,...TERMS},answer:()=>EXAMPLES.order,
     after:['The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#/wiki/api/prepare_wallet) with `deposit`. The order holds `payment_budget_sun` and `fee_budget_sun` there until it ends.',
       'Reckon the terms from [get_dashboard](#/wiki/api/get_dashboard), in whole numbers of any size. You choose `energy`, `lease_seconds`, `price` in SUN for a million Energy a day, and `least`, the smallest part: `energy` for one delivery, and never under the smaller of `rental_terms.min_part_energy` and `energy`. While `fill_cost` is null the costs are not known: wait and read the dashboard again.',
       code(ORDER_TERMS,'The terms, in JavaScript with BigInt'),
       'What is not spent is free again when the order ends. If the network’s prices rise above what you signed, the order waits.',
       'With `replaces` the answer’s `order_id` is your id with an ending: use it as it is, and name the same order in [place_order](#/wiki/api/place_order). Refused as under the minimum of the pool, or as `insufficient unreserved deposit`: nothing was placed.']}),
-  method('place_order','Place the signed order',{params:[['grant','The terms as you got them'],['grant_authorization','Your signature of `signing_message`'],['replaces','As in the preparation']],id:'my-order-1-place',
+  method('place_order','Place the signed order',{params:[['grant','The terms as you got them','object'],['grant_authorization','Your signature of `signing_message`','text'],['replaces','As in the preparation','text?']],id:'my-order-1-place',
     call:{grant:GRANT,grant_authorization:SIGNATURE},answer:ORDER_VIEW,
     after:['The order waits in the book and is delivered as the pool has free stake. Delivered in parts, they all end with the first, and what has not come by the middle of the period is given up. Follow it by [get_portfolio](#/wiki/api/get_portfolio). Amounts here are JSON numbers.']}),
-  method('cancel_order','Cancel what is not delivered',{signed:true,params:[['id','The order']],id:'my-cancel-1',call:{id:'my-order-1'},more:()=>({authorization:{...action().authorization,signature:SIGNATURE}}),answer:{...ORDER_VIEW,status:'cancelled'},
+  method('cancel_order','Cancel what is not delivered',{signed:true,params:[['id','The order','text']],id:'my-cancel-1',call:{id:'my-order-1'},more:()=>({authorization:{...action().authorization,signature:SIGNATURE}}),answer:{...ORDER_VIEW,status:'cancelled'},
     after:['What was delivered stays until its end. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.']}),
-  method('get_cancel_submission','Whether a cancellation was taken',{params:[['request_id','The `id` of the cancellation']],call:{request_id:'my-cancel-1'},answer:{request_id:'my-cancel-1',state:'admitted',order_id:'my-order-1',done:true},
+  method('get_cancel_submission','Whether a cancellation was taken',{params:[['request_id','The `id` of the cancellation','text']],call:{request_id:'my-cancel-1'},answer:{request_id:'my-cancel-1',state:'admitted',order_id:'my-order-1',done:true},
     after:['`none`: it was not. `admitted` without `done`: send the very same request again and it is finished.']}),
-  method('prepare_web_action','Get the text of an action to sign',{params:[['method','`cancel_order`'],['request_id','The `id` you will send it under'],['params','Its parameters']],call:{method:'cancel_order',request_id:'my-cancel-1',params:{id:'my-order-1'}},answer:action,
+  method('prepare_web_action','Get the text of an action to sign',{params:[['method','`cancel_order`','text'],['request_id','The `id` you will send it under','text'],['params','Its parameters','object']],call:{method:'cancel_order',request_id:'my-cancel-1',params:{id:'my-order-1'}},answer:action,
     after:['Then [sign and send it](#/wiki/api/sign-action).']}),
-  method('prepare_deposit_withdrawal','Take TRX back from the payment wallet',{params:[['amount_sun','How much; at most `withdrawable_sun`']],id:'my-withdrawal-1',call:{amount_sun:'5000000'},answer:()=>EXAMPLES.withdrawal,
+  method('prepare_deposit_withdrawal','Take TRX back from the payment wallet',{params:[['amount_sun','How much; at most `withdrawable_sun`','amount']],id:'my-withdrawal-1',call:{amount_sun:'5000000'},answer:()=>EXAMPLES.withdrawal,
     after:['The TRX go to your own address only. What orders hold cannot be taken. Sign `signing_message` within five minutes.']}),
-  method('submit_deposit_withdrawal','Hand in the signed withdrawal',{params:[['withdrawal','The terms as you got them'],['authorization','Your signature of `signing_message`']],id:'my-withdrawal-1-submit',call:{withdrawal:WITHDRAWAL,authorization:SIGNATURE},
-    answer:{...OPERATION,id:'my-withdrawal-1',kind:'deposit_withdraw'},after:['Sent again as it was, it gives the same record: the TRX are sent once.']}),
+  method('submit_deposit_withdrawal','Hand in the signed withdrawal',{params:[['withdrawal','The terms as you got them','object'],['authorization','Your signature of `signing_message`','text']],id:'my-withdrawal-1-submit',call:{withdrawal:WITHDRAWAL,authorization:SIGNATURE},
+    answer:{...OPERATION,id:'my-withdrawal-1',kind:'deposit_withdraw',txid:TX},after:['Sent again as it was, it gives the same record: the TRX are sent once.']}),
 ];
 const FAUCET_REQUEST={request_id:'my-test-trx-1',owner:OWNER,amount_sun:'1000000000',status:'submitted',txid:TX,solid:false,error_code:null};
 const faucet=[
   method('get_test_faucet','What can be had',{answer:{enabled:true,test_only:true,owner:OWNER,wallet_balance_sun:'0',max_request_sun:'1000000000000',active_request:null}}),
-  method('request_test_trx','Ask for test TRX',{signed:true,params:[['amount_sun','How much']],id:'my-test-trx-1',call:{amount_sun:'1000000000'},
+  method('request_test_trx','Ask for test TRX',{signed:true,params:[['amount_sun','How much','amount']],id:'my-test-trx-1',call:{amount_sun:'1000000000'},
     more:()=>({authorization:{...action().authorization,nonce:'action/'+'7e57'.repeat(16),signature:SIGNATURE}}),answer:FAUCET_REQUEST,after:['One at a time. Prepare it by [prepare_web_action](#/wiki/api/prepare_web_action) with this method.']}),
-  method('get_test_trx_request','How a request goes',{params:[['request_id','Its `id`']],call:{request_id:'my-test-trx-1'},answer:{...FAUCET_REQUEST,status:'solid',solid:true}}),
-  method('get_test_trx_submission','Whether a request was taken',{params:[['request_id','Its `id`']],call:{request_id:'my-test-trx-1'},answer:{request_id:'my-test-trx-1',state:'taken',request:FAUCET_REQUEST},after:['`none`: it was not.']}),
-  method('get_action_submission','The same, told by the very content that was signed',{params:[['method','`request_test_trx`'],['request_id','Its `id`'],['params','Its parameters']],call:{method:'request_test_trx',request_id:'my-test-trx-1',params:{amount_sun:'1000000000'}},
+  method('get_test_trx_request','How a request goes',{params:[['request_id','Its `id`','text']],call:{request_id:'my-test-trx-1'},answer:{...FAUCET_REQUEST,status:'solid',solid:true}}),
+  method('get_test_trx_submission','Whether a request was taken',{params:[['request_id','Its `id`','text']],call:{request_id:'my-test-trx-1'},answer:{request_id:'my-test-trx-1',state:'taken',request:FAUCET_REQUEST},after:['`none`: it was not.']}),
+  method('get_action_submission','The same, told by the very content that was signed',{params:[['method','`request_test_trx`','text'],['request_id','Its `id`','text'],['params','Its parameters','object']],call:{method:'request_test_trx',request_id:'my-test-trx-1',params:{amount_sun:'1000000000'}},
     answer:{request_id:'my-test-trx-1',state:'taken',nonce:'action/'+'7e57'.repeat(16)},after:['`taken`, `open` or `closed`, as at [get_wallet_submission](#/wiki/api/get_wallet_submission).']}),
 ];
 export const API=[

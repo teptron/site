@@ -1,0 +1,7451 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Teptron",
+  "version": "1",
+  "description": "A pool on TRON. Holders of its token TEP share what the pool earns; others rent Energy from it. A program can do all a visitor can: read, sign in with a wallet key, prepare, sign, hand in, follow.\n\nHow to sign, what to do when an answer is lost, and a whole program: https://pool.example/llms-full.txt"
+ },
+ "servers": [
+  {
+   "url": "https://pool.example"
+  }
+ ],
+ "externalDocs": {
+  "description": "Everything in one text",
+  "url": "https://pool.example/llms-full.txt"
+ },
+ "paths": {
+  "/api/v1": {
+   "get": {
+    "operationId": "about",
+    "summary": "The network, the pool and the limits. Begin here",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "type": [
+              "object",
+              "null"
+             ],
+             "properties": {
+              "network_id": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "pool": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "network": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "test_only": {
+               "type": [
+                "boolean",
+                "null"
+               ]
+              },
+              "origin": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "rpc": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "events": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "docs": {
+               "type": [
+                "array",
+                "null"
+               ],
+               "items": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              },
+              "max_bulk": {
+               "type": [
+                "string",
+                "integer",
+                "null"
+               ]
+              },
+              "max_request_bytes": {
+               "type": [
+                "string",
+                "integer",
+                "null"
+               ]
+              },
+              "getters": {
+               "type": [
+                "array",
+                "null"
+               ],
+               "items": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               }
+              }
+             }
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "ok": true,
+         "result": {
+          "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+          "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+          "network": "nile",
+          "test_only": true,
+          "origin": "https://pool.example",
+          "rpc": "/api/v1/rpc",
+          "events": "/api/v1/events",
+          "docs": [
+           "/llms.txt",
+           "/llms-full.txt",
+           "/openapi.json"
+          ],
+          "max_bulk": 50,
+          "max_request_bytes": 32768,
+          "getters": [
+           "/api/v1/book",
+           "/api/v1/dashboard",
+           "/api/v1/describe",
+           "/api/v1/pool",
+           "/api/v1/resources"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/dashboard": {
+   "get": {
+    "operationId": "get_dashboard",
+    "summary": "The pool at a glance",
+    "description": "The same as the method get_dashboard without parameters.",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "$ref": "#/components/schemas/result_get_dashboard"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "id": "api-get",
+         "ok": true,
+         "result": {
+          "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+          "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+          "head": {
+           "number": 50000000,
+           "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+           "time": 1799999998000
+          },
+          "solid": {
+           "number": 49999981,
+           "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+           "time": 1799999941000
+          },
+          "energy": {
+           "available_energy": "8878793",
+           "delegated_energy_estimate": "1000000",
+           "total_energy_limit": "180000000000",
+           "total_energy_weight": "19000000000"
+          },
+          "open_orders": 3,
+          "minimum_price_sun_per_million_energy_day": "60000000",
+          "rental_terms": {
+           "recovery_seconds": "86400",
+           "min_lease_seconds": "86400",
+           "min_order_energy": "65000",
+           "min_part_energy": "32000",
+           "fee_cover_permille": "50",
+           "stake_headroom_permille": "10"
+          },
+          "fill_cost": {
+           "first_cost_sun": "9700000",
+           "next_cost_sun": "6800000",
+           "first_fee_limit_sun": "10670000",
+           "next_fee_limit_sun": "7480000",
+           "network_fee_sun": "640000",
+           "cover_permille": "50"
+          },
+          "unstake_delay_days": "14",
+          "reward_policy": {
+           "reward_holders_permille": "300",
+           "reward_operator_permille": "700"
+          },
+          "rewards": {
+           "contract": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+           "period_seconds": 86400,
+           "accrued_all_sun": "120000000"
+          },
+          "tep": {
+           "total_supply": "1000000000000000000000",
+           "total_assets_sun": "1050000000",
+           "nav": {
+            "numerator_sun": "1050000001",
+            "denominator_units": "1000000001000000000000",
+            "one_tep_sun": "1049999"
+           },
+           "apy": {
+            "status": "available",
+            "percent": "14.20",
+            "growth_percent": "4.20",
+            "rental_percent": "10.00",
+            "window_ms": 640800000
+           },
+           "apy_days": [
+            {
+             "date_ms": 1797033600000,
+             "percent": "14.20",
+             "growth_percent": "4.20",
+             "rental_percent": "10.00"
+            }
+           ]
+          },
+          "sync": {
+           "state": "ready"
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/pool": {
+   "get": {
+    "operationId": "get_pool",
+    "summary": "The contract’s own state",
+    "description": "The same as the method get_pool without parameters.",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "$ref": "#/components/schemas/result_get_pool"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "id": "api-get",
+         "ok": true,
+         "result": {
+          "head": {
+           "number": 50000000,
+           "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+           "time": 1799999998000
+          },
+          "solid": {
+           "number": 49999981,
+           "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+           "time": 1799999941000
+          },
+          "revision": 7,
+          "state": {
+           "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+           "totalSupply": "1000000000000000000000",
+           "accountedLiquid": "0",
+           "nonLiquid": "1050000000",
+           "inFlight": "0",
+           "totalReserved": "0",
+           "readyLiabilities": "0",
+           "nextUnstakeAt": "0",
+           "openEpoch": "0"
+          },
+          "sync": {
+           "state": "ready"
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/resources": {
+   "get": {
+    "operationId": "get_resources",
+    "summary": "The pool’s stake in the network",
+    "description": "The same as the method get_resources without parameters.",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "$ref": "#/components/schemas/result_get_resources"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "id": "api-get",
+         "ok": true,
+         "result": {
+          "EnergyLimit": 9950000,
+          "EnergyUsed": 120000,
+          "total_energy_limit": 180000000000,
+          "total_energy_weight": 19000000000,
+          "available_energy": 8878793,
+          "available_stake_sun": 937206666666,
+          "free_stake_sun": [
+           0,
+           950000000000
+          ],
+          "used_stake_sun": 12793333334,
+          "unstake_needed_sun": 0,
+          "exit_window_blocks": 20,
+          "head": {
+           "number": 50000000,
+           "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+           "time": 1799999998000
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/book": {
+   "get": {
+    "operationId": "get_book",
+    "summary": "Orders that wait for Energy",
+    "description": "The same as the method get_book without parameters.",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "$ref": "#/components/schemas/result_get_book"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "id": "api-get",
+         "ok": true,
+         "result": {
+          "schema": 1,
+          "total": 1,
+          "limit": 20,
+          "next": null,
+          "rows": [
+           {
+            "energy": "100000",
+            "lease_seconds": "86400",
+            "price_sun_per_million_energy_day": "60000000",
+            "expires_at_ms": 1802591998000,
+            "confirming": false
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/describe": {
+   "get": {
+    "operationId": "describe",
+    "summary": "Whether the service is in step",
+    "description": "The same as the method describe without parameters.",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "The answer. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "ok",
+            "result"
+           ],
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "ok": {
+             "const": true
+            },
+            "result": {
+             "$ref": "#/components/schemas/result_describe"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          }
+         ]
+        },
+        "example": {
+         "id": "api-get",
+         "ok": true,
+         "result": {
+          "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+          "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+          "sync": {
+           "state": "ready",
+           "head_time_ms": 1799999998000,
+           "allowed_ms": 30000
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rpc": {
+   "post": {
+    "operationId": "call",
+    "summary": "Any method, or a list of up to 50",
+    "description": "- `get_time`: The clock to sign by. No session needed.\n- `get_dashboard`: The pool at a glance. No session needed.\n- `get_pool`: The contract’s own state. No session needed.\n- `get_resources`: The pool’s stake in the network. No session needed.\n- `get_book`: Orders that wait for Energy. No session needed.\n- `get_completed_book`: Orders that are over. No session needed.\n- `get_active_delegations`: Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `get_active_delegation_parts`: The deliveries behind one of them. No session needed.\n- `get_delegation_history`: Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `describe`: Whether the service is in step. No session needed.\n- `login`: Open a session. No session needed.\n- `session_info`: Whose the session is and until when. Needs a session.\n- `logout`: Close the session. Needs a session.\n- `get_portfolio`: Your orders, payment wallet and actions under way. Needs a session.\n- `get_tep_status`: Your TEP, exits and rewards. Needs a session.\n- `get_operation_list`: What you have done, and how it goes. Needs a session.\n- `get_order_history`: What happened to an order. Needs a session.\n- `get_orders`: All your orders. Needs a session.\n- `get_operations`: The records of your transactions. Needs a session.\n- `get_account`: Your TEP and payment wallet, short. Needs a session.\n- `get_events`: What was noted of your orders. Needs a session.\n- `prepare_wallet`: Get a transaction to sign. Needs a session.\n- `submit_wallet`: Hand in the signed transaction. Needs a session.\n- `get_wallet_submission`: Whether it was taken. Needs a session.\n- `prepare_reward_claim`: Get your rewards. Needs a session.\n- `prepare_order`: Get the terms of an order to sign. Needs a session.\n- `place_order`: Place the signed order. Needs a session.\n- `cancel_order`: Cancel what is not delivered. Needs a session. Signed as an action.\n- `get_cancel_submission`: Whether a cancellation was taken. Needs a session.\n- `prepare_web_action`: Get the text of an action to sign. Needs a session.\n- `prepare_deposit_withdrawal`: Take TRX back from the payment wallet. Needs a session.\n- `submit_deposit_withdrawal`: Hand in the signed withdrawal. Needs a session.",
+    "security": [
+     {},
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "oneOf": [
+         {
+          "oneOf": [
+           {
+            "$ref": "#/components/schemas/call_get_time"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_dashboard"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_pool"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_resources"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_book"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_completed_book"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_active_delegations"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_active_delegation_parts"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_delegation_history"
+           },
+           {
+            "$ref": "#/components/schemas/call_describe"
+           },
+           {
+            "$ref": "#/components/schemas/call_login"
+           },
+           {
+            "$ref": "#/components/schemas/call_session_info"
+           },
+           {
+            "$ref": "#/components/schemas/call_logout"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_portfolio"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_tep_status"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_operation_list"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_order_history"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_orders"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_operations"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_account"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_events"
+           },
+           {
+            "$ref": "#/components/schemas/call_prepare_wallet"
+           },
+           {
+            "$ref": "#/components/schemas/call_submit_wallet"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_wallet_submission"
+           },
+           {
+            "$ref": "#/components/schemas/call_prepare_reward_claim"
+           },
+           {
+            "$ref": "#/components/schemas/call_prepare_order"
+           },
+           {
+            "$ref": "#/components/schemas/call_place_order"
+           },
+           {
+            "$ref": "#/components/schemas/call_cancel_order"
+           },
+           {
+            "$ref": "#/components/schemas/call_get_cancel_submission"
+           },
+           {
+            "$ref": "#/components/schemas/call_prepare_web_action"
+           },
+           {
+            "$ref": "#/components/schemas/call_prepare_deposit_withdrawal"
+           },
+           {
+            "$ref": "#/components/schemas/call_submit_deposit_withdrawal"
+           }
+          ],
+          "discriminator": {
+           "propertyName": "method",
+           "mapping": {
+            "get_time": "#/components/schemas/call_get_time",
+            "get_dashboard": "#/components/schemas/call_get_dashboard",
+            "get_pool": "#/components/schemas/call_get_pool",
+            "get_resources": "#/components/schemas/call_get_resources",
+            "get_book": "#/components/schemas/call_get_book",
+            "get_completed_book": "#/components/schemas/call_get_completed_book",
+            "get_active_delegations": "#/components/schemas/call_get_active_delegations",
+            "get_active_delegation_parts": "#/components/schemas/call_get_active_delegation_parts",
+            "get_delegation_history": "#/components/schemas/call_get_delegation_history",
+            "describe": "#/components/schemas/call_describe",
+            "login": "#/components/schemas/call_login",
+            "session_info": "#/components/schemas/call_session_info",
+            "logout": "#/components/schemas/call_logout",
+            "get_portfolio": "#/components/schemas/call_get_portfolio",
+            "get_tep_status": "#/components/schemas/call_get_tep_status",
+            "get_operation_list": "#/components/schemas/call_get_operation_list",
+            "get_order_history": "#/components/schemas/call_get_order_history",
+            "get_orders": "#/components/schemas/call_get_orders",
+            "get_operations": "#/components/schemas/call_get_operations",
+            "get_account": "#/components/schemas/call_get_account",
+            "get_events": "#/components/schemas/call_get_events",
+            "prepare_wallet": "#/components/schemas/call_prepare_wallet",
+            "submit_wallet": "#/components/schemas/call_submit_wallet",
+            "get_wallet_submission": "#/components/schemas/call_get_wallet_submission",
+            "prepare_reward_claim": "#/components/schemas/call_prepare_reward_claim",
+            "prepare_order": "#/components/schemas/call_prepare_order",
+            "place_order": "#/components/schemas/call_place_order",
+            "cancel_order": "#/components/schemas/call_cancel_order",
+            "get_cancel_submission": "#/components/schemas/call_get_cancel_submission",
+            "prepare_web_action": "#/components/schemas/call_prepare_web_action",
+            "prepare_deposit_withdrawal": "#/components/schemas/call_prepare_deposit_withdrawal",
+            "submit_deposit_withdrawal": "#/components/schemas/call_submit_deposit_withdrawal"
+           }
+          }
+         },
+         {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+           "oneOf": [
+            {
+             "$ref": "#/components/schemas/call_get_time"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_dashboard"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_pool"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_resources"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_book"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_completed_book"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_active_delegations"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_active_delegation_parts"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_delegation_history"
+            },
+            {
+             "$ref": "#/components/schemas/call_describe"
+            },
+            {
+             "$ref": "#/components/schemas/call_session_info"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_portfolio"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_tep_status"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_operation_list"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_order_history"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_orders"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_operations"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_account"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_events"
+            },
+            {
+             "$ref": "#/components/schemas/call_prepare_wallet"
+            },
+            {
+             "$ref": "#/components/schemas/call_submit_wallet"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_wallet_submission"
+            },
+            {
+             "$ref": "#/components/schemas/call_prepare_reward_claim"
+            },
+            {
+             "$ref": "#/components/schemas/call_prepare_order"
+            },
+            {
+             "$ref": "#/components/schemas/call_place_order"
+            },
+            {
+             "$ref": "#/components/schemas/call_cancel_order"
+            },
+            {
+             "$ref": "#/components/schemas/call_get_cancel_submission"
+            },
+            {
+             "$ref": "#/components/schemas/call_prepare_web_action"
+            },
+            {
+             "$ref": "#/components/schemas/call_prepare_deposit_withdrawal"
+            },
+            {
+             "$ref": "#/components/schemas/call_submit_deposit_withdrawal"
+            }
+           ],
+           "discriminator": {
+            "propertyName": "method",
+            "mapping": {
+             "get_time": "#/components/schemas/call_get_time",
+             "get_dashboard": "#/components/schemas/call_get_dashboard",
+             "get_pool": "#/components/schemas/call_get_pool",
+             "get_resources": "#/components/schemas/call_get_resources",
+             "get_book": "#/components/schemas/call_get_book",
+             "get_completed_book": "#/components/schemas/call_get_completed_book",
+             "get_active_delegations": "#/components/schemas/call_get_active_delegations",
+             "get_active_delegation_parts": "#/components/schemas/call_get_active_delegation_parts",
+             "get_delegation_history": "#/components/schemas/call_get_delegation_history",
+             "describe": "#/components/schemas/call_describe",
+             "session_info": "#/components/schemas/call_session_info",
+             "get_portfolio": "#/components/schemas/call_get_portfolio",
+             "get_tep_status": "#/components/schemas/call_get_tep_status",
+             "get_operation_list": "#/components/schemas/call_get_operation_list",
+             "get_order_history": "#/components/schemas/call_get_order_history",
+             "get_orders": "#/components/schemas/call_get_orders",
+             "get_operations": "#/components/schemas/call_get_operations",
+             "get_account": "#/components/schemas/call_get_account",
+             "get_events": "#/components/schemas/call_get_events",
+             "prepare_wallet": "#/components/schemas/call_prepare_wallet",
+             "submit_wallet": "#/components/schemas/call_submit_wallet",
+             "get_wallet_submission": "#/components/schemas/call_get_wallet_submission",
+             "prepare_reward_claim": "#/components/schemas/call_prepare_reward_claim",
+             "prepare_order": "#/components/schemas/call_prepare_order",
+             "place_order": "#/components/schemas/call_place_order",
+             "cancel_order": "#/components/schemas/call_cancel_order",
+             "get_cancel_submission": "#/components/schemas/call_get_cancel_submission",
+             "prepare_web_action": "#/components/schemas/call_prepare_web_action",
+             "prepare_deposit_withdrawal": "#/components/schemas/call_prepare_deposit_withdrawal",
+             "submit_deposit_withdrawal": "#/components/schemas/call_submit_deposit_withdrawal"
+            }
+           }
+          }
+         }
+        ]
+       },
+       "examples": {
+        "get_time": {
+         "summary": "The clock to sign by",
+         "value": {
+          "id": "q-1",
+          "method": "get_time",
+          "params": {}
+         }
+        },
+        "get_dashboard": {
+         "summary": "The pool at a glance",
+         "value": {
+          "id": "q-1",
+          "method": "get_dashboard",
+          "params": {}
+         }
+        },
+        "get_pool": {
+         "summary": "The contract’s own state",
+         "value": {
+          "id": "q-1",
+          "method": "get_pool",
+          "params": {}
+         }
+        },
+        "get_resources": {
+         "summary": "The pool’s stake in the network",
+         "value": {
+          "id": "q-1",
+          "method": "get_resources",
+          "params": {}
+         }
+        },
+        "get_book": {
+         "summary": "Orders that wait for Energy",
+         "value": {
+          "id": "q-1",
+          "method": "get_book",
+          "params": {
+           "limit": 20
+          }
+         }
+        },
+        "get_completed_book": {
+         "summary": "Orders that are over",
+         "value": {
+          "id": "q-1",
+          "method": "get_completed_book",
+          "params": {
+           "limit": 20
+          }
+         }
+        },
+        "get_active_delegations": {
+         "summary": "Energy that is rented out now",
+         "value": {
+          "id": "q-1",
+          "method": "get_active_delegations",
+          "params": {
+           "account": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+           "role": "receiver",
+           "view": "latest",
+           "limit": 100
+          }
+         }
+        },
+        "get_active_delegation_parts": {
+         "summary": "The deliveries behind one of them",
+         "value": {
+          "id": "q-1",
+          "method": "get_active_delegation_parts",
+          "params": {
+           "order_id": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+           "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0"
+          }
+         }
+        },
+        "get_delegation_history": {
+         "summary": "Every delivery and every end of one",
+         "value": {
+          "id": "q-1",
+          "method": "get_delegation_history",
+          "params": {
+           "account": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+           "role": "receiver",
+           "limit": 100
+          }
+         }
+        },
+        "describe": {
+         "summary": "Whether the service is in step",
+         "value": {
+          "id": "q-1",
+          "method": "describe",
+          "params": {}
+         }
+        },
+        "login": {
+         "summary": "Open a session",
+         "value": {
+          "id": "q-1",
+          "method": "login",
+          "params": {
+           "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+           "nonce": "7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57",
+           "issued_at_ms": 1800000000000,
+           "expires_at_ms": 1800000180000,
+           "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+          }
+         }
+        },
+        "session_info": {
+         "summary": "Whose the session is and until when",
+         "value": {
+          "id": "q-1",
+          "method": "session_info",
+          "params": {}
+         }
+        },
+        "logout": {
+         "summary": "Close the session",
+         "value": {
+          "id": "q-1",
+          "method": "logout",
+          "params": {}
+         }
+        },
+        "get_portfolio": {
+         "summary": "Your orders, payment wallet and actions under way",
+         "value": {
+          "id": "q-1",
+          "method": "get_portfolio",
+          "params": {}
+         }
+        },
+        "get_tep_status": {
+         "summary": "Your TEP, exits and rewards",
+         "value": {
+          "id": "q-1",
+          "method": "get_tep_status",
+          "params": {}
+         }
+        },
+        "get_operation_list": {
+         "summary": "What you have done, and how it goes",
+         "value": {
+          "id": "q-1",
+          "method": "get_operation_list",
+          "params": {
+           "statuses": [
+            "pending"
+           ],
+           "limit": 50
+          }
+         }
+        },
+        "get_order_history": {
+         "summary": "What happened to an order",
+         "value": {
+          "id": "q-1",
+          "method": "get_order_history",
+          "params": {
+           "id": "my-order-1"
+          }
+         }
+        },
+        "get_orders": {
+         "summary": "All your orders",
+         "value": {
+          "id": "q-1",
+          "method": "get_orders",
+          "params": {
+           "open_only": true,
+           "limit": 50
+          }
+         }
+        },
+        "get_operations": {
+         "summary": "The records of your transactions",
+         "value": {
+          "id": "q-1",
+          "method": "get_operations",
+          "params": {
+           "limit": 50
+          }
+         }
+        },
+        "get_account": {
+         "summary": "Your TEP and payment wallet, short",
+         "value": {
+          "id": "q-1",
+          "method": "get_account",
+          "params": {}
+         }
+        },
+        "get_events": {
+         "summary": "What was noted of your orders",
+         "value": {
+          "id": "q-1",
+          "method": "get_events",
+          "params": {
+           "after": 0
+          }
+         }
+        },
+        "prepare_wallet": {
+         "summary": "Get a transaction to sign",
+         "value": {
+          "id": "my-mint-1",
+          "method": "prepare_wallet",
+          "params": {
+           "action": {
+            "type": "mint",
+            "assets_sun": "10000000",
+            "min_shares": "0",
+            "resource": 1
+           }
+          }
+         }
+        },
+        "submit_wallet": {
+         "summary": "Hand in the signed transaction",
+         "value": {
+          "id": "my-mint-1-submit",
+          "method": "submit_wallet",
+          "params": {
+           "operation_id": "my-mint-1",
+           "transaction": {
+            "txID": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+            "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40e0f4f4c2b1345ab301081f12ae010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412790a1541a11cea11cea11cea11cea11cea11cea11cea11ce121541b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a71880ade2042244fb2f1ffb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017080a0f1c2b134900180c2d72f",
+            "raw_data": {
+             "contract": [
+              {
+               "parameter": {
+                "value": {
+                 "data": "fb2f1ffb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+                 "owner_address": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                 "contract_address": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+                 "call_value": 10000000
+                },
+                "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+               },
+               "type": "TriggerSmartContract"
+              }
+             ],
+             "ref_block_bytes": "f06d",
+             "ref_block_hash": "b10cb10cb10cb10c",
+             "expiration": 1800000060000,
+             "fee_limit": 100000000,
+             "timestamp": 1800000000000
+            },
+            "signature": [
+             "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+            ]
+           }
+          }
+         }
+        },
+        "get_wallet_submission": {
+         "summary": "Whether it was taken",
+         "value": {
+          "id": "q-1",
+          "method": "get_wallet_submission",
+          "params": {
+           "operation_id": "my-mint-1"
+          }
+         }
+        },
+        "prepare_reward_claim": {
+         "summary": "Get your rewards",
+         "value": {
+          "id": "my-claim-1",
+          "method": "prepare_reward_claim",
+          "params": {}
+         }
+        },
+        "prepare_order": {
+         "summary": "Get the terms of an order to sign",
+         "value": {
+          "id": "my-order-1",
+          "method": "prepare_order",
+          "params": {
+           "signature_scheme": "tip191_utf8_v1",
+           "energy": "100000",
+           "lease_seconds": "86400",
+           "price_sun_per_million_energy_day": "60000000",
+           "payment_budget_sun": "12000000",
+           "fee_budget_sun": "10710000",
+           "max_fee_limit_sun": "10670000",
+           "max_target_sun": "10662000000",
+           "min_part_energy": "100000",
+           "fee_cover_permille": "50",
+           "expires_at_ms": 1802591998000
+          }
+         }
+        },
+        "place_order": {
+         "summary": "Place the signed order",
+         "value": {
+          "id": "my-order-1-place",
+          "method": "place_order",
+          "params": {
+           "grant": {
+            "order_id": "my-order-1",
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+            "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+            "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+            "operator_epoch": "1",
+            "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "resource": "1",
+            "energy": "100000",
+            "lease_seconds": "86400",
+            "price_sun_per_million_energy_day": "60000000",
+            "payment_budget_sun": "12000000",
+            "fee_budget_sun": "10710000",
+            "max_fee_limit_sun": "10670000",
+            "max_target_sun": "10662000000",
+            "min_part_energy": "100000",
+            "fee_cover_permille": "50",
+            "expires_at_ms": "1802591998000",
+            "signature_scheme": "tip191_utf8_v1"
+           },
+           "grant_authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+          }
+         }
+        },
+        "cancel_order": {
+         "summary": "Cancel what is not delivered",
+         "value": {
+          "id": "my-cancel-1",
+          "method": "cancel_order",
+          "params": {
+           "id": "my-order-1"
+          },
+          "authorization": {
+           "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+           "origin": "https://pool.example",
+           "nonce": "action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e",
+           "issued_at_ms": 1800000000000,
+           "expires_at_ms": 1800000180000,
+           "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b",
+           "signature_scheme": "tip191_utf8_v1"
+          }
+         }
+        },
+        "get_cancel_submission": {
+         "summary": "Whether a cancellation was taken",
+         "value": {
+          "id": "q-1",
+          "method": "get_cancel_submission",
+          "params": {
+           "request_id": "my-cancel-1"
+          }
+         }
+        },
+        "prepare_web_action": {
+         "summary": "Get the text of an action to sign",
+         "value": {
+          "id": "q-1",
+          "method": "prepare_web_action",
+          "params": {
+           "method": "cancel_order",
+           "request_id": "my-cancel-1",
+           "params": {
+            "id": "my-order-1"
+           }
+          }
+         }
+        },
+        "prepare_deposit_withdrawal": {
+         "summary": "Take TRX back from the payment wallet",
+         "value": {
+          "id": "my-withdrawal-1",
+          "method": "prepare_deposit_withdrawal",
+          "params": {
+           "amount_sun": "5000000"
+          }
+         }
+        },
+        "submit_deposit_withdrawal": {
+         "summary": "Hand in the signed withdrawal",
+         "value": {
+          "id": "my-withdrawal-1-submit",
+          "method": "submit_deposit_withdrawal",
+          "params": {
+           "withdrawal": {
+            "request_id": "my-withdrawal-1",
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+            "amount_sun": "5000000",
+            "ref_block_bytes": "f06d",
+            "ref_block_hash": "b10cb10cb10cb10c",
+            "timestamp_ms": 1800000000000,
+            "expiration_ms": 1800000300000
+           },
+           "authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The answer, or a list of them in the order of the calls. A refusal comes with 200 too: look at `ok`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/Answer"
+          },
+          {
+           "$ref": "#/components/schemas/Refusal"
+          },
+          {
+           "type": "array",
+           "items": {
+            "oneOf": [
+             {
+              "$ref": "#/components/schemas/Answer"
+             },
+             {
+              "$ref": "#/components/schemas/Refusal"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "examples": {
+         "get_time": {
+          "summary": "The clock to sign by",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "now_ms": 1800000000000
+           }
+          }
+         },
+         "get_dashboard": {
+          "summary": "The pool at a glance",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "solid": {
+             "number": 49999981,
+             "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999941000
+            },
+            "energy": {
+             "available_energy": "8878793",
+             "delegated_energy_estimate": "1000000",
+             "total_energy_limit": "180000000000",
+             "total_energy_weight": "19000000000"
+            },
+            "open_orders": 3,
+            "minimum_price_sun_per_million_energy_day": "60000000",
+            "rental_terms": {
+             "recovery_seconds": "86400",
+             "min_lease_seconds": "86400",
+             "min_order_energy": "65000",
+             "min_part_energy": "32000",
+             "fee_cover_permille": "50",
+             "stake_headroom_permille": "10"
+            },
+            "fill_cost": {
+             "first_cost_sun": "9700000",
+             "next_cost_sun": "6800000",
+             "first_fee_limit_sun": "10670000",
+             "next_fee_limit_sun": "7480000",
+             "network_fee_sun": "640000",
+             "cover_permille": "50"
+            },
+            "unstake_delay_days": "14",
+            "reward_policy": {
+             "reward_holders_permille": "300",
+             "reward_operator_permille": "700"
+            },
+            "rewards": {
+             "contract": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+             "period_seconds": 86400,
+             "accrued_all_sun": "120000000"
+            },
+            "tep": {
+             "total_supply": "1000000000000000000000",
+             "total_assets_sun": "1050000000",
+             "nav": {
+              "numerator_sun": "1050000001",
+              "denominator_units": "1000000001000000000000",
+              "one_tep_sun": "1049999"
+             },
+             "apy": {
+              "status": "available",
+              "percent": "14.20",
+              "growth_percent": "4.20",
+              "rental_percent": "10.00",
+              "window_ms": 640800000
+             },
+             "apy_days": [
+              {
+               "date_ms": 1797033600000,
+               "percent": "14.20",
+               "growth_percent": "4.20",
+               "rental_percent": "10.00"
+              }
+             ]
+            },
+            "sync": {
+             "state": "ready"
+            }
+           }
+          }
+         },
+         "get_pool": {
+          "summary": "The contract’s own state",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "solid": {
+             "number": 49999981,
+             "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999941000
+            },
+            "revision": 7,
+            "state": {
+             "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+             "totalSupply": "1000000000000000000000",
+             "accountedLiquid": "0",
+             "nonLiquid": "1050000000",
+             "inFlight": "0",
+             "totalReserved": "0",
+             "readyLiabilities": "0",
+             "nextUnstakeAt": "0",
+             "openEpoch": "0"
+            },
+            "sync": {
+             "state": "ready"
+            }
+           }
+          }
+         },
+         "get_resources": {
+          "summary": "The pool’s stake in the network",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "EnergyLimit": 9950000,
+            "EnergyUsed": 120000,
+            "total_energy_limit": 180000000000,
+            "total_energy_weight": 19000000000,
+            "available_energy": 8878793,
+            "available_stake_sun": 937206666666,
+            "free_stake_sun": [
+             0,
+             950000000000
+            ],
+            "used_stake_sun": 12793333334,
+            "unstake_needed_sun": 0,
+            "exit_window_blocks": 20,
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            }
+           }
+          }
+         },
+         "get_book": {
+          "summary": "Orders that wait for Energy",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "schema": 1,
+            "total": 1,
+            "limit": 20,
+            "next": null,
+            "rows": [
+             {
+              "energy": "100000",
+              "lease_seconds": "86400",
+              "price_sun_per_million_energy_day": "60000000",
+              "expires_at_ms": 1802591998000,
+              "confirming": false
+             }
+            ]
+           }
+          }
+         },
+         "get_completed_book": {
+          "summary": "Orders that are over",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "schema": 1,
+            "total": 41,
+            "limit": 20,
+            "next": "22",
+            "rows": [
+             {
+              "energy": "100000",
+              "lease_seconds": "86400",
+              "price_sun_per_million_energy_day": "60000000",
+              "expires_at_ms": 1802591998000
+             }
+            ]
+           }
+          }
+         },
+         "get_active_delegations": {
+          "summary": "Energy that is rented out now",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "schema": 1,
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "rows": [
+             {
+              "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+              "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "resource": 1,
+              "amount_sun": "10556000000",
+              "expiry": 1800086400,
+              "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0",
+              "paid_parts": 1,
+              "payment_sun": "12000000",
+              "status": "leased"
+             }
+            ],
+            "next_cursor": null,
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "solid": {
+             "number": 49999981,
+             "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999941000
+            }
+           }
+          }
+         },
+         "get_active_delegation_parts": {
+          "summary": "The deliveries behind one of them",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "rows": [
+             {
+              "sequence": 1,
+              "event": "lease_set",
+              "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+              "time_ms": 1799913600000,
+              "delta_sun": "10556000000",
+              "payment_sun": "12000000",
+              "effective_expiry": 1800086400,
+              "status": "leased"
+             }
+            ],
+            "next_cursor": null
+           }
+          }
+         },
+         "get_delegation_history": {
+          "summary": "Every delivery and every end of one",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "schema": 1,
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "rows": [
+             {
+              "event": "lease_set",
+              "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+              "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+              "block_height": 49990000,
+              "time_ms": 1799913600000,
+              "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "resource": 1,
+              "amount_sun": "10556000000",
+              "delta_sun": "10556000000",
+              "expiry": 1800086400,
+              "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "payment_sun": "12000000"
+             }
+            ],
+            "next_cursor": null,
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "solid": {
+             "number": 49999981,
+             "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999941000
+            }
+           }
+          }
+         },
+         "describe": {
+          "summary": "Whether the service is in step",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "sync": {
+             "state": "ready",
+             "head_time_ms": 1799999998000,
+             "allowed_ms": 30000
+            }
+           }
+          }
+         },
+         "login": {
+          "summary": "Open a session",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "session_token": "made-up-token-0123456789-abcdefghijklmnop",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "expires_at_ms": 1800086400000
+           }
+          }
+         },
+         "session_info": {
+          "summary": "Whose the session is and until when",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "authenticated": true,
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "expires_at_ms": 1800086400000
+           }
+          }
+         },
+         "logout": {
+          "summary": "Close the session",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "authenticated": false
+           }
+          }
+         },
+         "get_portfolio": {
+          "summary": "Your orders, payment wallet and actions under way",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "solid": {
+             "number": 49999981,
+             "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999941000
+            },
+            "account": {
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "balance": "9523809523809523809",
+             "related_deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+             "deposits": {
+              "41de90517ab1de90517ab1de90517ab1de90517ab1": {
+               "balanceSun": "110000000",
+               "reserved_sun": "22710000",
+               "withdrawing_sun": "0",
+               "available_sun": "87290000"
+              }
+             },
+             "deposit_energy": {
+              "energy_limit": "0",
+              "energy_used": "0",
+              "delegated_stake_sun": "0",
+              "free_stake_sun": "0",
+              "withdrawal_fee_sun": "0",
+              "source": "live_node"
+             }
+            },
+            "wallet": {
+             "trx_balance_sun": "900000000",
+             "energy_limit": "0",
+             "energy_used": "0",
+             "source": "live_node"
+            },
+            "orders": [
+             {
+              "id": "my-order-1",
+              "status": "active",
+              "energy": "100000",
+              "remaining_energy": "100000",
+              "remaining_budget_sun": "12000000",
+              "paid_sun": "0",
+              "fills_used": 0,
+              "max_fills": 1,
+              "expires_at_ms": 1802591998000
+             }
+            ],
+            "orders_next": null,
+            "operations": []
+           }
+          }
+         },
+         "get_tep_status": {
+          "summary": "Your TEP, exits and rewards",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "head": {
+             "number": 50000000,
+             "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+             "time": 1799999998000
+            },
+            "balance": "9523809523809523809",
+            "estimated_value_sun": "9999999",
+            "exit_tickets": [
+             {
+              "id": "12",
+              "assets_sun": "5000000",
+              "stage": "unstaking",
+              "can_cancel": false,
+              "can_withdraw": false
+             }
+            ],
+            "rewards": {
+             "contract": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+             "accrued_sun": "340000",
+             "taken_sun": "0",
+             "available_sun": "340000",
+             "excluded": false
+            }
+           }
+          }
+         },
+         "get_operation_list": {
+          "summary": "What you have done, and how it goes",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "schema": 1,
+            "scope": "mine",
+            "total": 1,
+            "limit": 50,
+            "next": null,
+            "rows": [
+             {
+              "id": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+              "type": "mint",
+              "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "started_at_ms": 1800000000000,
+              "status": "pending",
+              "summary": {
+               "assets_sun": "10000000",
+               "shares": null
+              },
+              "steps": [
+               {
+                "key": "request",
+                "label": "TRX contribution",
+                "state": "pending",
+                "at_ms": 1800000000000,
+                "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+                "block": null,
+                "error": null
+               }
+              ]
+             }
+            ]
+           }
+          }
+         },
+         "get_order_history": {
+          "summary": "What happened to an order",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "order_id": "my-order-1",
+            "status": "active",
+            "terminal": false,
+            "events": [
+             {
+              "id": "book:41",
+              "at_ms": "1800000001000",
+              "stage": "admission",
+              "status": "active",
+              "message": "Order accepted; reserved 22.71 TRX — 12 TRX for Energy and 10.71 TRX for network fees.",
+              "error": null,
+              "txid": null,
+              "block_number": null,
+              "solid": false
+             }
+            ]
+           }
+          }
+         },
+         "get_orders": {
+          "summary": "All your orders",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": [
+            {
+             "spec": {
+              "id": "my-order-1",
+              "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "energy": 100000,
+              "lease_seconds": 86400,
+              "price_sun_per_million_energy_day": 60000000,
+              "budget_sun": 12000000,
+              "fee_reserve_sun": 10710000,
+              "expires_at_ms": 1802591998000
+             },
+             "status": "active",
+             "remaining_energy": 100000,
+             "remaining_budget_sun": 12000000,
+             "remaining_fee_sun": 10710000,
+             "created_at_ms": 1800000001000
+            }
+           ]
+          }
+         },
+         "get_operations": {
+          "summary": "The records of your transactions",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "operations": [
+             {
+              "id": "my-mint-1",
+              "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "kind": "mint",
+              "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+              "status": "submitted",
+              "block": null,
+              "indexed": false,
+              "solid": false,
+              "error": null
+             }
+            ],
+            "next_before": null
+           }
+          }
+         },
+         "get_account": {
+          "summary": "Your TEP and payment wallet, short",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "balance": "9523809523809523809",
+            "exit_tickets": {},
+            "deposits": {
+             "41de90517ab1de90517ab1de90517ab1de90517ab1": {
+              "balanceSun": "110000000",
+              "reserved_sun": 22710000,
+              "available_sun": 87290000
+             }
+            }
+           }
+          }
+         },
+         "get_events": {
+          "summary": "What was noted of your orders",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "events": [
+             {
+              "sequence": 41,
+              "kind": "order",
+              "data": {
+               "spec": {
+                "id": "my-order-1",
+                "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                "energy": 100000,
+                "lease_seconds": 86400,
+                "price_sun_per_million_energy_day": 60000000,
+                "budget_sun": 12000000,
+                "fee_reserve_sun": 10710000,
+                "expires_at_ms": 1802591998000
+               },
+               "status": "active",
+               "remaining_energy": 100000,
+               "remaining_budget_sun": 12000000,
+               "remaining_fee_sun": 10710000,
+               "created_at_ms": 1800000001000
+              }
+             }
+            ]
+           }
+          }
+         },
+         "prepare_wallet": {
+          "summary": "Get a transaction to sign",
+          "value": {
+           "id": "my-mint-1",
+           "ok": true,
+           "result": {
+            "operation_id": "my-mint-1",
+            "transaction": {
+             "txID": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+             "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40e0f4f4c2b1345ab301081f12ae010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412790a1541a11cea11cea11cea11cea11cea11cea11cea11ce121541b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a71880ade2042244fb2f1ffb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017080a0f1c2b134900180c2d72f",
+             "raw_data": {
+              "contract": [
+               {
+                "parameter": {
+                 "value": {
+                  "data": "fb2f1ffb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+                  "owner_address": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                  "contract_address": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+                  "call_value": 10000000
+                 },
+                 "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+                },
+                "type": "TriggerSmartContract"
+               }
+              ],
+              "ref_block_bytes": "f06d",
+              "ref_block_hash": "b10cb10cb10cb10c",
+              "expiration": 1800000060000,
+              "fee_limit": 100000000,
+              "timestamp": 1800000000000
+             }
+            },
+            "operation": {
+             "id": "my-mint-1",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "kind": "mint",
+             "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+             "status": "awaiting_signature",
+             "block": null,
+             "indexed": false,
+             "solid": false,
+             "error": null
+            }
+           }
+          }
+         },
+         "submit_wallet": {
+          "summary": "Hand in the signed transaction",
+          "value": {
+           "id": "my-mint-1-submit",
+           "ok": true,
+           "result": {
+            "id": "my-mint-1",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "kind": "mint",
+            "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+            "status": "submitted",
+            "block": null,
+            "indexed": false,
+            "solid": false,
+            "error": null
+           }
+          }
+         },
+         "get_wallet_submission": {
+          "summary": "Whether it was taken",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "operation_id": "my-mint-1",
+            "state": "taken",
+            "operation": {
+             "id": "my-mint-1",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "kind": "mint",
+             "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+             "status": "submitted",
+             "block": null,
+             "indexed": false,
+             "solid": false,
+             "error": null
+            }
+           }
+          }
+         },
+         "prepare_reward_claim": {
+          "summary": "Get your rewards",
+          "value": {
+           "id": "my-claim-1",
+           "ok": true,
+           "result": {
+            "operation_id": "my-claim-1",
+            "transaction": {
+             "txID": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+             "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40…",
+             "raw_data": {
+              "expiration": 1800000060000,
+              "timestamp": 1800000000000,
+              "…": "…"
+             }
+            },
+            "claim": {
+             "rewards": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+             "holder": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "accrued_sun": "340000",
+             "taken_sun": "0",
+             "available_sun": "340000",
+             "amount_sun": "340000"
+            }
+           }
+          }
+         },
+         "prepare_order": {
+          "summary": "Get the terms of an order to sign",
+          "value": {
+           "id": "my-order-1",
+           "ok": true,
+           "result": {
+            "grant": {
+             "order_id": "my-order-1",
+             "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+             "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+             "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+             "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+             "operator_epoch": "1",
+             "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "resource": "1",
+             "energy": "100000",
+             "lease_seconds": "86400",
+             "price_sun_per_million_energy_day": "60000000",
+             "payment_budget_sun": "12000000",
+             "fee_budget_sun": "10710000",
+             "max_fee_limit_sun": "10670000",
+             "max_target_sun": "10662000000",
+             "min_part_energy": "100000",
+             "fee_cover_permille": "50",
+             "expires_at_ms": "1802591998000",
+             "signature_scheme": "tip191_utf8_v1"
+            },
+            "payload": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+            "signature_scheme": "tip191_utf8_v1",
+            "signing_mode": "utf8",
+            "receiver_defaulted": true,
+            "signing_message": "TEP standing energy order UTF-8 v2\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 10710000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\nfee_cover_permille: 50\nexpires_at_ms: 1802591998000"
+           }
+          }
+         },
+         "place_order": {
+          "summary": "Place the signed order",
+          "value": {
+           "id": "my-order-1-place",
+           "ok": true,
+           "result": {
+            "spec": {
+             "id": "my-order-1",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "energy": 100000,
+             "lease_seconds": 86400,
+             "price_sun_per_million_energy_day": 60000000,
+             "budget_sun": 12000000,
+             "fee_reserve_sun": 10710000,
+             "expires_at_ms": 1802591998000
+            },
+            "status": "active",
+            "remaining_energy": 100000,
+            "remaining_budget_sun": 12000000,
+            "remaining_fee_sun": 10710000,
+            "created_at_ms": 1800000001000
+           }
+          }
+         },
+         "cancel_order": {
+          "summary": "Cancel what is not delivered",
+          "value": {
+           "id": "my-cancel-1",
+           "ok": true,
+           "result": {
+            "spec": {
+             "id": "my-order-1",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "energy": 100000,
+             "lease_seconds": 86400,
+             "price_sun_per_million_energy_day": 60000000,
+             "budget_sun": 12000000,
+             "fee_reserve_sun": 10710000,
+             "expires_at_ms": 1802591998000
+            },
+            "status": "cancelled",
+            "remaining_energy": 100000,
+            "remaining_budget_sun": 12000000,
+            "remaining_fee_sun": 10710000,
+            "created_at_ms": 1800000001000
+           }
+          }
+         },
+         "get_cancel_submission": {
+          "summary": "Whether a cancellation was taken",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "request_id": "my-cancel-1",
+            "state": "admitted",
+            "order_id": "my-order-1",
+            "done": true
+           }
+          }
+         },
+         "prepare_web_action": {
+          "summary": "Get the text of an action to sign",
+          "value": {
+           "id": "q-1",
+           "ok": true,
+           "result": {
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "method": "cancel_order",
+            "request_id": "my-cancel-1",
+            "params": {
+             "id": "my-order-1"
+            },
+            "authorization": {
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "origin": "https://pool.example",
+             "nonce": "action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e",
+             "issued_at_ms": 1800000000000,
+             "expires_at_ms": 1800000180000,
+             "signature": "",
+             "signature_scheme": "tip191_utf8_v1"
+            },
+            "signing_mode": "utf8",
+            "digest_hex": "c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+            "message": "Authorize Teptron account action\nOrigin: https://pool.example\nWallet: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nNetwork: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\nPool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nMethod: cancel_order\nRequest ID: my-cancel-1\nNonce: action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e\nIssued at: 1800000000000\nExpires at: 1800000180000\nParameters: {\"id\":\"my-order-1\"}\nThis signature authorizes only the concrete action and limits shown above."
+           }
+          }
+         },
+         "prepare_deposit_withdrawal": {
+          "summary": "Take TRX back from the payment wallet",
+          "value": {
+           "id": "my-withdrawal-1",
+           "ok": true,
+           "result": {
+            "withdrawal": {
+             "request_id": "my-withdrawal-1",
+             "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+             "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+             "amount_sun": "5000000",
+             "ref_block_bytes": "f06d",
+             "ref_block_hash": "b10cb10cb10cb10c",
+             "timestamp_ms": 1800000000000,
+             "expiration_ms": 1800000300000
+            },
+            "signature_scheme": "tip191_utf8_v1",
+            "signing_mode": "utf8",
+            "withdrawable_sun": "87290000",
+            "network_fee_sun": "0",
+            "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
+           }
+          }
+         },
+         "submit_deposit_withdrawal": {
+          "summary": "Hand in the signed withdrawal",
+          "value": {
+           "id": "my-withdrawal-1-submit",
+           "ok": true,
+           "result": {
+            "id": "my-withdrawal-1",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "kind": "deposit_withdraw",
+            "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+            "status": "submitted",
+            "block": null,
+            "indexed": false,
+            "solid": false,
+            "error": null
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/events": {
+   "post": {
+    "operationId": "changes",
+    "summary": "What changed, waited for",
+    "description": "Answers as soon as something changed, else after about 25 seconds with no events. Give your client 40 seconds. The answer is this object itself, without `ok` and `result`.",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "cursor"
+        ],
+        "properties": {
+         "cursor": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "description": "null the first time, then the `cursor` of the last answer"
+         }
+        },
+        "additionalProperties": false
+       },
+       "example": {
+        "cursor": null
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What changed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "cursor"
+         ],
+         "properties": {
+          "cursor": {
+           "type": "string"
+          },
+          "events": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "topic": {
+              "type": "string",
+              "description": "market, pool, account or sync; pass over others"
+             },
+             "at_ms": {
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "more": {
+           "type": "boolean",
+           "description": "There is more to tell: ask again at once"
+          },
+          "resync": {
+           "type": "boolean",
+           "description": "true, in place of events: read everything you keep anew"
+          }
+         }
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Refusal"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Amount": {
+    "type": "string",
+    "pattern": "^[0-9]+$",
+    "description": "A whole number as a decimal text. TRX in SUN: 1 TRX = 1,000,000 SUN"
+   },
+   "Address": {
+    "type": "string",
+    "pattern": "^41[0-9a-f]{40}$",
+    "description": "An address: 21 bytes in hex, small letters"
+   },
+   "Hash": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$",
+    "description": "32 bytes in hex, small letters"
+   },
+   "Id": {
+    "type": "string",
+    "pattern": "^[A-Za-z0-9._:/-]{1,128}$",
+    "description": "A name you give the request. The same id with the same content is the same request, done once however often it is sent"
+   },
+   "Authorization": {
+    "type": "object",
+    "description": "As prepare_web_action gave it, with your signature in it",
+    "required": [
+     "owner",
+     "origin",
+     "nonce",
+     "issued_at_ms",
+     "expires_at_ms",
+     "signature",
+     "signature_scheme"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "owner": {
+      "$ref": "#/components/schemas/Address"
+     },
+     "origin": {
+      "type": "string"
+     },
+     "nonce": {
+      "type": "string"
+     },
+     "issued_at_ms": {
+      "type": "integer"
+     },
+     "expires_at_ms": {
+      "type": "integer"
+     },
+     "signature": {
+      "type": "string",
+      "description": "Of the text `message`, hex"
+     },
+     "signature_scheme": {
+      "const": "tip191_utf8_v1"
+     }
+    }
+   },
+   "Refusal": {
+    "type": "object",
+    "required": [
+     "ok",
+     "error"
+    ],
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ok": {
+      "const": false
+     },
+     "error": {
+      "type": "string",
+      "description": "Why, a sentence or a code"
+     },
+     "kind": {
+      "enum": [
+       "rejected",
+       "unavailable",
+       "internal"
+      ],
+      "description": "rejected: nothing was done, correct it. unavailable: try again in a minute, under the same id. internal: ask what became of it first"
+     },
+     "outcome_unknown": {
+      "type": "boolean",
+      "description": "true: it may have been done, ask first"
+     },
+     "status": {
+      "type": "integer",
+      "description": "In a list only"
+     }
+    }
+   },
+   "Answer": {
+    "type": "object",
+    "required": [
+     "id",
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "description": "As the schema result_… of the method asked"
+     },
+     "status": {
+      "type": "integer",
+      "description": "In a list only"
+     }
+    }
+   },
+   "result_get_time": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "now_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_time": {
+    "type": "object",
+    "title": "get_time",
+    "description": "The clock to sign by. No session needed. Its answer: result_get_time.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_time"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_dashboard": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "solid": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "energy": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "available_energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "delegated_energy_estimate": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "total_energy_limit": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "total_energy_weight": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "open_orders": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "minimum_price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "rental_terms": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "recovery_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "min_lease_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "min_order_energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "min_part_energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "fee_cover_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "stake_headroom_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "fill_cost": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "first_cost_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "next_cost_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "first_fee_limit_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "next_fee_limit_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "network_fee_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "cover_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "unstake_delay_days": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reward_policy": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "reward_holders_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "reward_operator_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "rewards": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "contract": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "period_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "accrued_all_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "tep": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "total_supply": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "total_assets_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "nav": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "numerator_sun": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "denominator_units": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "one_tep_sun": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         }
+        }
+       },
+       "apy": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "status": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "percent": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "growth_percent": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "rental_percent": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "window_ms": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         }
+        }
+       },
+       "apy_days": {
+        "type": [
+         "array",
+         "null"
+        ],
+        "items": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "date_ms": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "percent": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "growth_percent": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "rental_percent": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "sync": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "state": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_dashboard": {
+    "type": "object",
+    "title": "get_dashboard",
+    "description": "The pool at a glance. No session needed. Its answer: result_get_dashboard.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_dashboard"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_pool": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "solid": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "revision": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "pool": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "totalSupply": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "accountedLiquid": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "nonLiquid": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "inFlight": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "totalReserved": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "readyLiabilities": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "nextUnstakeAt": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "openEpoch": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "sync": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "state": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_pool": {
+    "type": "object",
+    "title": "get_pool",
+    "description": "The contract’s own state. No session needed. Its answer: result_get_pool.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_pool"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_resources": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "EnergyLimit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "EnergyUsed": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total_energy_limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total_energy_weight": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_stake_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "free_stake_sun": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      }
+     },
+     "used_stake_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "unstake_needed_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "exit_window_blocks": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_resources": {
+    "type": "object",
+    "title": "get_resources",
+    "description": "The pool’s stake in the network. No session needed. Its answer: result_get_resources.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_resources"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_book": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "schema": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "next": {},
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "energy": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "lease_seconds": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "price_sun_per_million_energy_day": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expires_at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "confirming": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_book": {
+    "type": "object",
+    "title": "get_book",
+    "description": "Orders that wait for Energy. No session needed. Its answer: result_get_book.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_book"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "limit": {
+        "type": "integer",
+        "description": "1 to 50, else 20"
+       },
+       "after": {
+        "type": "string",
+        "description": "`next` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_completed_book": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "schema": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "next": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "energy": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "lease_seconds": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "price_sun_per_million_energy_day": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expires_at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_completed_book": {
+    "type": "object",
+    "title": "get_completed_book",
+    "description": "Orders that are over. No session needed. Its answer: result_get_completed_book.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_completed_book"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "limit": {
+        "type": "integer",
+        "description": "1 to 50, else 20"
+       },
+       "after": {
+        "type": "string",
+        "description": "`next` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_active_delegations": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "schema": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "order": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "receiver": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "resource": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "amount_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expiry": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "cycle_id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "paid_parts": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "payment_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "next_cursor": {},
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "solid": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_active_delegations": {
+    "type": "object",
+    "title": "get_active_delegations",
+    "description": "Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant. Its answer: result_get_active_delegations.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_active_delegations"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "account": {
+        "$ref": "#/components/schemas/Address",
+        "description": "Whose: an address"
+       },
+       "role": {
+        "type": "string",
+        "description": "`receiver` who has the Energy, `owner` who ordered it, `deposit` the payment wallet it was paid from, or `any`"
+       },
+       "view": {
+        "type": "string",
+        "description": "`solid`: only what is final. `latest`: up to the last block"
+       },
+       "include_expired": {
+        "type": "boolean",
+        "description": "`false` leaves out what is over but not taken back yet"
+       },
+       "from_expiry": {
+        "type": "integer",
+        "description": "Seconds: ends between these"
+       },
+       "to_expiry": {
+        "type": "integer",
+        "description": "Seconds: ends between these"
+       },
+       "order": {
+        "type": "string",
+        "description": "`asc` or `desc`, by the end"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "Rows on a page"
+       },
+       "cursor": {
+        "type": "string",
+        "description": "`next_cursor` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_active_delegation_parts": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "sequence": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "event": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "txid": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "time_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "delta_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "payment_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "effective_expiry": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "next_cursor": {}
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_active_delegation_parts": {
+    "type": "object",
+    "title": "get_active_delegation_parts",
+    "description": "The deliveries behind one of them. No session needed. Its answer: result_get_active_delegation_parts.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_active_delegation_parts"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "$ref": "#/components/schemas/Hash",
+        "description": "`order` of the row, 64 hex"
+       },
+       "cycle_id": {
+        "type": "string",
+        "description": "`cycle_id` of the row, as it came"
+       },
+       "view": {
+        "type": "string",
+        "description": "`solid`: only what is final. `latest`: up to the last block"
+       },
+       "order": {
+        "type": "string",
+        "description": "`asc` or `desc`"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "Rows on a page"
+       },
+       "cursor": {
+        "type": "string",
+        "description": "`next_cursor` of the page before"
+       }
+      },
+      "required": [
+       "order_id",
+       "cycle_id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_delegation_history": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "schema": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "event": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "order": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "txid": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "block_height": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "time_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "receiver": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "resource": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "amount_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "delta_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expiry": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "owner": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "payment_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "next_cursor": {},
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "solid": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_delegation_history": {
+    "type": "object",
+    "title": "get_delegation_history",
+    "description": "Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant. Its answer: result_get_delegation_history.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_delegation_history"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "account": {
+        "$ref": "#/components/schemas/Address",
+        "description": "Whose: an address"
+       },
+       "role": {
+        "type": "string",
+        "description": "`receiver`, `owner`, `deposit` or `any`"
+       },
+       "view": {
+        "type": "string",
+        "description": "`solid`: only what is final. `latest`: up to the last block"
+       },
+       "from_time_ms": {
+        "type": "integer",
+        "description": "Between these times"
+       },
+       "to_time_ms": {
+        "type": "integer",
+        "description": "Between these times"
+       },
+       "order": {
+        "type": "string",
+        "description": "`desc`, the newest first, or `asc`"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "1 to 1000, else 100"
+       },
+       "cursor": {
+        "type": "string",
+        "description": "`next_cursor` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_describe": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sync": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "state": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "head_time_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "allowed_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_describe": {
+    "type": "object",
+    "title": "describe",
+    "description": "Whether the service is in step. No session needed. Its answer: result_describe.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "describe"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_login": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "session_token": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_login": {
+    "type": "object",
+    "title": "login",
+    "description": "Open a session. No session needed. Its answer: result_login.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "login"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "owner": {
+        "$ref": "#/components/schemas/Address",
+        "description": "The wallet’s address"
+       },
+       "nonce": {
+        "$ref": "#/components/schemas/Hash",
+        "description": "32 random bytes, 64 hex"
+       },
+       "issued_at_ms": {
+        "type": "integer",
+        "description": "The times in the text, as numbers"
+       },
+       "expires_at_ms": {
+        "type": "integer",
+        "description": "The times in the text, as numbers"
+       },
+       "signature": {
+        "type": "string",
+        "description": "Of the text, hex"
+       }
+      },
+      "required": [
+       "owner",
+       "nonce",
+       "issued_at_ms",
+       "expires_at_ms",
+       "signature"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_session_info": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "authenticated": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_session_info": {
+    "type": "object",
+    "title": "session_info",
+    "description": "Whose the session is and until when. Needs a session. Its answer: result_session_info.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "session_info"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_logout": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "authenticated": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_logout": {
+    "type": "object",
+    "title": "logout",
+    "description": "Close the session. Needs a session. Its answer: result_logout.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "logout"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_portfolio": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "solid": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "account": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "balance": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "related_deposit": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "deposits": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "By address",
+        "additionalProperties": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "balanceSun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "reserved_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "withdrawing_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "available_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "deposit_energy": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "energy_limit": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "energy_used": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "delegated_stake_sun": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "free_stake_sun": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "withdrawal_fee_sun": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "source": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "wallet": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "trx_balance_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "energy_limit": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "energy_used": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "source": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "orders": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "energy": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "remaining_energy": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "remaining_budget_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "paid_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "fills_used": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "max_fills": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expires_at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "orders_next": {},
+     "operations": {
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_portfolio": {
+    "type": "object",
+    "title": "get_portfolio",
+    "description": "Your orders, payment wallet and actions under way. Needs a session. Its answer: result_get_portfolio.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_portfolio"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "named": {
+        "type": "object",
+        "description": "Orders and operations to tell of whatever became of them: `{\"orders\": [id…], \"operations\": [id…]}`, up to 20 of each"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_tep_status": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "head": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "number": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "balance": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "estimated_value_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "exit_tickets": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "assets_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "stage": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "can_cancel": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "can_withdraw": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "rewards": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "contract": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "accrued_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "taken_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "available_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "excluded": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_tep_status": {
+    "type": "object",
+    "title": "get_tep_status",
+    "description": "Your TEP, exits and rewards. Needs a session. Its answer: result_get_tep_status.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_tep_status"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_operation_list": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "schema": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "scope": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "total": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "next": {},
+     "rows": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "type": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "owner": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "started_at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "summary": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "assets_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "shares": {}
+         }
+        },
+        "steps": {
+         "type": [
+          "array",
+          "null"
+         ],
+         "items": {
+          "type": [
+           "object",
+           "null"
+          ],
+          "properties": {
+           "key": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "state": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "at_ms": {
+            "type": [
+             "string",
+             "integer",
+             "null"
+            ]
+           },
+           "txid": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "block": {},
+           "error": {}
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_operation_list": {
+    "type": "object",
+    "title": "get_operation_list",
+    "description": "What you have done, and how it goes. Needs a session. Its answer: result_get_operation_list.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_operation_list"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "One operation, by its name, with its history"
+       },
+       "types": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these"
+       },
+       "statuses": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "`pending` `success` `failed` `cancelled`: some of these"
+       },
+       "sort": {
+        "type": "string",
+        "description": "`started` or `ended`"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "1 to 100, else 50"
+       },
+       "after": {
+        "type": "object",
+        "description": "`next` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_order_history": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "order_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "terminal": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "events": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "stage": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "message": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "error": {},
+        "txid": {},
+        "block_number": {},
+        "solid": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_order_history": {
+    "type": "object",
+    "title": "get_order_history",
+    "description": "What happened to an order. Needs a session. Its answer: result_get_order_history.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_order_history"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "The order"
+       }
+      },
+      "required": [
+       "id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_orders": {
+    "type": [
+     "array",
+     "null"
+    ],
+    "items": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "spec": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "owner": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "receiver": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "energy": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "lease_seconds": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "price_sun_per_million_energy_day": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "budget_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "fee_reserve_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "expires_at_ms": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "status": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "remaining_energy": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      },
+      "remaining_budget_sun": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      },
+      "remaining_fee_sun": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      },
+      "created_at_ms": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_orders": {
+    "type": "object",
+    "title": "get_orders",
+    "description": "All your orders. Needs a session. Its answer: result_get_orders.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_orders"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "open_only": {
+        "type": "boolean",
+        "description": "`true`: only those still open"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "1 to 100, else 50"
+       },
+       "after": {
+        "type": "string",
+        "description": "`spec.id` of the last order you have"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_operations": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "operations": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "owner": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "txid": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "status": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "block": {},
+        "indexed": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "solid": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "error": {}
+       }
+      }
+     },
+     "next_before": {}
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_operations": {
+    "type": "object",
+    "title": "get_operations",
+    "description": "The records of your transactions. Needs a session. Its answer: result_get_operations.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_operations"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "limit": {
+        "type": "integer",
+        "description": "1 to 100, else 50"
+       },
+       "before": {
+        "type": "integer",
+        "description": "`next_before` of the page before"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_account": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "balance": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "exit_tickets": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "deposits": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "By address",
+      "additionalProperties": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "balanceSun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "reserved_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "available_sun": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_account": {
+    "type": "object",
+    "title": "get_account",
+    "description": "Your TEP and payment wallet, short. Needs a session. Its answer: result_get_account.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_account"
+     },
+     "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_events": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "events": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "sequence": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        },
+        "kind": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "data": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "spec": {
+           "type": [
+            "object",
+            "null"
+           ],
+           "properties": {
+            "id": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "owner": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "receiver": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "energy": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            },
+            "lease_seconds": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            },
+            "price_sun_per_million_energy_day": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            },
+            "budget_sun": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            },
+            "fee_reserve_sun": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            },
+            "expires_at_ms": {
+             "type": [
+              "string",
+              "integer",
+              "null"
+             ]
+            }
+           }
+          },
+          "status": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "remaining_energy": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "remaining_budget_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "remaining_fee_sun": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          },
+          "created_at_ms": {
+           "type": [
+            "string",
+            "integer",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_events": {
+    "type": "object",
+    "title": "get_events",
+    "description": "What was noted of your orders. Needs a session. Its answer: result_get_events.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_events"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "after": {
+        "type": "integer",
+        "description": "`sequence` of the last one you have"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_wallet": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "transaction": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "txID": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "raw_data_hex": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "raw_data": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "contract": {
+          "type": [
+           "array",
+           "null"
+          ],
+          "items": {
+           "type": [
+            "object",
+            "null"
+           ],
+           "properties": {
+            "parameter": {
+             "type": [
+              "object",
+              "null"
+             ],
+             "properties": {
+              "value": {
+               "type": [
+                "object",
+                "null"
+               ],
+               "properties": {
+                "data": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "owner_address": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "contract_address": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "call_value": {
+                 "type": [
+                  "string",
+                  "integer",
+                  "null"
+                 ]
+                }
+               }
+              },
+              "type_url": {
+               "type": [
+                "string",
+                "null"
+               ]
+              }
+             }
+            },
+            "type": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          }
+         },
+         "ref_block_bytes": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "ref_block_hash": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "expiration": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "fee_limit": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "timestamp": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "operation": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "txid": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "block": {},
+       "indexed": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "solid": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "error": {}
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_wallet": {
+    "type": "object",
+    "title": "prepare_wallet",
+    "description": "Get a transaction to sign. Needs a session. Its answer: result_prepare_wallet.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_wallet"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "action": {
+        "description": "What it is to do",
+        "oneOf": [
+         {
+          "type": "object",
+          "description": "TRX into the pool for TEP, from 1 TRX. Fewer TEP than `min_shares` and it fails; `\"0\"` sets no bound",
+          "properties": {
+           "type": {
+            "const": "mint"
+           },
+           "assets_sun": {
+            "$ref": "#/components/schemas/Amount"
+           },
+           "min_shares": {
+            "$ref": "#/components/schemas/Amount"
+           },
+           "resource": {
+            "const": 1
+           }
+          },
+          "required": [
+           "type",
+           "assets_sun",
+           "min_shares",
+           "resource"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "Ask for the TRX behind TEP: an exit begins",
+          "properties": {
+           "type": {
+            "const": "unmint"
+           },
+           "shares": {
+            "$ref": "#/components/schemas/Amount"
+           },
+           "min_assets_sun": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "shares",
+           "min_assets_sun"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "Turn an exit back, while `can_cancel` is true",
+          "properties": {
+           "type": {
+            "const": "cancel_unmint"
+           },
+           "id": {
+            "type": "string",
+            "description": "The exit"
+           },
+           "min_shares": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "id",
+           "min_shares"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "Take the TRX of an exit that is `ready`",
+          "properties": {
+           "type": {
+            "const": "withdraw"
+           },
+           "id": {
+            "type": "string",
+            "description": "The exit"
+           },
+           "assets_sun": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "id",
+           "assets_sun"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "TRX to your payment wallet: a plain transfer to its address, no call of the contract",
+          "properties": {
+           "type": {
+            "const": "deposit"
+           },
+           "amount_sun": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "amount_sun"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "Lend the payment wallet Energy of your own stake, for its network fees",
+          "properties": {
+           "type": {
+            "const": "delegate_energy"
+           },
+           "amount_sun": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "amount_sun"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "Take it back",
+          "properties": {
+           "type": {
+            "const": "undelegate_energy"
+           },
+           "amount_sun": {
+            "$ref": "#/components/schemas/Amount"
+           }
+          },
+          "required": [
+           "type",
+           "amount_sun"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_submit_wallet": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {},
+     "indexed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "error": {}
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_submit_wallet": {
+    "type": "object",
+    "title": "submit_wallet",
+    "description": "Hand in the signed transaction. Needs a session. Its answer: result_submit_wallet.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "submit_wallet"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "operation_id": {
+        "type": "string",
+        "description": "From the preparation"
+       },
+       "transaction": {
+        "type": "object",
+        "description": "The transaction with `signature`"
+       }
+      },
+      "required": [
+       "operation_id",
+       "transaction"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_wallet_submission": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operation": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "txid": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "block": {},
+       "indexed": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "solid": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "error": {}
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_wallet_submission": {
+    "type": "object",
+    "title": "get_wallet_submission",
+    "description": "Whether it was taken. Needs a session. Its answer: result_get_wallet_submission.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_wallet_submission"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "operation_id": {
+        "type": "string",
+        "description": "From the preparation"
+       }
+      },
+      "required": [
+       "operation_id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_reward_claim": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "transaction": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "txID": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "raw_data_hex": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "raw_data": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "expiration": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         },
+         "timestamp": {
+          "type": [
+           "string",
+           "integer",
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "claim": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "rewards": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "holder": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "accrued_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "taken_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "available_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "amount_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_reward_claim": {
+    "type": "object",
+    "title": "prepare_reward_claim",
+    "description": "Get your rewards. Needs a session. Its answer: result_prepare_reward_claim.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_reward_claim"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "amount_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How much; left out, all there is"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_order": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "grant": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "network_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "pool": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "deposit": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "deposit_root": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "operator": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "operator_epoch": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "receiver": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "resource": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "lease_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "price_sun_per_million_energy_day": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "payment_budget_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "fee_budget_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "max_fee_limit_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "max_target_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "min_part_energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "fee_cover_permille": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "expires_at_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "signature_scheme": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "payload": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signing_mode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver_defaulted": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "signing_message": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_order": {
+    "type": "object",
+    "title": "prepare_order",
+    "description": "Get the terms of an order to sign. Needs a session. Its answer: result_prepare_order.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_order"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "energy": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How much"
+       },
+       "lease_seconds": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "For how long, up to 30 days"
+       },
+       "price_sun_per_million_energy_day": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "Your price"
+       },
+       "payment_budget_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "The most the Energy may cost"
+       },
+       "fee_budget_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "The most the network fees may cost"
+       },
+       "max_fee_limit_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "The most one delivery may burn for Energy"
+       },
+       "max_target_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "The most stake of the pool the order may take"
+       },
+       "min_part_energy": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "The least that may be delivered at once; as much as `energy` for one delivery"
+       },
+       "fee_cover_permille": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "`rental_terms.fee_cover_permille` of the dashboard"
+       },
+       "expires_at_ms": {
+        "type": "integer",
+        "description": "Until when the order waits, up to 30 days; a number"
+       },
+       "signature_scheme": {
+        "type": "string",
+        "description": "`tip191_utf8_v1`"
+       },
+       "receiver": {
+        "$ref": "#/components/schemas/Address",
+        "description": "Who gets the Energy; left out, you"
+       },
+       "replaces": {
+        "type": "string",
+        "description": "An open order of yours this one takes the place of"
+       }
+      },
+      "required": [
+       "energy",
+       "lease_seconds",
+       "price_sun_per_million_energy_day",
+       "payment_budget_sun",
+       "fee_budget_sun",
+       "max_fee_limit_sun",
+       "max_target_sun",
+       "min_part_energy",
+       "fee_cover_permille",
+       "expires_at_ms",
+       "signature_scheme"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_place_order": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "spec": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "receiver": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "lease_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "price_sun_per_million_energy_day": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "budget_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "fee_reserve_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "expires_at_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "remaining_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "created_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_place_order": {
+    "type": "object",
+    "title": "place_order",
+    "description": "Place the signed order. Needs a session. Its answer: result_place_order.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "place_order"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "grant": {
+        "type": "object",
+        "description": "The terms as you got them"
+       },
+       "grant_authorization": {
+        "type": "string",
+        "description": "Your signature of `signing_message`"
+       },
+       "replaces": {
+        "type": "string",
+        "description": "As in the preparation"
+       }
+      },
+      "required": [
+       "grant",
+       "grant_authorization"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_cancel_order": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "spec": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "receiver": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "energy": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "lease_seconds": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "price_sun_per_million_energy_day": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "budget_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "fee_reserve_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "expires_at_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "remaining_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "created_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_cancel_order": {
+    "type": "object",
+    "title": "cancel_order",
+    "description": "Cancel what is not delivered. Needs a session. Signed as an action. Its answer: result_cancel_order.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "cancel_order"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "The order"
+       }
+      },
+      "required": [
+       "id"
+      ],
+      "additionalProperties": false
+     },
+     "authorization": {
+      "$ref": "#/components/schemas/Authorization"
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params",
+     "authorization"
+    ],
+    "additionalProperties": false
+   },
+   "result_get_cancel_submission": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "order_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "done": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_get_cancel_submission": {
+    "type": "object",
+    "title": "get_cancel_submission",
+    "description": "Whether a cancellation was taken. Needs a session. Its answer: result_get_cancel_submission.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "get_cancel_submission"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "request_id": {
+        "type": "string",
+        "description": "The `id` of the cancellation"
+       }
+      },
+      "required": [
+       "request_id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_web_action": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "method": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "params": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "authorization": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "origin": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "nonce": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "issued_at_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "expires_at_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "signature": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "signature_scheme": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "signing_mode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "digest_hex": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "message": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_web_action": {
+    "type": "object",
+    "title": "prepare_web_action",
+    "description": "Get the text of an action to sign. Needs a session. Its answer: result_prepare_web_action.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_web_action"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "method": {
+        "type": "string",
+        "description": "`cancel_order`"
+       },
+       "request_id": {
+        "type": "string",
+        "description": "The `id` you will send it under"
+       },
+       "params": {
+        "type": "object",
+        "description": "Its parameters"
+       }
+      },
+      "required": [
+       "method",
+       "request_id",
+       "params"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_deposit_withdrawal": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "withdrawal": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "request_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "network_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "pool": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "owner": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "deposit": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "amount_sun": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "ref_block_bytes": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "ref_block_hash": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "timestamp_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       },
+       "expiration_ms": {
+        "type": [
+         "string",
+         "integer",
+         "null"
+        ]
+       }
+      }
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signing_mode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "withdrawable_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "network_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "signing_message": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_deposit_withdrawal": {
+    "type": "object",
+    "title": "prepare_deposit_withdrawal",
+    "description": "Take TRX back from the payment wallet. Needs a session. Its answer: result_prepare_deposit_withdrawal.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_deposit_withdrawal"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "amount_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How much; at most `withdrawable_sun`"
+       }
+      },
+      "required": [
+       "amount_sun"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_submit_deposit_withdrawal": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {},
+     "indexed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "error": {}
+    },
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_submit_deposit_withdrawal": {
+    "type": "object",
+    "title": "submit_deposit_withdrawal",
+    "description": "Hand in the signed withdrawal. Needs a session. Its answer: result_submit_deposit_withdrawal.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "submit_deposit_withdrawal"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "withdrawal": {
+        "type": "object",
+        "description": "The terms as you got them"
+       },
+       "authorization": {
+        "type": "string",
+        "description": "Your signature of `signing_message`"
+       }
+      },
+      "required": [
+       "withdrawal",
+       "authorization"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "securitySchemes": {
+   "session": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "`session_token` of the method login"
+   }
+  }
+ }
+}

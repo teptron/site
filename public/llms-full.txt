@@ -1,0 +1,2545 @@
+# Teptron
+
+> A pool on TRON. Holders of its token TEP share what the pool earns; others rent Energy from it. A program can do all a visitor can: read, sign in with a wallet key, prepare, sign, hand in, follow.
+
+This is the Wiki of https://pool.example as one text. The same for tools: [https://pool.example/openapi.json](https://pool.example/openapi.json).
+
+## API
+
+### Where it is and how to begin
+
+Everything a visitor does here a program can do too: read the pool, sign in with a wallet’s key, prepare an action, sign it, hand it in and follow it. The address is this site’s own.
+
+| Address | What it is |
+| --- | --- |
+| `GET /api/v1` | The network, the pool and the limits. Begin here. |
+| `GET /api/v1/dashboard` | [get_dashboard](#get_dashboard) without parameters |
+| `GET /api/v1/pool` | [get_pool](#get_pool) without parameters |
+| `GET /api/v1/resources` | [get_resources](#get_resources) without parameters |
+| `GET /api/v1/book` | [get_book](#get_book) without parameters |
+| `GET /api/v1/describe` | [describe](#describe) without parameters |
+| `POST /api/v1/rpc` | Any method, or a list of them |
+| `POST /api/v1/events` | What changed, waited for |
+
+Request:
+
+```sh
+curl -s https://pool.example/api/v1
+```
+
+Answer, values made up:
+
+```json
+{
+  "ok": true,
+  "result": {
+    "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "network": "nile",
+    "test_only": true,
+    "origin": "https://pool.example",
+    "rpc": "/api/v1/rpc",
+    "events": "/api/v1/events",
+    "docs": ["/llms.txt","/llms-full.txt","/openapi.json"],
+    "max_bulk": 50,
+    "max_request_bytes": 32768,
+    "getters": [
+      "/api/v1/book",
+      "/api/v1/dashboard",
+      "/api/v1/describe",
+      "/api/v1/pool",
+      "/api/v1/resources"
+    ]
+  }
+}
+```
+
+`test_only` is true on a test network: nothing there has a value.
+
+All of this in one text file: [llms-full.txt](https://pool.example/llms-full.txt). The same for tools, as OpenAPI: [openapi.json](https://pool.example/openapi.json).
+
+It is for programs, not for pages of other sites: a request with an `Origin` header is refused. Everything below is over HTTPS, JSON in UTF-8. Name your program in `User-Agent`: what stands in front of the site may refuse the name a library gives itself, with 403 and no JSON.
+
+### A call and its answer
+
+A call is a `POST` with `Content-Type: application/json` and a `Content-Length`. It has these three fields and no others, but for `authorization` where [an action is signed](#sign-a-cancellation).
+
+| Field | What it is |
+| --- | --- |
+| `id` | A name you give the request: 1 to 128 of `A–Z a–z 0–9 . _ : / -` |
+| `method` | One of the methods below |
+| `params` | An object, `{}` where there are none. Texts in it are plain ASCII without spaces |
+
+Request:
+
+```sh
+curl -s https://pool.example/api/v1/rpc \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"q-1","method":"get_time","params":{}}'
+```
+
+Answer:
+
+```json
+{"id":"q-1","ok":true,"result":{"now_ms":1800000000000}}
+```
+
+A refusal:
+
+```json
+{
+  "id": "q-1",
+  "ok": false,
+  "error": "insufficient unreserved deposit",
+  "kind": "rejected"
+}
+```
+
+For whatever changes something the `id` matters: the same id with the same content is the same request, done once however often it is sent. The same id with other content is refused. Take a new id for each new action, and keep it.
+
+Up to 50 calls may go as one JSON list. The answers come as a list in the same order, each with its own `status`. `login` and `logout` go alone.
+
+### Amounts, addresses, time
+
+- TRX are given in SUN: 1 TRX = 1,000,000 SUN. TEP are given in units of 10⁻¹⁸.
+- Amounts are whole numbers. Send them as decimal texts, `"10000000"`, and read them whether text or number: `get_resources`, `get_account`, `get_orders` and the answers to an order give JSON numbers. Never use floating point.
+- Prices are SUN per million Energy per day: 60 SUN per 1 Energy per day is `"60000000"`.
+- Addresses are 21 bytes in hex, small letters, beginning with `41`. The usual form that begins with `T` is the same bytes in Base58Check; it is not taken here.
+- Times that end in `_ms` are milliseconds, and so is `time` of `head` and of `solid`; others are seconds. All are since 1970 in UTC.
+- `head` is the last block an answer is made of; `solid` is the last block that cannot change any more.
+
+In the examples every address, id, hash and signature is made up. `41a11cea11cea11cea11cea11cea11cea11cea11ce` would be `TQf6RwsV73weQpzUWNgJFn9G1tiKFVEQw8`.
+
+### Sign in with a key
+
+Your own data and every action need a session. There is no password and nothing to register: the wallet signs a text.
+
+1. Read `network_id`, `pool` and `origin` from `GET /api/v1`, and the time from [get_time](#get_time).
+2. Make this text: nine lines joined by a line feed, none at the end. `Nonce` is 32 random bytes of your own, new each time. It may hold for three minutes at most.
+3. Sign it: TIP-191, what TronLink and TronWeb call `signMessageV2`.
+4. Send [login](#login) and keep the `session_token`.
+5. Send the token with every later request, in the header `Authorization: Bearer …`.
+
+Text to sign, values made up:
+
+```text
+Sign in to Teptron
+Origin: https://pool.example
+Wallet: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+Genesis: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+Pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+Nonce: 7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57
+Issued at: 1800000000000
+Expires at: 1800000180000
+This signature only opens a website session. It does not authorize a transaction or an Energy order.
+```
+
+Without a library: the signature is secp256k1 over the Keccak-256 of the bytes `0x19`, `TRON Signed Message:`, a line feed, the length of the text in bytes as a decimal number, and the text. It is 65 bytes in hex, `r`, `s`, `v`, with `s` in the lower half and `v` 27 or 28.
+
+A text opens one session. A session lives on while you act and ends after a time without actions: `expires_at_ms` in [session_info](#session_info) tells when. A wallet has at most 10; an eleventh closes the one unused the longest. When a method answers `session_required`, `web session expired or revoked` or `web session not found`, sign in again.
+
+The session lets you read and prepare. It moves nothing: every action has a signature of its own. Keep the token as you would a password.
+
+### Sign a transaction
+
+For TEP, for the payment wallet and for rewards you sign a TRON transaction.
+
+1. Ask for it: [prepare_wallet](#prepare_wallet) or [prepare_reward_claim](#prepare_reward_claim), under a new id. The transaction holds for a minute.
+2. Check it: `txID` is the SHA-256 of the bytes in `raw_data_hex`, and `raw_data` says what you asked for.
+3. Sign the 32 bytes of `txID` with secp256k1, 65 bytes in hex as for a text but with nothing put before it, and add `"signature": ["…"]` to the transaction. `trx.sign` of TronWeb does both.
+4. Hand it in: [submit_wallet](#submit_wallet), under an id of its own.
+
+Preparing does nothing yet: what you do not sign never happens. A preparation that is over answers `This preparation is no longer available. Prepare the transaction again.` Then prepare under a new id.
+
+### Sign an order or a withdrawal
+
+An Energy order and a withdrawal from the payment wallet are signed as a text. You prepare, sign `signing_message` as at [sign-in](#sign-in-with-a-key), and hand in the same terms with the signature.
+
+- Energy order: [prepare_order](#prepare_order), then [place_order](#place_order).
+- Withdrawal: [prepare_deposit_withdrawal](#prepare_deposit_withdrawal), then [submit_deposit_withdrawal](#submit_deposit_withdrawal).
+
+Read the terms before you sign, and make the text from them yourself: after the opening lines each is `name: value`, in the order of the example.
+
+Text of an order, values made up:
+
+```text
+TEP standing energy order UTF-8 v2
+Authorize cumulative limits for Energy rental:
+signature_scheme: tip191_utf8_v1
+order_id: my-order-1
+network_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+owner: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+deposit: 41de90517ab1de90517ab1de90517ab1de90517ab1
+deposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de
+operator: 410be4a7040be4a7040be4a7040be4a7040be4a704
+operator_epoch: 1
+receiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+resource: 1
+energy: 100000
+lease_seconds: 86400
+price_sun_per_million_energy_day: 60000000
+payment_budget_sun: 12000000
+fee_budget_sun: 10710000
+max_fee_limit_sun: 10670000
+max_target_sun: 10662000000
+min_part_energy: 100000
+fee_cover_permille: 50
+expires_at_ms: 1802591998000
+```
+
+Text of a withdrawal, values made up:
+
+```text
+TEP deposit withdrawal UTF-8 v1
+Authorize one transfer from my payment deposit to my own wallet:
+request_id: my-withdrawal-1
+network_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+owner: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+deposit: 41de90517ab1de90517ab1de90517ab1de90517ab1
+amount_sun: 5000000
+ref_block_bytes: f06d
+ref_block_hash: b10cb10cb10cb10c
+timestamp_ms: 1800000000000
+expiration_ms: 1800000300000
+```
+
+### Sign a cancellation
+
+Cancelling an order is signed as a text too, one that names the method, the id of the request and its parameters.
+
+1. Send [prepare_web_action](#prepare_web_action) with the method, the id you will use, and the parameters.
+2. Check that the text names them, and sign `message` as at [sign-in](#sign-in-with-a-key). It holds for three minutes at most.
+3. Send the method itself with that very `id` and `params`, and beside them `authorization` as you got it, with your `signature` in it.
+
+Text to sign, values made up:
+
+```text
+Authorize Teptron account action
+Origin: https://pool.example
+Wallet: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+Network: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+Pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+Method: cancel_order
+Request ID: my-cancel-1
+Nonce: action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e
+Issued at: 1800000000000
+Expires at: 1800000180000
+Parameters: {"id":"my-order-1"}
+This signature authorizes only the concrete action and limits shown above.
+```
+
+Then the request itself:
+
+```json
+{
+  "id": "my-cancel-1",
+  "method": "cancel_order",
+  "params": {"id":"my-order-1"},
+  "authorization": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "origin": "https://pool.example",
+    "nonce": "action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e",
+    "issued_at_ms": 1800000000000,
+    "expires_at_ms": 1800000180000,
+    "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b",
+    "signature_scheme": "tip191_utf8_v1"
+  }
+}
+```
+
+### Follow an action; when an answer is lost
+
+An accepted action is not yet a finished one. It is sent to the network, comes into a block, and is final when that block is `solid`. Until then even a failure may be undone, when the network replaces the block.
+
+A connection may break before the answer. A read or a preparation is then sent again under the same id. For what was handed in, ask first what became of it.
+
+An unknown outcome is asked again, never sent anew. If the connection broke, the answer was no whole JSON object, or it has `"outcome_unknown": true`, any status of 500 and above or `"kind": "internal"`, the action may have been carried out. A new one under a new id may do it twice. So keep its id, and the `txID`, before you hand it in: a program that is started again then asks instead of beginning anew. Keep `network_id` and `pool` of `GET /api/v1` with them, and believe an answer only from that pool and only about that id: another pool would tell `closed` of an id it never saw.
+
+| You sent | Ask |
+| --- | --- |
+| `submit_wallet` | [get_wallet_submission](#get_wallet_submission): only `taken` leads on to following it, only `closed` allows a new one |
+| `cancel_order` | [get_cancel_submission](#get_cancel_submission) |
+| `place_order` | [get_order_history](#get_order_history) with the order’s id, or send the very same request again: same id, same content |
+| `submit_deposit_withdrawal` | [get_operations](#get_operations) for a record with its id, or send the very same request again |
+| A read, or anything that begins with `prepare_` | Nothing was done: ask again |
+
+Then follow it: [get_operation_list](#get_operation_list) with the `txID` for one transaction, [get_portfolio](#get_portfolio) for orders and the payment wallet, [get_tep_status](#get_tep_status) for TEP. Or let [changes](#wait-for-changes) tell you when to read.
+
+### Refusals and what to do
+
+Most refusals come with status 200, `"ok": false`, a sentence in `error` and a `kind`.
+
+| Kind | What to do |
+| --- | --- |
+| `rejected` | Refused, nothing was done. `error` says why: correct it. Send the correction under a new id |
+| `unavailable` | Nothing was decided. Try again in a minute, under the same id. `syncing`: the service is catching up with the chain, wait |
+| `internal` | Something failed on the way: [ask what became of it](#follow-an-action-when-an-answer-is-lost) first |
+
+The others have a status of their own and a code in `error`.
+
+| Status and code | What to do |
+| --- | --- |
+| 400 `invalid_rpc_request` | Not a call: a field too many or missing, an unknown method, a space or a letter beyond ASCII in a text, a bad `id` |
+| 400 `invalid_rpc_bulk` `not_in_bulk` | A list of none or of more than 50; `login` or `logout` in a list |
+| 400 `invalid_json` `incomplete_request` `invalid_events_request` | The body is not what the address takes. A key named twice is refused as well |
+| 400 `query_not_supported` | Parameters go into `params`, not behind a `?` |
+| 400 `invalid_authorization_header` | The header is `Bearer`, one space and the token, once |
+| 400 `action_authorization_required` `invalid_action_authorization` | [Sign the action](#sign-a-cancellation) and send `authorization` whole |
+| 401 `session_required` | [Sign in](#sign-in-with-a-key) |
+| 403 `browser_not_supported` | Send no `Origin` header |
+| 404 `not_found`, 405 `method_not_allowed` | No such address, or not with this HTTP method |
+| 411 `content_length_required`, 415 `json_required` | Send `Content-Length` and `Content-Type: application/json`. Chunked bodies are not taken |
+| 413 `request_too_large` | More than 32,768 bytes: send fewer calls at once |
+| 429 `too_many_event_waits` | Wait as long as `Retry-After` says |
+| 502 `operator_outcome_unknown` | No answer in time. It may have been done: [ask first](#follow-an-action-when-an-answer-is-lost). A plain read: ask again |
+| 503 `operator_unavailable` `events_unavailable` | Nothing was done. Try again in a minute |
+
+### Wait for changes
+
+Instead of asking again and again, ask once and wait. Needs a session.
+
+Request, token made up:
+
+```sh
+curl -s https://pool.example/api/v1/events \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer made-up-token-0123456789-abcdefghijklmnop' \
+  -d '{"cursor":null}'
+```
+
+Answer, values made up:
+
+```json
+{
+  "cursor": "5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed",
+  "events": [{"topic":"account","at_ms":1800000000000}],
+  "more": false
+}
+```
+
+1. Send `{"cursor": null}` the first time, then the `cursor` of the last answer.
+2. The answer comes as soon as something changed, else after about 25 seconds with no events. Give your client 40 seconds.
+3. `more`: there is more to tell, ask again at once.
+4. `"resync": true` in place of `events`: read everything you keep anew, then go on from this cursor.
+5. On 503 keep your cursor and come again after a pause.
+
+An event says that something changed, not what: read it with the methods of its topic. The answer is this object itself, without `ok` and `result`.
+
+| Topic | Read |
+| --- | --- |
+| `market` | `get_book`, `get_completed_book` |
+| `pool` | `get_pool`, `get_dashboard` |
+| `account` | `get_portfolio`, `get_tep_status`, `get_active_delegations`, `get_operation_list` |
+| `sync` | `describe`: whether the service keeps up with the chain |
+
+Pass over a topic you do not know. New blocks, growing rewards and Energy that recovers are not told: read them when you need them.
+
+### Limits
+
+- A request: 32,768 bytes, up to 50 calls, 16 levels of nesting.
+- Waiting for changes: 2 requests at a time for a session.
+- Sessions: 10 for a wallet.
+- Prepared transactions not handed in: 8 for a wallet.
+- An answer is not kept anywhere on its way: `Cache-Control: no-store`. Each request is a connection of its own.
+- Lists come in pages. `limit` sets the size; what to send for the next page is in the answer.
+
+### A whole program
+
+Node.js 18 or newer and [TronWeb](https://tronweb.network) 6. It signs in, puts 10 TRX into the pool and follows them to the end. The key is taken from the environment and never sent. The names of the transaction are kept in `mint.json` before it is handed in: stopped on the way and run again, the program goes on with that one and makes no second.
+
+JavaScript:
+
+```js
+import {randomBytes, randomUUID} from 'node:crypto';
+import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {TronWeb, utils} from 'tronweb';
+
+const SITE = 'https://pool.example';
+const KEPT = 'mint.json';
+// What it is to do: 10 TRX into the pool. And the call of the contract that does it.
+const ACTION = {type: 'mint', assets_sun: '10000000', min_shares: '0', resource: 1};
+const word = value => BigInt(value).toString(16).padStart(64, '0');
+const CALL = TronWeb.sha3('mint(uint256,uint8)', false).slice(0, 8) + word(ACTION.min_shares) + word(ACTION.resource);
+const tron = new TronWeb({fullHost: SITE, privateKey: process.env.WALLET_KEY});
+const owner = TronWeb.address.toHex(tron.defaultAddress.base58).toLowerCase();
+const pause = ms => new Promise(done => setTimeout(done, ms));
+let token = null, at = null;
+
+// One request, sent once. An error with `refused` is a plain no: nothing was done.
+// Any other error leaves open whether it was.
+async function send(path, body) {
+  const headers = {'User-Agent': 'my-program/1.0'};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let status = 0, answer = null;
+  try {
+    const got = await fetch(SITE + path, body ? {method: 'POST', headers, body: JSON.stringify(body)} : {headers});
+    status = got.status;
+    answer = await got.json();
+  } catch { /* no answer, or not a whole one */ }
+  if (status === 200 && answer?.ok === true && answer.result && (!body || answer.id === body.id)) return answer.result;
+  const said = String(answer?.message || answer?.error || 'no answer');
+  const error = new Error((body?.method || path) + ': ' + said);
+  error.signedOut = status === 401 || ['web session not found', 'web session expired or revoked'].includes(answer?.error);
+  error.refused = status === 200 ? answer?.ok === false && answer.kind === 'rejected' : status >= 400 && status < 500 && status !== 429;
+  throw error;
+}
+const call = (method, params = {}, id = randomUUID()) => send('/api/v1/rpc', {id, method, params});
+
+async function signIn() {
+  const pool = await send('/api/v1');
+  // Another pool knows nothing of what was begun with this one.
+  at ??= {network_id: pool.network_id, pool: pool.pool};
+  if (pool.network_id !== at.network_id || pool.pool !== at.pool)
+    throw Object.assign(new Error('Another pool is served here than the one this was begun with. ' + KEPT + ' stays: look for its txid on the network.'), {refused: true});
+  const {now_ms} = await call('get_time');
+  const said = {owner, nonce: randomBytes(32).toString('hex'), issued_at_ms: now_ms, expires_at_ms: now_ms + 180000};
+  const text = [
+    'Sign in to Teptron',
+    'Origin: ' + pool.origin,
+    'Wallet: ' + owner,
+    'Genesis: ' + pool.network_id,
+    'Pool: ' + pool.pool,
+    'Nonce: ' + said.nonce,
+    'Issued at: ' + said.issued_at_ms,
+    'Expires at: ' + said.expires_at_ms,
+    'This signature only opens a website session. It does not authorize a transaction or an Energy order.',
+  ].join('\n');
+  token = (await call('login', {...said, signature: await tron.trx.signMessageV2(text)})).session_token;
+}
+
+// A question or a preparation changes nothing: it is asked until it is answered,
+// signing in anew when the session is over. An answer that does not `fit`, of something
+// else or not whole, tells nothing: it is asked again.
+async function ask(method, params, fit, id) {
+  for (;;) {
+    try {
+      if (!token) await signIn();
+      const got = await call(method, params, id);
+      if (fit(got)) return got;
+      console.log(method + ': not an answer to this');
+    } catch (error) {
+      if (error.signedOut) token = null;
+      else if (error.refused) throw error;
+      console.log(error.message);
+    }
+    await pause(3000);
+  }
+}
+
+// Only this is signed: one call of the pool by this wallet, with these TRX and nothing
+// beside them. And the bytes and the id are of what the transaction says.
+function isAsked(tx) {
+  const all = tx?.raw_data?.contract;
+  if (typeof tx?.txID !== 'string' || !/^[0-9a-f]{64}$/.test(tx.txID) || tx.signature !== undefined
+    || !Array.isArray(all) || all.length !== 1 || all[0]?.type !== 'TriggerSmartContract') return false;
+  const said = all[0].parameter?.value ?? {};
+  return Object.keys(said).length === 4 && said.owner_address === owner && said.contract_address === at.pool
+    && said.call_value === Number(ACTION.assets_sun) && said.data === CALL && utils.transaction.txCheck(tx);
+}
+// The one step of a mint, if it is of the transaction `txid`.
+const stepOf = (operation, txid) => {
+  const steps = Array.isArray(operation?.steps) ? operation.steps.filter(step => step?.key === 'request') : [];
+  return steps.length === 1 && steps[0].txid === txid ? steps[0] : null;
+};
+
+// 1. Begun before and not seen to its end? Then that one goes on, and nothing new is made.
+let mint = existsSync(KEPT) ? JSON.parse(readFileSync(KEPT, 'utf8')) : null;
+if (mint && mint.owner !== owner) throw new Error(KEPT + ' is of another wallet.');
+if (mint) at = {network_id: mint.network_id, pool: mint.pool};
+else {
+  // 2. Prepare it. What is prepared otherwise is not signed.
+  const operation_id = 'mint-' + randomUUID();
+  const {transaction} = await ask('prepare_wallet', {action: ACTION},
+    got => got.operation_id === operation_id && isAsked(got.transaction), operation_id);
+  const signed = await tron.trx.sign(transaction);
+  // 3. Keep its names first, then hand it in, once.
+  mint = {...at, owner, operation_id, txid: transaction.txID};
+  writeFileSync(KEPT, JSON.stringify(mint), {flag: 'wx'});
+  try {
+    await call('submit_wallet', {operation_id, transaction: signed}, operation_id + '-submit');
+  } catch (error) {
+    // Whatever was said, what became of it is asked below. It is never sent anew.
+    console.log(error.message);
+  }
+}
+
+// 4. Was it taken? While it is open it still may be: wait.
+for (;;) {
+  const {state} = await ask('get_wallet_submission', {operation_id: mint.operation_id}, got => got.operation_id === mint.operation_id
+    && (got.state === 'open' || got.state === 'closed' || got.state === 'taken' && got.operation.id === mint.operation_id && got.operation.txid === mint.txid));
+  if (state === 'taken') break;
+  if (state === 'closed') {
+    rmSync(KEPT);
+    throw new Error('Not taken, and it will not be. Run this again to make a new one.');
+  }
+  await pause(3000);
+}
+
+// 5. Follow it to its end: done in a block that is final, or failed for good.
+// A failure in a block that is not final yet may still be undone.
+for (;;) {
+  const {operation} = await ask('get_operation_list', {id: mint.txid},
+    got => got.operation === null || got.operation.id === mint.txid && got.operation.type === 'mint' && got.operation.status && stepOf(got.operation, mint.txid));
+  console.log(mint.txid, operation?.status ?? 'not listed yet');
+  const step = stepOf(operation, mint.txid);
+  if (operation?.status === 'success' && step?.state === 'solid') break;
+  if (operation?.status === 'failed' && step?.state === 'failed' && step.final === true) break;
+  await pause(3000);
+}
+rmSync(KEPT);
+```
+
+## API: public data
+
+### get_time
+
+The clock to sign by.
+
+No session needed.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_time","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{"id":"q-1","ok":true,"result":{"now_ms":1800000000000}}
+```
+
+### get_dashboard
+
+The pool at a glance.
+
+No session needed. Also as `GET /api/v1/dashboard`.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_dashboard","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "solid": {
+      "number": 49999981,
+      "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999941000
+    },
+    "energy": {
+      "available_energy": "8878793",
+      "delegated_energy_estimate": "1000000",
+      "total_energy_limit": "180000000000",
+      "total_energy_weight": "19000000000"
+    },
+    "open_orders": 3,
+    "minimum_price_sun_per_million_energy_day": "60000000",
+    "rental_terms": {
+      "recovery_seconds": "86400",
+      "min_lease_seconds": "86400",
+      "min_order_energy": "65000",
+      "min_part_energy": "32000",
+      "fee_cover_permille": "50",
+      "stake_headroom_permille": "10"
+    },
+    "fill_cost": {
+      "first_cost_sun": "9700000",
+      "next_cost_sun": "6800000",
+      "first_fee_limit_sun": "10670000",
+      "next_fee_limit_sun": "7480000",
+      "network_fee_sun": "640000",
+      "cover_permille": "50"
+    },
+    "unstake_delay_days": "14",
+    "reward_policy": {"reward_holders_permille":"300","reward_operator_permille":"700"},
+    "rewards": {
+      "contract": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+      "period_seconds": 86400,
+      "accrued_all_sun": "120000000"
+    },
+    "tep": {
+      "total_supply": "1000000000000000000000",
+      "total_assets_sun": "1050000000",
+      "nav": {
+        "numerator_sun": "1050000001",
+        "denominator_units": "1000000001000000000000",
+        "one_tep_sun": "1049999"
+      },
+      "apy": {
+        "status": "available",
+        "percent": "14.20",
+        "growth_percent": "4.20",
+        "rental_percent": "10.00",
+        "window_ms": 640800000
+      },
+      "apy_days": [
+        {
+          "date_ms": 1797033600000,
+          "percent": "14.20",
+          "growth_percent": "4.20",
+          "rental_percent": "10.00"
+        }
+      ]
+    },
+    "sync": {"state":"ready"}
+  }
+}
+```
+
+`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#what-can-be-read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.
+
+`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.
+
+`tep.apy_days` is the same by UTC date, from seven days back to seven ahead. The days ahead are what is expected: the rewards already scheduled and the growth of the last day. A day that cannot be told is left out.
+
+### get_pool
+
+The contract’s own state.
+
+No session needed. Also as `GET /api/v1/pool`.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_pool","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "solid": {
+      "number": 49999981,
+      "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999941000
+    },
+    "revision": 7,
+    "state": {
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "totalSupply": "1000000000000000000000",
+      "accountedLiquid": "0",
+      "nonLiquid": "1050000000",
+      "inFlight": "0",
+      "totalReserved": "0",
+      "readyLiabilities": "0",
+      "nextUnstakeAt": "0",
+      "openEpoch": "0"
+    },
+    "sync": {"state":"ready"}
+  }
+}
+```
+
+The fields of `state` are named as [in the contract](#what-can-be-read).
+
+### get_resources
+
+The pool’s stake in the network.
+
+No session needed. Also as `GET /api/v1/resources`.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_resources","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "EnergyLimit": 9950000,
+    "EnergyUsed": 120000,
+    "total_energy_limit": 180000000000,
+    "total_energy_weight": 19000000000,
+    "available_energy": 8878793,
+    "available_stake_sun": 937206666666,
+    "free_stake_sun": [0,950000000000],
+    "used_stake_sun": 12793333334,
+    "unstake_needed_sun": 0,
+    "exit_window_blocks": 20,
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    }
+  }
+}
+```
+
+Numbers here are JSON numbers. `free_stake_sun` is for Bandwidth, then Energy. `available_stake_sun` is less: without `used_stake_sun`, whose Energy was used and recovers within a day, and without what exits need.
+
+### get_book
+
+Orders that wait for Energy.
+
+No session needed. Also as `GET /api/v1/book`.
+
+| Parameter | What it is |
+| --- | --- |
+| `limit` | 1 to 50, else 20 |
+| `after` | `next` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_book","params":{"limit":20}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "schema": 1,
+    "total": 1,
+    "limit": 20,
+    "next": null,
+    "rows": [
+      {
+        "energy": "100000",
+        "lease_seconds": "86400",
+        "price_sun_per_million_energy_day": "60000000",
+        "expires_at_ms": 1802591998000,
+        "confirming": false
+      }
+    ]
+  }
+}
+```
+
+The highest price comes first, orders of one price by their ids. That is not who is served first among them: there the one placed earlier is, if the free stake is enough for it. Whose an order is, is not told. `confirming`: a delivery of it is on its way. On `invalid_cursor` begin again from the first page.
+
+### get_completed_book
+
+Orders that are over.
+
+No session needed.
+
+| Parameter | What it is |
+| --- | --- |
+| `limit` | 1 to 50, else 20 |
+| `after` | `next` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_completed_book","params":{"limit":20}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "schema": 1,
+    "total": 41,
+    "limit": 20,
+    "next": "22",
+    "rows": [
+      {
+        "energy": "100000",
+        "lease_seconds": "86400",
+        "price_sun_per_million_energy_day": "60000000",
+        "expires_at_ms": 1802591998000
+      }
+    ]
+  }
+}
+```
+
+### get_active_delegations
+
+Energy that is rented out now.
+
+No session needed where `account` is named. Without it, the wallet of the session is meant.
+
+| Parameter | What it is |
+| --- | --- |
+| `account` | Whose: an address |
+| `role` | `receiver` who has the Energy, `owner` who ordered it, `deposit` the payment wallet it was paid from, or `any` |
+| `view` | `solid`: only what is final. `latest`: up to the last block |
+| `include_expired` | `false` leaves out what is over but not taken back yet |
+| `from_expiry, to_expiry` | Seconds: ends between these |
+| `order` | `asc` or `desc`, by the end |
+| `limit` | Rows on a page |
+| `cursor` | `next_cursor` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_active_delegations",
+  "params": {
+    "account": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "role": "receiver",
+    "view": "latest",
+    "limit": 100
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "schema": 1,
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "rows": [
+      {
+        "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+        "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "resource": 1,
+        "amount_sun": "10556000000",
+        "expiry": 1800086400,
+        "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0",
+        "paid_parts": 1,
+        "payment_sun": "12000000",
+        "status": "leased"
+      }
+    ],
+    "next_cursor": null,
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "solid": {
+      "number": 49999981,
+      "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999941000
+    }
+  }
+}
+```
+
+`amount_sun` is the stake delegated; `resource` 1 is Energy. `order` is the order’s name in the contract, and is not the `id` you gave it.
+
+### get_active_delegation_parts
+
+The deliveries behind one of them.
+
+No session needed.
+
+| Parameter | What it is |
+| --- | --- |
+| `order_id` | `order` of the row, 64 hex |
+| `cycle_id` | `cycle_id` of the row, as it came |
+| `view` | `solid`: only what is final. `latest`: up to the last block |
+| `order` | `asc` or `desc` |
+| `limit` | Rows on a page |
+| `cursor` | `next_cursor` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_active_delegation_parts",
+  "params": {
+    "order_id": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+    "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "rows": [
+      {
+        "sequence": 1,
+        "event": "lease_set",
+        "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+        "time_ms": 1799913600000,
+        "delta_sun": "10556000000",
+        "payment_sun": "12000000",
+        "effective_expiry": 1800086400,
+        "status": "leased"
+      }
+    ],
+    "next_cursor": null
+  }
+}
+```
+
+`inactive_lease`: it is over. `cursor_invalidated`: begin again from the first page.
+
+### get_delegation_history
+
+Every delivery and every end of one.
+
+No session needed where `account` is named. Without it, the wallet of the session is meant.
+
+| Parameter | What it is |
+| --- | --- |
+| `account` | Whose: an address |
+| `role` | `receiver`, `owner`, `deposit` or `any` |
+| `view` | `solid`: only what is final. `latest`: up to the last block |
+| `from_time_ms, to_time_ms` | Between these times |
+| `order` | `desc`, the newest first, or `asc` |
+| `limit` | 1 to 1000, else 100 |
+| `cursor` | `next_cursor` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_delegation_history",
+  "params": {
+    "account": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "role": "receiver",
+    "limit": 100
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "schema": 1,
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "rows": [
+      {
+        "event": "lease_set",
+        "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+        "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+        "block_height": 49990000,
+        "time_ms": 1799913600000,
+        "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "resource": 1,
+        "amount_sun": "10556000000",
+        "delta_sun": "10556000000",
+        "expiry": 1800086400,
+        "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "payment_sun": "12000000"
+      }
+    ],
+    "next_cursor": null,
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "solid": {
+      "number": 49999981,
+      "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999941000
+    }
+  }
+}
+```
+
+`event` is `lease_set` or `lease_ended`. `delta_sun` is how much stake came or went with it.
+
+### describe
+
+Whether the service is in step.
+
+No session needed. Also as `GET /api/v1/describe`.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"describe","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "sync": {"state":"ready","head_time_ms":1799999998000,"allowed_ms":30000}
+  }
+}
+```
+
+While `sync.state` is `syncing` reads may be behind the chain and actions are refused. `allowed_ms` is how old the last block may be. Do not build on the other fields.
+
+## API: your account
+
+### login
+
+Open a session.
+
+No session needed.
+
+| Parameter | What it is |
+| --- | --- |
+| `owner` | The wallet’s address |
+| `nonce` | 32 random bytes, 64 hex |
+| `issued_at_ms, expires_at_ms` | The times in the text, as numbers |
+| `signature` | Of [the text](#sign-in-with-a-key), hex |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "login",
+  "params": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "nonce": "7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57",
+    "issued_at_ms": 1800000000000,
+    "expires_at_ms": 1800000180000,
+    "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "session_token": "made-up-token-0123456789-abcdefghijklmnop",
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "expires_at_ms": 1800086400000
+  }
+}
+```
+
+The token is given in this answer only. `sign-in already used: sign again`: make a new text.
+
+### session_info
+
+Whose the session is and until when.
+
+Needs a session.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"session_info","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "authenticated": true,
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "expires_at_ms": 1800086400000
+  }
+}
+```
+
+### logout
+
+Close the session.
+
+Needs a session.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"logout","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{"id":"q-1","ok":true,"result":{"authenticated":false}}
+```
+
+### get_portfolio
+
+Your orders, payment wallet and actions under way.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `named` | Orders and operations to tell of whatever became of them: `{"orders": [id…], "operations": [id…]}`, up to 20 of each |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_portfolio","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "solid": {
+      "number": 49999981,
+      "hash": "0000000002faf06db10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999941000
+    },
+    "account": {
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "balance": "9523809523809523809",
+      "related_deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "deposits": {
+        "41de90517ab1de90517ab1de90517ab1de90517ab1": {
+          "balanceSun": "110000000",
+          "reserved_sun": "22710000",
+          "withdrawing_sun": "0",
+          "available_sun": "87290000"
+        }
+      },
+      "deposit_energy": {
+        "energy_limit": "0",
+        "energy_used": "0",
+        "delegated_stake_sun": "0",
+        "free_stake_sun": "0",
+        "withdrawal_fee_sun": "0",
+        "source": "live_node"
+      }
+    },
+    "wallet": {
+      "trx_balance_sun": "900000000",
+      "energy_limit": "0",
+      "energy_used": "0",
+      "source": "live_node"
+    },
+    "orders": [
+      {
+        "id": "my-order-1",
+        "status": "active",
+        "energy": "100000",
+        "remaining_energy": "100000",
+        "remaining_budget_sun": "12000000",
+        "paid_sun": "0",
+        "fills_used": 0,
+        "max_fills": 1,
+        "expires_at_ms": 1802591998000
+      }
+    ],
+    "orders_next": null,
+    "operations": []
+  }
+}
+```
+
+`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what no order holds. `orders` are the open ones, up to 50: for more, [get_orders](#get_orders).
+
+### get_tep_status
+
+Your TEP, exits and rewards.
+
+Needs a session.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_tep_status","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "head": {
+      "number": 50000000,
+      "hash": "0000000002faf080b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c",
+      "time": 1799999998000
+    },
+    "balance": "9523809523809523809",
+    "estimated_value_sun": "9999999",
+    "exit_tickets": [
+      {
+        "id": "12",
+        "assets_sun": "5000000",
+        "stage": "unstaking",
+        "can_cancel": false,
+        "can_withdraw": false
+      }
+    ],
+    "rewards": {
+      "contract": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+      "accrued_sun": "340000",
+      "taken_sun": "0",
+      "available_sun": "340000",
+      "excluded": false
+    }
+  }
+}
+```
+
+An exit goes through the stages `waiting_resource`, `unstaking`, `ready`. `rewards.available_sun` can be taken now.
+
+### get_operation_list
+
+What you have done, and how it goes.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `id` | One operation, by its name, with its history |
+| `types` | `mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these |
+| `statuses` | `pending` `success` `failed` `cancelled`: some of these |
+| `sort` | `started` or `ended` |
+| `limit` | 1 to 100, else 50 |
+| `after` | `next` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_operation_list",
+  "params": {"statuses":["pending"],"limit":50}
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "schema": 1,
+    "scope": "mine",
+    "total": 1,
+    "limit": 50,
+    "next": null,
+    "rows": [
+      {
+        "id": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+        "type": "mint",
+        "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "started_at_ms": 1800000000000,
+        "status": "pending",
+        "summary": {"assets_sun":"10000000","shares":null},
+        "steps": [
+          {
+            "key": "request",
+            "label": "TRX contribution",
+            "state": "pending",
+            "at_ms": 1800000000000,
+            "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+            "block": null,
+            "error": null
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#prepare_order).
+
+With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.
+
+### get_order_history
+
+What happened to an order.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `id` | The order |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_order_history","params":{"id":"my-order-1"}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "order_id": "my-order-1",
+    "status": "active",
+    "terminal": false,
+    "events": [
+      {
+        "id": "book:41",
+        "at_ms": "1800000001000",
+        "stage": "admission",
+        "status": "active",
+        "message": "Order accepted; reserved 22.71 TRX — 12 TRX for Energy and 10.71 TRX for network fees.",
+        "error": null,
+        "txid": null,
+        "block_number": null,
+        "solid": false
+      }
+    ]
+  }
+}
+```
+
+### get_orders
+
+All your orders.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `open_only` | `true`: only those still open |
+| `limit` | 1 to 100, else 50 |
+| `after` | `spec.id` of the last order you have |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_orders","params":{"open_only":true,"limit":50}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": [
+    {
+      "spec": {
+        "id": "my-order-1",
+        "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "energy": 100000,
+        "lease_seconds": 86400,
+        "price_sun_per_million_energy_day": 60000000,
+        "budget_sun": 12000000,
+        "fee_reserve_sun": 10710000,
+        "expires_at_ms": 1802591998000
+      },
+      "status": "active",
+      "remaining_energy": 100000,
+      "remaining_budget_sun": 12000000,
+      "remaining_fee_sun": 10710000,
+      "created_at_ms": 1800000001000
+    }
+  ]
+}
+```
+
+The `result` is the list itself, not an object. The orders come in the order of their ids; a page that is full may have a next one. `status`: `active`; `filled`, `cancelled`, `expired`, `aborted` are the ends; `reconciliation` while a delivery is being made sure of. Amounts here are JSON numbers.
+
+### get_operations
+
+The records of your transactions.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `limit` | 1 to 100, else 50 |
+| `before` | `next_before` of the page before |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_operations","params":{"limit":50}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "operations": [
+      {
+        "id": "my-mint-1",
+        "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "kind": "mint",
+        "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+        "status": "submitted",
+        "block": null,
+        "indexed": false,
+        "solid": false,
+        "error": null
+      }
+    ],
+    "next_before": null
+  }
+}
+```
+
+`status` goes `submitted`, `included` in a block, `solid`. `rejected` and `expired` are ends too, and `failed` is one once `solid` is true: before that its block may be replaced. `unknown` and `reorged` are no ends: it is still followed.
+
+### get_account
+
+Your TEP and payment wallet, short.
+
+Needs a session.
+
+No parameters.
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_account","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "balance": "9523809523809523809",
+    "exit_tickets": {},
+    "deposits": {
+      "41de90517ab1de90517ab1de90517ab1de90517ab1": {
+        "balanceSun": "110000000",
+        "reserved_sun": 22710000,
+        "available_sun": 87290000
+      }
+    }
+  }
+}
+```
+
+[get_portfolio](#get_portfolio) tells the same and more.
+
+### get_events
+
+What was noted of your orders.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `after` | `sequence` of the last one you have |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"q-1","method":"get_events","params":{"after":0}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "events": [
+      {
+        "sequence": 41,
+        "kind": "order",
+        "data": {
+          "spec": {
+            "id": "my-order-1",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "energy": 100000,
+            "lease_seconds": 86400,
+            "price_sun_per_million_energy_day": 60000000,
+            "budget_sun": 12000000,
+            "fee_reserve_sun": 10710000,
+            "expires_at_ms": 1802591998000
+          },
+          "status": "active",
+          "remaining_energy": 100000,
+          "remaining_budget_sun": 12000000,
+          "remaining_fee_sun": 10710000,
+          "created_at_ms": 1800000001000
+        }
+      }
+    ]
+  }
+}
+```
+
+For new programs [changes](#wait-for-changes) serves better.
+
+## API: TEP, deposits, rewards
+
+### prepare_wallet
+
+Get a transaction to sign.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `action` | What it is to do, one of the table below |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-mint-1",
+  "method": "prepare_wallet",
+  "params": {
+    "action": {"type":"mint","assets_sun":"10000000","min_shares":"0","resource":1}
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-mint-1",
+  "ok": true,
+  "result": {
+    "operation_id": "my-mint-1",
+    "transaction": {
+      "txID": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+      "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40e0f4f4c2b1345ab301081f12ae010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412790a1541a11cea11cea11cea11cea11cea11cea11cea11ce121541b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a71880ade2042244fb2f1ffb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017080a0f1c2b134900180c2d72f",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "data": "fb2f1ffb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+                "owner_address": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                "contract_address": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+                "call_value": 10000000
+              },
+              "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+            },
+            "type": "TriggerSmartContract"
+          }
+        ],
+        "ref_block_bytes": "f06d",
+        "ref_block_hash": "b10cb10cb10cb10c",
+        "expiration": 1800000060000,
+        "fee_limit": 100000000,
+        "timestamp": 1800000000000
+      }
+    },
+    "operation": {
+      "id": "my-mint-1",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "kind": "mint",
+      "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+      "status": "awaiting_signature",
+      "block": null,
+      "indexed": false,
+      "solid": false,
+      "error": null
+    }
+  }
+}
+```
+
+| Action | What it does |
+| --- | --- |
+| `{"type":"mint","assets_sun","min_shares","resource":1}` | TRX into the pool for TEP, from 1 TRX. Fewer TEP than `min_shares` and it fails; `"0"` sets no bound |
+| `{"type":"unmint","shares","min_assets_sun"}` | Ask for the TRX behind TEP: an exit begins |
+| `{"type":"cancel_unmint","id","min_shares"}` | Turn an exit back, while `can_cancel` is true |
+| `{"type":"withdraw","id","assets_sun"}` | Take the TRX of an exit that is `ready` |
+| `{"type":"deposit","amount_sun"}` | TRX to your payment wallet: a plain transfer to its address, no call of the contract |
+| `{"type":"delegate_energy","amount_sun"}` | Lend the payment wallet Energy of your own stake, for its network fees |
+| `{"type":"undelegate_energy","amount_sun"}` | Take it back |
+
+Keep the `id` of this request: it is the `operation_id`. Asked again under it, the same transaction comes. `"transaction": null` means the operation is done already. Then [sign and hand in](#sign-a-transaction).
+
+### submit_wallet
+
+Hand in the signed transaction.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `operation_id` | From the preparation |
+| `transaction` | The transaction with `signature` |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-mint-1-submit",
+  "method": "submit_wallet",
+  "params": {
+    "operation_id": "my-mint-1",
+    "transaction": {
+      "txID": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+      "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40e0f4f4c2b1345ab301081f12ae010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412790a1541a11cea11cea11cea11cea11cea11cea11cea11ce121541b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a71880ade2042244fb2f1ffb000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017080a0f1c2b134900180c2d72f",
+      "raw_data": {
+        "contract": [
+          {
+            "parameter": {
+              "value": {
+                "data": "fb2f1ffb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+                "owner_address": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+                "contract_address": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+                "call_value": 10000000
+              },
+              "type_url": "type.googleapis.com/protocol.TriggerSmartContract"
+            },
+            "type": "TriggerSmartContract"
+          }
+        ],
+        "ref_block_bytes": "f06d",
+        "ref_block_hash": "b10cb10cb10cb10c",
+        "expiration": 1800000060000,
+        "fee_limit": 100000000,
+        "timestamp": 1800000000000
+      },
+      "signature": [
+        "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+      ]
+    }
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-mint-1-submit",
+  "ok": true,
+  "result": {
+    "id": "my-mint-1",
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "kind": "mint",
+    "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+    "status": "submitted",
+    "block": null,
+    "indexed": false,
+    "solid": false,
+    "error": null
+  }
+}
+```
+
+The same signed transaction handed in twice is sent once.
+
+### get_wallet_submission
+
+Whether it was taken.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `operation_id` | From the preparation |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_wallet_submission",
+  "params": {"operation_id":"my-mint-1"}
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "operation_id": "my-mint-1",
+    "state": "taken",
+    "operation": {
+      "id": "my-mint-1",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "kind": "mint",
+      "txid": "bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840",
+      "status": "submitted",
+      "block": null,
+      "indexed": false,
+      "solid": false,
+      "error": null
+    }
+  }
+}
+```
+
+| State | What it means |
+| --- | --- |
+| `taken` | It is on its way or done: `operation` tells |
+| `open` | Not taken yet, and still may be: ask again |
+| `closed` | Not taken, and will not be: you may prepare anew |
+
+### prepare_reward_claim
+
+Get your rewards.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `amount_sun` | How much; left out, all there is |
+
+POST /api/v1/rpc:
+
+```json
+{"id":"my-claim-1","method":"prepare_reward_claim","params":{}}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-claim-1",
+  "ok": true,
+  "result": {
+    "operation_id": "my-claim-1",
+    "transaction": {
+      "txID": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+      "raw_data_hex": "0a02f06d2208b10cb10cb10cb10c40…",
+      "raw_data": {"expiration":1800000060000,"timestamp":1800000000000,"…":"…"}
+    },
+    "claim": {
+      "rewards": "414e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a4d4e3a",
+      "holder": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "accrued_sun": "340000",
+      "taken_sun": "0",
+      "available_sun": "340000",
+      "amount_sun": "340000"
+    }
+  }
+}
+```
+
+Then as any [transaction](#sign-a-transaction). `Another claim is in progress. Please wait until it is final.`: one at a time. `Nothing is available to claim.`: nothing has been counted to you since the last.
+
+## API: renting Energy
+
+### prepare_order
+
+Get the terms of an order to sign.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `energy` | How much |
+| `lease_seconds` | For how long, up to 30 days |
+| `price_sun_per_million_energy_day` | Your price |
+| `payment_budget_sun` | The most the Energy may cost |
+| `fee_budget_sun` | The most the network fees may cost |
+| `max_fee_limit_sun` | The most one delivery may burn for Energy |
+| `max_target_sun` | The most stake of the pool the order may take |
+| `min_part_energy` | The least that may be delivered at once; as much as `energy` for one delivery |
+| `fee_cover_permille` | `rental_terms.fee_cover_permille` of the dashboard |
+| `expires_at_ms` | Until when the order waits, up to 30 days; a number |
+| `signature_scheme` | `tip191_utf8_v1` |
+| `receiver` | Who gets the Energy; left out, you |
+| `replaces` | An open order of yours this one takes the place of |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-order-1",
+  "method": "prepare_order",
+  "params": {
+    "signature_scheme": "tip191_utf8_v1",
+    "energy": "100000",
+    "lease_seconds": "86400",
+    "price_sun_per_million_energy_day": "60000000",
+    "payment_budget_sun": "12000000",
+    "fee_budget_sun": "10710000",
+    "max_fee_limit_sun": "10670000",
+    "max_target_sun": "10662000000",
+    "min_part_energy": "100000",
+    "fee_cover_permille": "50",
+    "expires_at_ms": 1802591998000
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-order-1",
+  "ok": true,
+  "result": {
+    "grant": {
+      "order_id": "my-order-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+      "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+      "operator_epoch": "1",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "resource": "1",
+      "energy": "100000",
+      "lease_seconds": "86400",
+      "price_sun_per_million_energy_day": "60000000",
+      "payment_budget_sun": "12000000",
+      "fee_budget_sun": "10710000",
+      "max_fee_limit_sun": "10670000",
+      "max_target_sun": "10662000000",
+      "min_part_energy": "100000",
+      "fee_cover_permille": "50",
+      "expires_at_ms": "1802591998000",
+      "signature_scheme": "tip191_utf8_v1"
+    },
+    "payload": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+    "signature_scheme": "tip191_utf8_v1",
+    "signing_mode": "utf8",
+    "receiver_defaulted": true,
+    "signing_message": "TEP standing energy order UTF-8 v2\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 10710000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\nfee_cover_permille: 50\nexpires_at_ms: 1802591998000"
+  }
+}
+```
+
+The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#prepare_wallet) with `deposit`. The order holds `payment_budget_sun` and `fee_budget_sun` there until it ends.
+
+Reckon the terms from [get_dashboard](#get_dashboard), in whole numbers of any size. You choose `energy`, `lease_seconds`, `price` in SUN for a million Energy a day, and `least`, the smallest part: `energy` for one delivery, and never under the smaller of `rental_terms.min_part_energy` and `energy`. While `fill_cost` is null the costs are not known: wait and read the dashboard again.
+
+The terms, in JavaScript with BigInt:
+
+```js
+// What you choose.
+const energy = 100000n, lease_seconds = 86400n;
+const price = 60000000n;                            // SUN for a million Energy a day
+const least = energy;                               // the smallest part: here, one delivery
+
+// `dashboard` is the result of get_dashboard as it came: amounts are decimal texts in it.
+if (!dashboard.fill_cost) throw new Error('The costs are not known yet. Ask again later.');
+const whole = object => Object.fromEntries(Object.entries(object)
+  .filter(([, value]) => /^[0-9]+$/.test(value)).map(([name, value]) => [name, BigInt(value)]));
+const t = whole(dashboard.rental_terms), c = whole(dashboard.fill_cost), e = whole(dashboard.energy);
+
+const min = (...all) => all.reduce((a, b) => a < b ? a : b);
+const max = (a, b) => a > b ? a : b;
+const up = (a, b) => (a + b - 1n) / b;              // a / b, rounded up
+
+const parts = energy / least;                       // at most 255
+const pays = x => up(x * (lease_seconds + t.recovery_seconds) * price, 86400000000n);
+const payment_budget_sun = pays(energy) + parts - 1n;
+
+// The pool bears a part of the fees, never all of a payment.
+const cover = max(0n, min(pays(least) * c.cover_permille / 1000n, pays(least) - 1n));
+const fee = (limit, cost) => {
+  const all = limit + c.network_fee_sun;
+  return all - min(cost + c.network_fee_sun, all, cover);
+};
+const max_fee_limit_sun = c.first_fee_limit_sun;
+const later = min(c.next_fee_limit_sun, max_fee_limit_sun);
+const fee_budget_sun = max(1n, fee(max_fee_limit_sun, c.first_cost_sun) + (parts - 1n) * fee(later, c.next_cost_sun));
+
+const stake = up(energy * e.total_energy_weight, e.total_energy_limit);
+const max_target_sun = (stake + up(stake * t.stake_headroom_permille, 1000n)) * 1000000n;
+const expires_at_ms = dashboard.head.time + 30 * 86400000;   // a number; or sooner
+```
+
+What is not spent is free again when the order ends. If the network’s prices rise above what you signed, the order waits.
+
+With `replaces` the answer’s `order_id` is your id with an ending: use it as it is, and name the same order in [place_order](#place_order). Refused as under the minimum of the pool, or as `insufficient unreserved deposit`: nothing was placed.
+
+### place_order
+
+Place the signed order.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `grant` | The terms as you got them |
+| `grant_authorization` | Your signature of `signing_message` |
+| `replaces` | As in the preparation |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-order-1-place",
+  "method": "place_order",
+  "params": {
+    "grant": {
+      "order_id": "my-order-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+      "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+      "operator_epoch": "1",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "resource": "1",
+      "energy": "100000",
+      "lease_seconds": "86400",
+      "price_sun_per_million_energy_day": "60000000",
+      "payment_budget_sun": "12000000",
+      "fee_budget_sun": "10710000",
+      "max_fee_limit_sun": "10670000",
+      "max_target_sun": "10662000000",
+      "min_part_energy": "100000",
+      "fee_cover_permille": "50",
+      "expires_at_ms": "1802591998000",
+      "signature_scheme": "tip191_utf8_v1"
+    },
+    "grant_authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-order-1-place",
+  "ok": true,
+  "result": {
+    "spec": {
+      "id": "my-order-1",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "energy": 100000,
+      "lease_seconds": 86400,
+      "price_sun_per_million_energy_day": 60000000,
+      "budget_sun": 12000000,
+      "fee_reserve_sun": 10710000,
+      "expires_at_ms": 1802591998000
+    },
+    "status": "active",
+    "remaining_energy": 100000,
+    "remaining_budget_sun": 12000000,
+    "remaining_fee_sun": 10710000,
+    "created_at_ms": 1800000001000
+  }
+}
+```
+
+The order waits in the book and is delivered as the pool has free stake. Delivered in parts, they all end with the first, and what has not come by the middle of the period is given up. Follow it by [get_portfolio](#get_portfolio). Amounts here are JSON numbers.
+
+### cancel_order
+
+Cancel what is not delivered.
+
+Needs a session. Signed as an action: [how](#sign-a-cancellation).
+
+| Parameter | What it is |
+| --- | --- |
+| `id` | The order |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-cancel-1",
+  "method": "cancel_order",
+  "params": {"id":"my-order-1"},
+  "authorization": {
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "origin": "https://pool.example",
+    "nonce": "action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e",
+    "issued_at_ms": 1800000000000,
+    "expires_at_ms": 1800000180000,
+    "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b",
+    "signature_scheme": "tip191_utf8_v1"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-cancel-1",
+  "ok": true,
+  "result": {
+    "spec": {
+      "id": "my-order-1",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "energy": 100000,
+      "lease_seconds": 86400,
+      "price_sun_per_million_energy_day": 60000000,
+      "budget_sun": 12000000,
+      "fee_reserve_sun": 10710000,
+      "expires_at_ms": 1802591998000
+    },
+    "status": "cancelled",
+    "remaining_energy": 100000,
+    "remaining_budget_sun": 12000000,
+    "remaining_fee_sun": 10710000,
+    "created_at_ms": 1800000001000
+  }
+}
+```
+
+What was delivered stays until its end. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.
+
+### get_cancel_submission
+
+Whether a cancellation was taken.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `request_id` | The `id` of the cancellation |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "get_cancel_submission",
+  "params": {"request_id":"my-cancel-1"}
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "request_id": "my-cancel-1",
+    "state": "admitted",
+    "order_id": "my-order-1",
+    "done": true
+  }
+}
+```
+
+`none`: it was not. `admitted` without `done`: send the very same request again and it is finished.
+
+### prepare_web_action
+
+Get the text of an action to sign.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `method` | `cancel_order` |
+| `request_id` | The `id` you will send it under |
+| `params` | Its parameters |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "q-1",
+  "method": "prepare_web_action",
+  "params": {
+    "method": "cancel_order",
+    "request_id": "my-cancel-1",
+    "params": {"id":"my-order-1"}
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "q-1",
+  "ok": true,
+  "result": {
+    "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+    "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+    "method": "cancel_order",
+    "request_id": "my-cancel-1",
+    "params": {"id":"my-order-1"},
+    "authorization": {
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "origin": "https://pool.example",
+      "nonce": "action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e",
+      "issued_at_ms": 1800000000000,
+      "expires_at_ms": 1800000180000,
+      "signature": "",
+      "signature_scheme": "tip191_utf8_v1"
+    },
+    "signing_mode": "utf8",
+    "digest_hex": "c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+    "message": "Authorize Teptron account action\nOrigin: https://pool.example\nWallet: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nNetwork: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\nPool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nMethod: cancel_order\nRequest ID: my-cancel-1\nNonce: action/0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e\nIssued at: 1800000000000\nExpires at: 1800000180000\nParameters: {\"id\":\"my-order-1\"}\nThis signature authorizes only the concrete action and limits shown above."
+  }
+}
+```
+
+Then [sign and send it](#sign-a-cancellation).
+
+### prepare_deposit_withdrawal
+
+Take TRX back from the payment wallet.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `amount_sun` | How much; at most `withdrawable_sun` |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-withdrawal-1",
+  "method": "prepare_deposit_withdrawal",
+  "params": {"amount_sun":"5000000"}
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-withdrawal-1",
+  "ok": true,
+  "result": {
+    "withdrawal": {
+      "request_id": "my-withdrawal-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "amount_sun": "5000000",
+      "ref_block_bytes": "f06d",
+      "ref_block_hash": "b10cb10cb10cb10c",
+      "timestamp_ms": 1800000000000,
+      "expiration_ms": 1800000300000
+    },
+    "signature_scheme": "tip191_utf8_v1",
+    "signing_mode": "utf8",
+    "withdrawable_sun": "87290000",
+    "network_fee_sun": "0",
+    "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
+  }
+}
+```
+
+The TRX go to your own address only. What orders hold cannot be taken. Sign `signing_message` within five minutes.
+
+### submit_deposit_withdrawal
+
+Hand in the signed withdrawal.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `withdrawal` | The terms as you got them |
+| `authorization` | Your signature of `signing_message` |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-withdrawal-1-submit",
+  "method": "submit_deposit_withdrawal",
+  "params": {
+    "withdrawal": {
+      "request_id": "my-withdrawal-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "amount_sun": "5000000",
+      "ref_block_bytes": "f06d",
+      "ref_block_hash": "b10cb10cb10cb10c",
+      "timestamp_ms": 1800000000000,
+      "expiration_ms": 1800000300000
+    },
+    "authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-withdrawal-1-submit",
+  "ok": true,
+  "result": {
+    "id": "my-withdrawal-1",
+    "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+    "kind": "deposit_withdraw",
+    "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+    "status": "submitted",
+    "block": null,
+    "indexed": false,
+    "solid": false,
+    "error": null
+  }
+}
+```
+
+Sent again as it was, it gives the same record: the TRX are sent once.
+
+## The contract
+
+### Addresses
+
+The pool and its token TEP are one contract: `pool` of `GET /api/v1`. The rewards contract is `rewards.contract` of `GET /api/v1/dashboard`.
+
+### TEP as a token
+
+TEP is a TRC-20 token: name Tron Energy Pool, symbol TEP, 18 decimals. `transfer`, `approve`, `transferFrom`, `balanceOf`, `allowance` and `totalSupply` are as in any other.
+
+Two things are its own. TEP cannot be sent to the pool’s own address: to give them back, call `unmint`. And an allowance of the largest number does not go down when it is used.
+
+### TRX in, TEP out
+
+Call `mint(minShares, 1)` and send TRX with it, from 1 TRX. The TRX are staked for Energy and the TEP are yours in the same transaction. `previewMint` tells how many; fewer than `minShares`, and the call fails. `mintFor` does the same for another address.
+
+In `mint`, `r` is what the stake gives: 1 Energy, 0 Bandwidth.
+
+### TEP back, TRX out
+
+An exit is a few calls. Only the first is yours to make: the others may come from any address, and the TRX go only to the one that began the exit.
+
+| Call | What it does |
+| --- | --- |
+| `unmint(shares, minAssets)` | Takes your TEP and fixes the TRX owed for them. The answer, and the event `Unminted`, give the `id` of the exit |
+| `endLease(order)` | Takes back stake whose rental is over, if the pool has too little free |
+| `unstake()` | Closes the open group of exits and starts the network’s unstaking for what they lack. It starts none before `nextUnstakeAt()`, nor for exits asked for in the last minutes, nor where the pool has the TRX already. Called at any time it also brings in what has been unstaked and marks the groups that are covered |
+| `collectUnfrozen()` | When the unstaking is over: brings the TRX into the contract and marks the closed groups that are covered |
+| `settleEpochs(maxEpochs)` | Marks as `ready` the closed groups the TRX in the contract cover, the oldest first, `maxEpochs` of them at most: 1 to 32. Closes the open group before that if the TRX are enough for every exit. Needed where the pool has the TRX already: no unstaking closes the group then |
+| `withdraw(id, assets)` | Pays the exit out to its owner, whole or in part, once its group is `ready` |
+
+`exitTickets(id)` gives the owner, the TRX still owed and the group of the exit, for the ids from 1 to `nextExitId()`; one paid in full or turned back is empty. `exitEpochs(group)` tells whether that group `isSealed`, that is closed, and `ready` to be paid. Not ready yet after `settleEpochs`: older groups go first, or TRX are lacking. Bring them in by the calls above and call it again.
+
+`cancelUnmint(id, minShares)` turns an exit back into TEP at the rate of the moment. It is for its owner only, and only while the group is not closed. The unstaking closes it, or `settleEpochs` once the pool has the TRX for every exit.
+
+An exit may be owned by a contract. Its code runs when the TRX come, on the Energy of the one that called `withdraw`: set a fee limit when you pay out somebody else’s exit. A contract that refuses TRX cannot be paid.
+
+### Rentals
+
+`leases(order)` gives the receiver, the resource, the stake and the end of a rental; the event `LeaseSet` names its order. Until the end nobody can take it back or make it smaller. From the end on anyone can call `endLease`. A rental is at most 30 days.
+
+New rentals are paid through [orders](#prepare_order), not by a call of your own.
+
+### What anyone can call
+
+Pool:
+
+```text
+function mint(uint256 minShares,uint8 r) external payable returns(uint256)
+function mintFor(address owner,uint256 minShares,uint8 r) external payable returns(uint256)
+function unmint(uint128 shares,uint128 minAssets) external returns(uint256 id)
+function cancelUnmint(uint256 id,uint256 minShares) external
+function endLease(bytes32 id) public
+function endLeases(bytes32[] calldata ids) external
+function unstake() external returns(uint256 amount)
+function collectUnfrozen() external returns(uint256 amount)
+function settleEpochs(uint8 maxEpochs) external returns(uint256 processed)
+function withdraw(uint256 id,uint128 assets) external
+function collectVotingRewards() external returns(uint256)
+function addRewards(uint128 surplusAssets,uint8 r) external payable
+function approve(address spender,uint256 value) external returns(bool)
+function transfer(address to,uint256 value) external returns(bool)
+function transferFrom(address from,address to,uint256 value) external returns(bool)
+```
+
+`addRewards(0, 1)` with TRX gives them to the pool: they are staked, no TEP are issued, and you do not get them back.
+
+A call that cannot be done fails with `Invalid`, `Unauthorized`, `Unavailable` (not now: no stake free, or not ready yet), `Slippage` (fewer than you asked for at least) or `Locked` (a rental still runs).
+
+### What can be read
+
+Pool:
+
+```text
+function totalAssets() public view returns(uint256)
+function previewMint(uint256 assets) public view returns(uint256)
+function previewUnmint(uint256 shares) public view returns(uint256)
+function unclaimedVotingRewards() public view returns(uint256)
+function freeStake(uint8 r) public view virtual returns(uint256)
+function unstakeNeeded() public view returns(uint256)
+function unstakeInterval() public view virtual returns(uint256)
+function exitWindow() public view returns(uint256 blocks)
+function leases(bytes32 order) public view returns(address receiver,uint8 resource,uint128 amount,uint64 expiry)
+function paidParts(bytes32 order) public view returns(uint256)
+function relatedDeposit(address owner) public view returns(address)
+```
+
+- The rate of TEP is `(totalAssets() + 1) / (totalSupply() + 10¹²)`: SUN for 10⁻¹⁸ TEP. `previewUnmint(shares)` reckons by it and rounds down.
+- `accountedLiquid()`, `nonLiquid()`, `inFlight()`: TRX in cash; staked or being unstaked; being unstaked.
+- `totalReserved()`, `readyLiabilities()`: owed to all exits; of that, ready to be paid.
+- `nextUnstakeAt()`, `openEpoch()`, `nextExitId()`, `rewards()`, `operator()`, `admin()`, `MAX_LEASE()`.
+
+Read with the functions as they are written here, not with the ABI an explorer shows for the address: that one is of the shell around the code.
+
+### The rewards contract
+
+`claim` pays a holder the rewards counted to it. It needs a statement with a signature, which [prepare_reward_claim](#prepare_reward_claim) gives; the statement holds for ten minutes at most: until its `expiry`, `setOperator()` or `voidStatements()`, whichever comes first. Anyone may send it, the TRX go to the holder.
+
+Rewards:
+
+```text
+function claim(address holder,uint256 accrued,uint256 accruedAll,uint256 amount,uint64 expiry,uint8 v,bytes32 r,bytes32 s) external
+function fund() external payable
+function statementDigest(address holder,uint256 accrued,uint256 accruedAll,uint64 expiry) public view returns(bytes32)
+```
+
+`taken(address)` is what a holder has had, `takenByAll()` what all have had, `excluded(address)` whether an address is left out of the count.
+
+A claim fails with `Expired`, `Overdrawn` (more than was counted to you), `Unbacked` (more is counted than came in), `Unavailable` (the holder’s address refused the TRX), `Unauthorized` (not signed by the operator of now, or voided) or `Invalid`.
+
+### Events
+
+Pool:
+
+```text
+event Transfer(address indexed from,address indexed to,uint256 value)
+event Approval(address indexed owner,address indexed spender,uint256 value)
+event Minted(address indexed owner,uint256 assets,uint256 shares)
+event Unminted(uint256 indexed id,address indexed owner,uint256 shares,uint256 assets,uint256 epoch)
+event ExitCancelled(uint256 indexed id,address indexed owner,uint256 assets)
+event EpochSealed(uint256 indexed epoch,uint256 assets)
+event EpochReady(uint256 indexed epoch,uint256 assets)
+event PrincipalWithdrawn(uint256 indexed id,address indexed owner,uint256 assets)
+event UnstakeStarted(uint8 resource,uint256 assets,uint256 nextUnstakeAt)
+event NativeReturned(uint256 assets)
+event LeaseSet(bytes32 indexed order,address indexed receiver,uint8 resource,uint128 amount,uint64 expiry)
+event LeaseEnded(bytes32 indexed order,address indexed receiver,uint8 resource,uint128 amount)
+event RewardsAdded(uint256 assets,uint8 resource)
+event RewardsPaid(bytes32 indexed order,address indexed rewards,uint256 amount)
+event VotingRewardsCollected(uint256 assets)
+```
+
+Rewards:
+
+```text
+event Claimed(address indexed holder,uint256 amount,uint256 taken)
+event Funded(address indexed from,uint256 amount)
+```
+
+### Call it with TronWeb
+
+JavaScript:
+
+```js
+import {TronWeb} from 'tronweb';
+
+const POOL = 'the pool contract, T…';
+const abi = [
+  {type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{name: 'owner', type: 'address'}], outputs: [{type: 'uint256'}]},
+  {type: 'function', name: 'previewUnmint', stateMutability: 'view', inputs: [{name: 'shares', type: 'uint256'}], outputs: [{type: 'uint256'}]},
+  {type: 'function', name: 'unmint', stateMutability: 'nonpayable', inputs: [{name: 'shares', type: 'uint128'}, {name: 'minAssets', type: 'uint128'}], outputs: [{name: 'id', type: 'uint256'}]},
+];
+const tron = new TronWeb({fullHost: process.env.TRON_NODE, privateKey: process.env.WALLET_KEY});
+const pool = tron.contract(abi, POOL);
+
+const shares = await pool.balanceOf(tron.defaultAddress.base58).call();
+console.log('TEP', shares, 'worth in SUN', await pool.previewUnmint(shares.toString()).call());
+// Begin an exit of all of it:
+// const txid = await pool.unmint(shares.toString(), '0').send({feeLimit: 100_000_000});
+```
+
+`TRON_NODE` is the address of a node of the network this pool is on.
+
+## For TEP holders
+
+### What is TEP?
+
+The pool is a contract on the TRON network. It stakes TRX and rents out the Energy the stake gives. TEP is its share token: it says what part of the pool is yours.
+
+The pool has a rate, TRX for 1 TEP. Income is added to the pool without new TEP being issued, so the rate grows with it.
+
+### Where are my TRX kept?
+
+In the pool contract, staked there. Not in the operator’s wallet. Every deposit and exit is signed by your wallet; the site never receives your keys.
+
+They leave the contract in one way: as the payout of an exit, to the address that asked for it. It can go to no other address.
+
+The operator’s key delegates Energy for paid orders, votes with the stake and adds income to the pool. It cannot take the TRX behind TEP.
+
+The contract will be made immutable: once it is final, no key will be able to change its rules.
+
+### Can I get back fewer TRX than I put in?
+
+The contract takes nothing from the pool: no fee on entering or leaving, no charge on the stake. So the rate of TEP does not go down.
+
+Amounts are rounded down, by a fraction too small to see. You pay the network fee of your own transactions.
+
+The yield is not promised. And the TRX of an exit are fixed when you ask for it: they earn nothing while you wait for the payout.
+
+### Where does the yield come from?
+
+One source is held by the contract: the staking rewards. The pool votes with its stake, and what the network pays for the votes goes into the pool. It can be sent nowhere else: exits that wait are paid from it first, and the rest is staked again and gives the pool more Energy.
+
+The other is what renters pay for Energy. The pool contract splits every payment in the transaction that delivers the Energy: a part goes to the rewards contract of the holders, the rest to the operator. The operator sets the part. It can change, and can be nothing.
+
+What comes into the rewards contract is counted to the holders of TEP, by the balances they held at the count before. The operator’s service keeps this count, not the contract. The contract pays a holder only against a statement of the count signed by the operator’s key: never more than it says, and never while more is counted in all than came in.
+
+What one rental pays the holders is not counted at once: it is spread evenly over the time of the rental.
+
+The operator can also add TRX of its own part to the pool: no new TEP are issued, so the rate of TEP grows.
+
+The yield now is `tep.apy` of `GET /api/v1/dashboard`. It is an estimate, not a promise: both sources are in it, taken to a year without compounding.
+
+### How do I take my rewards?
+
+On the [Stake](https://pool.example/#/stake) tab, with Claim. The TRX come from the rewards contract to your address; your wallet signs the transaction and pays its network fee.
+
+You take them when you like. What was counted to you stays yours if you later send or return your TEP.
+
+A claim needs a statement the operator’s key has just signed. It holds for ten minutes at most: it ends sooner when the administrator sets the operator anew or voids the statements given. The site gets a new one for each claim. Without the operator there is none.
+
+### How do I get TEP?
+
+On the [Stake](https://pool.example/#/stake) tab you deposit TRX and the pool stakes them. The TEP are counted at the rate of that moment.
+
+They are in your wallet with the same transaction: yours to hold, send or return.
+
+### How long does leaving take?
+
+You return TEP and the pool unstakes the TRX behind them. Leaving the pool usually takes the unstaking time of the network, and longer while the TRX it needs are rented out: they are released first.
+
+An exit can be turned back until its group is closed. That happens when the unstaking for it begins, or when the pool has the TRX for every exit already. The TEP come back to your wallet at the rate of that moment.
+
+### Can I get my TRX back if the site and the operator are gone?
+
+Yes. Every step of an exit is a function of the contract that any address can call. None needs this site, the operator or an administrator. Rewards you have not claimed are another matter: a claim needs the operator’s signature.
+
+You return your TEP to the contract from your wallet. Within minutes the stake your exit needs cannot be delegated to new rentals.
+
+Stake that is rented out comes back when its rental ends: anyone can undelegate it then. Anyone can start the unstaking; after the network’s unstaking time anyone can collect the TRX and send your payout, and it goes only to your address.
+
+The pool may have the TRX for your exit already. Then nothing is unstaked for it, and settleEpochs closes its group and marks it ready. It does so once there are TRX for every exit; if the contract does not say yet that the group is ready, call it again later.
+
+If a contract holds the TEP, it must accept TRX: one that refuses them cannot be paid.
+
+All of it is on the blockchain. The contract, your exit and the rentals with their ends can be read from any TRON node or explorer. The functions, in order: unmint, endLease, unstake, collectUnfrozen, settleEpochs, withdraw.
+
+## For renters
+
+### How is the price of Energy counted?
+
+You name the price yourself, in SUN per 1 Energy per day. The order with the higher price is served first; of orders at one price, the one placed earlier.
+
+Payment = Energy × price × days charged. The days charged are the rental period and the recovery time: used Energy takes that long to come back, and the stake behind it cannot be rented again sooner.
+
+The lowest price the pool takes is `minimum_price_sun_per_million_energy_day` of `GET /api/v1/dashboard`, the smallest order `rental_terms.min_order_energy`.
+
+You pay only for what was delivered. What an order did not spend stays in your payment wallet.
+
+### What else do I pay?
+
+The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it.
+
+Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. It does not pay for the Bandwidth. For that the network first checks the wallet’s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.
+
+### Can the Energy be taken back before the end?
+
+No. The contract refuses to reduce or shorten a rental until its end: neither the operator nor anyone else can take it back sooner.
+
+Payment and delivery are one transaction. Either both happen or neither: a payment is never taken for Energy that did not arrive.
+
+What is delegated to you is stake of the pool. The Energy it gives is the network’s figure for that stake and moves a little with the network.
+
+After the end the stake returns to the pool.
+
+The contract will be made immutable: once it is final, no key will be able to change its rules.
+
+### What is the payment wallet?
+
+An address of your own inside the pool’s service. You top it up, and your orders are paid from it.
+
+Its key is kept by the operator, not by you, and the contract does not know your orders. It is the operator’s service that checks each payment from it against the order your wallet signed: the receiver, the Energy, the price, the period, the fee limit and the date it ends.
+
+What is not reserved for an order can be withdrawn, and only to your own address. Keep there what your orders need.
+
+### Can my order be filled in parts?
+
+Only if you allow it. An order is delivered whole unless you set “Max partial executions” in it; then it may arrive in up to that many parts, as the pool has free stake.
+
+The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.
+
+The number sets two things. The smallest part is your Energy divided by it; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee, less the discount on it.
+
+You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.
+
+### Can I cancel an order?
+
+Yes, at any time, and one that is partly delivered too.
+
+What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet.
+
+A delivery already sent to the network cannot be called back: it may still arrive and be paid, or expire. What it holds stays reserved until that is known.
+
+An order that is not filled in time ends by itself in the same way. So does one whose Energy has come to need more stake than you signed for.

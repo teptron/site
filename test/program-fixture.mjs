@@ -31,6 +31,7 @@ export async function run(answers,kept={},real=null) {
     get_operation_list:({params})=>listed(params.id,'success',{state:'solid'}),
   };
   const fetch=async(url,options)=>{
+    assert.equal(options.headers['User-Agent'],'my-program/1.0');
     if (url==='https://pool.test/api/v1') return {status:200,json:async()=>({ok:true,result:{network_id:NET,pool:POOL,origin:'https://pool.test',...answers.about?.(abouts++)}})};
     assert.equal(url,'https://pool.test/api/v1/rpc');
     const call=JSON.parse(options.body),before=calls.filter(one=>one.method===call.method).length;
