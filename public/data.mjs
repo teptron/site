@@ -13,6 +13,8 @@ function checkpoint(point) {
 function revision(data) { if (!Number.isSafeInteger(data.revision)||data.revision<0) fail(); }
 // The rate of TEP, in every part the page reckons by.
 function navOf(tep) { integers(tep?.nav,['numerator_sun','denominator_units','one_tep_units','one_tep_sun']); }
+// A yield a year in percents: all of it, and its two parts.
+function yieldOf(object) { for (const key of ['percent','growth_percent','rental_percent']) if (typeof object?.[key]!=='string'||!/^-?[0-9]+(\.[0-9]+)?$/.test(object[key])) fail(); }
 function flags(object,keys) { for (const key of keys) if (typeof object?.[key]!=='boolean') fail(); }
 // What the node was asked as the answer was made: it says who answered, and where the node did
 // not, every number is told as null.
@@ -39,9 +41,9 @@ export function checkDashboard(data,config) {
   // How many orders are open; the orders themselves come by the page (get_book).
   if (!Number.isSafeInteger(data.open_orders)||data.open_orders<0||!Array.isArray(data.release_schedule?.points)) fail();
   // The yield and the time it is of; until it can be told, why.
-  const apy=data.tep.apy_14d;
+  const apy=data.tep.apy;
   if (!apy||typeof apy.status!=='string'||!apy.status||(apy.percent!==null&&typeof apy.percent!=='string')) fail();
-  if (apy.status==='available'&&(apy.percent===null||!Number.isSafeInteger(apy.window_ms)||apy.window_ms<=0)) fail();
+  if (apy.status==='available') { yieldOf(apy); if (!Number.isSafeInteger(apy.window_ms)||apy.window_ms<=0) fail(); }
   integers(data.release_schedule,['expired_pending_release_sun']);
   for (const p of data.release_schedule.points) {
     integers(p,['release_energy_estimate']);
@@ -102,11 +104,13 @@ export function checkDashboard(data,config) {
       integers(w,['missing_sun']);
     }
   }
-  // The last days, one point a day: the yield and the Energy sold.
-  if (!Array.isArray(data.tep.apy_daily)) fail();
-  for (const p of data.tep.apy_daily) {
-    if (!p||!Number.isSafeInteger(p.from_ms)||!Number.isSafeInteger(p.to_ms)||p.to_ms<=p.from_ms||typeof p.percent!=='string'||!/^-?[0-9]+(\.[0-9]+)?$/.test(p.percent)) fail();
-    integers(p,['energy_sold']);
+  // The yield by UTC date, one after another; a date that cannot be told is left out.
+  if (!Array.isArray(data.tep.apy_days)||data.tep.apy_days.length>15) fail();
+  let told=-1;
+  for (const day of data.tep.apy_days) {
+    yieldOf(day);
+    if (!Number.isSafeInteger(day.date_ms)||day.date_ms<=told||day.date_ms%86400000!==0) fail();
+    told=day.date_ms;
   }
   return data;
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {walletInput,unitsInput,moreThanHeld,fillField} from '../public/forms.mjs';
 import {checkPortfolio,checkDashboard} from '../public/data.mjs';
-import {renderApp,exitPeriod,exitWait,formLimit,formMaxInput,overLimit,mintFeeReserve,poolShare,apyChart,routes} from '../public/views.mjs';
+import {renderApp,exitPeriod,exitWait,formLimit,formMaxInput,overLimit,mintFeeReserve,poolShare,routes} from '../public/views.mjs';
 import {describeOperation} from '../public/operations.mjs';
 import {tronAddress,dateTime,unmintDetails} from '../public/format.mjs';
 import {readFileSync} from 'node:fs';
@@ -222,16 +222,17 @@ test('the account is Balance with its Energy and, beside it, the delegations; th
   // Every section has one heading, with no small label above.
   assert.ok(!html.includes('RENTALS IN FORCE')&&!html.includes('ALL MY OPERATIONS'));
   for(const title of ['Payment wallet balance','Delegated Energy','Activity']) assert.ok(html.includes('<div class="section-heading"><div><h2>'+title+'</h2>'),title);
-  for(const title of ['Your share of the Energy pool','APY history','Stakes &amp; Rewards']) assert.ok(stake.includes('<div class="section-heading"><div><h2>'+title+'</h2>'),title);
+  for(const title of ['Your share of the Energy pool','Rewards and APY','Stakes &amp; Rewards']) assert.ok(stake.includes('<div class="section-heading"><div><h2>'+title+'</h2>'),title);
   // The yield is never a zero where there is no history.
   assert.ok(stake.includes('</span><strong>—</strong></button>')&&stake.includes('role="tooltip">Collecting history: at least one day is needed</span>'));
-  const earning=renderApp(state({route:'stake',dashboard:{...dashboard,tep:{...dashboard.tep,apy_14d:{status:'available',percent:'7.25',window_ms:14*86400000}}}}));
-  assert.ok(earning.includes('</span><strong>7.25%</strong></button>')&&!earning.includes('7,25')&&earning.includes('role="tooltip">By the change of the rate over the last 14 days, staking rewards included</span>'));
+  const apyOf=apy=>renderApp(state({route:'stake',dashboard:{...dashboard,tep:{...dashboard.tep,apy:{status:'available',window_ms:7*86400000,...apy}}}}));
+  // One number, all together; the note says how much of it is of the growth and how much of the rentals.
+  const earning=apyOf({percent:'1084.75',growth_percent:'0.59',rental_percent:'1084.16'});
+  assert.ok(earning.includes('</span><strong>1,084.75%</strong></button>')&&earning.includes('role="tooltip">0.59% from the growth of TEP and 1,084.16% from rentals, over the last 7 days</span>'));
   // A shorter history says how long it is.
-  const young=renderApp(state({route:'stake',dashboard:{...dashboard,tep:{...dashboard.tep,apy_14d:{status:'available',percent:'3.10',window_ms:86400000+3600000}}}}));
-  assert.ok(young.includes('over the last day, staking rewards included'));
-  const three=renderApp(state({route:'stake',dashboard:{...dashboard,tep:{...dashboard.tep,apy_14d:{status:'available',percent:'3.10',window_ms:3*86400000}}}}));
-  assert.ok(three.includes('over the last 3 days, staking rewards included'));
+  const parts={percent:'3.10',growth_percent:'1.10',rental_percent:'2.00'};
+  assert.ok(apyOf({...parts,window_ms:86400000+3600000}).includes('1.10% from the growth of TEP and 2.00% from rentals, over the last day</span>'));
+  assert.ok(apyOf({...parts,window_ms:3*86400000}).includes('over the last 3 days</span>'));
   // The forms that mint and that leave say how long leaving takes, in the days of the network where it names them.
   assert.equal(exitPeriod({unstake_delay_days:'14'}),'Leaving the pool usually takes 14 days, the unstaking time of the network, and longer while the TRX it needs are rented out: they are released first.');
   assert.match(exitPeriod({unstake_delay_days:'1'}),/usually takes 1 day, the unstaking time of the network, and longer/);
@@ -246,7 +247,7 @@ test('the account is Balance with its Energy and, beside it, the delegations; th
   const fullDashboard={...SAID,network_id:network,pool,head:{number:100,time:1794828000000},solid:{number:80,time:1794827940000},open_orders:0,
     energy:{available_energy:'1',delegated_energy_estimate:'1',total_energy_estimate:'2',total_energy_limit:'180000000000',total_energy_weight:'12000000000'},
     tep:{total_supply:'1',total_assets_sun:'1',accounted_liquid_sun:'1',non_liquid_sun:'0',total_reserved_sun:'0',ready_liabilities_sun:'0',
-      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy_14d:{status:'insufficient_history',percent:null},apy_daily:[]},
+      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy:{status:'insufficient_history',percent:null},apy_days:[]},
     release_schedule:{points:[],expired_pending_release_sun:'0'}};
   checkDashboard(fullDashboard,{network_id:network,pool});
   checkDashboard({...fullDashboard,unstake_delay_days:'14'},{network_id:network,pool});
@@ -421,61 +422,17 @@ test('the stake tab stands between Energy and Account, with the share of the poo
   // 1,000 TEP of 4,000 worth 1,000 TRX: a quarter of the pool, 15,000 Energy at 15 Energy a TRX.
   const held=renderApp(state({route:'stake',tep:{estimated_value_sun:'1000000000'},
 portfolio:{...portfolio(),account:account({balance:'1000000000000000000000',deposit_energy:energy()})},
-dashboard:{...dashboard,energy:{...dashboard.energy,total_energy_estimate:'60000'},tep:{...dashboard.tep,total_supply:'4000000000000000000000',
-  apy_daily:[{from_ms:1794655200000,to_ms:1794741600000,percent:'4.00',energy_sold:'0'},{from_ms:1794741600000,to_ms:1794828000000,percent:'-2.00',energy_sold:'0'}]}}}));
+dashboard:{...dashboard,energy:{...dashboard.energy,total_energy_estimate:'60000'},tep:{...dashboard.tep,total_supply:'4000000000000000000000'}}}));
   assert.ok(held.includes('<strong>25% <small>of the pool</small></strong><span class="small muted">≈ 15,000 Energy at the current network rate</span>'));
-  // Beside it the pool: all its TEP, all its Energy, and its yield by day.
-  assert.ok(held.includes('<span class="eyebrow">Total TEP</span><strong>4,000</strong>')&&held.includes('<span class="eyebrow">Total Energy</span><strong>60,000</strong>'));
-  assert.ok(held.includes('aria-label="Yield of the pool and Energy sold by day"')&&held.includes('<h2>APY history</h2>')&&!held.includes('<h2>Pool</h2>'));
-  // The two totals stand on one line.
-  assert.ok(held.includes('<div class="account-row pool-figures pool-pair"><div class="account-figure"><span class="eyebrow">Total TEP</span>'));
-  const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
-  assert.ok(css.includes('.pool-pair{flex-wrap:nowrap;gap:10px 20px}')&&css.includes('.pool-pair .account-figure{flex:1 1 0;min-width:0}'));
+  // Beside it the pool: all its TEP, its rewards and its yield. How much Energy it has is of the Energy tab.
+  assert.ok(held.includes('<div class="account-row pool-figures"><div class="account-figure"><span class="eyebrow">Total TEP</span><strong>4,000</strong>')&&!held.includes('Total Energy'));
+  assert.ok(held.includes('<h2>Rewards and APY</h2>')&&!held.includes('<h2>Pool</h2>'));
+  // A pool that pays no rewards is said to; where they are not told, that is said, and no chart of zeros.
+  assert.ok(held.includes('This pool pays no rental rewards yet.'));
+  assert.ok(renderApp(state({route:'stake',dashboard:{...dashboard,rewards:{...dashboard.rewards,contract:pool}}})).includes('The rewards by day are not known at the moment.'));
   // Its history is the mints and redeems only, under its own name.
   assert.ok(held.includes('<h2>Stakes &amp; Rewards</h2>')&&!held.includes('<h2>Activity</h2>'));
   // A visitor not signed in sees the pool and the way in.
   const guest=renderApp(state({route:'stake',owner:null}));
-  assert.ok(!guest.includes('<h1>')&&guest.includes('Connect TronLink')&&guest.includes('<h2>APY history</h2>')&&!guest.includes('Stakes &amp; Rewards'));
-});
-test('the yield by day is a line with a point a day; the Energy sold stands under it as bars with their own axis',()=>{
-  assert.ok(apyChart(undefined).includes('The yield by day is shown after the first day of history.'));
-  assert.ok(apyChart([]).includes('chart-none'));
-  const count=(html,mark)=>html.split(mark).length-1;
-  const chart=apyChart([{from_ms:0,to_ms:86400000,percent:'4.00',energy_sold:'0'},{from_ms:86400000,to_ms:172800000,percent:'-2.00',energy_sold:'0'}]);
-  // One line through a point for each day; no bar on a day without sales.
-  assert.equal(count(chart,'<polyline class="chart-line" '),1);assert.equal(count(chart,'<circle class="chart-dot" '),2);
-  assert.equal(count(chart,'<rect class="chart-bar" tabindex'),0);
-  assert.ok(chart.includes('>APY</text>')&&!chart.includes(' Energy sold</title>'));
-  // The axis says the lowest, zero and the highest; each point says its day and value.
-  for (const mark of ['>-2%</text>','>0%</text>','>4%</text>',': 4% a year</title>',': -2% a year</title>']) assert.ok(chart.includes(mark),mark);
-  // The points stand on the line, the higher value higher on the page.
-  const dots=[...chart.matchAll(/<circle class="chart-dot" tabindex="0" cx="([^"]+)" cy="([^"]+)" r="4"/g)].map(m=>m.slice(1).map(Number));
-  assert.ok(dots[0][0]<dots[1][0]&&dots[0][1]<dots[1][1]);
-  assert.ok(chart.includes('points="'+dots.map(d=>d.join(',')).join(' ')+'"'));
-  // One day is a point without a line; a day of no change still has its point.
-  const single=apyChart([{from_ms:0,to_ms:86400000,percent:'0.00',energy_sold:'0'}]);
-  assert.equal(count(single,'<polyline'),0);assert.equal(count(single,'<circle class="chart-dot" '),1);assert.ok(single.includes('>1%</text>'));
-  // No more than fourteen days are drawn.
-  const many=apyChart(Array.from({length:20},(_,i)=>({from_ms:i*86400000,to_ms:(i+1)*86400000,percent:'1.00',energy_sold:'0'})));
-  assert.equal(count(many,'<circle class="chart-dot" '),14);
-  // With sales: a bar a day up from the foot, the most as tall as the chart, on the right axis.
-  const selling=apyChart([{from_ms:0,to_ms:86400000,percent:'4.00',energy_sold:'500000'},{from_ms:86400000,to_ms:172800000,percent:'2.00',energy_sold:'1000000'},
-    {from_ms:172800000,to_ms:259200000,percent:'3.00',energy_sold:'0'}]);
-  const bars=[...selling.matchAll(/<rect class="chart-bar" tabindex="0" x="[^"]+" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
-  // A day without sales has no bar.
-  assert.equal(bars.length,2);
-  assert.ok(Math.abs(bars[0][2]*2-bars[1][2])<1e-9&&Math.abs(bars[0][0]+bars[0][2]-(bars[1][0]+bars[1][2]))<1e-9);
-  assert.ok(bars.every(b=>b[1]<=36));
-  for (const mark of ['>1,000,000</text>','>500,000</text>',': 1,000,000 Energy sold</title>','>Energy sold</text>','aria-label="Yield of the pool and Energy sold by day"']) assert.ok(selling.includes(mark),mark);
-  // The bars are drawn first: the line and its points stand over them.
-  assert.ok(selling.indexOf('<rect class="chart-bar" tabindex')<selling.indexOf('<polyline')&&selling.indexOf('<polyline')<selling.indexOf('<circle'));
-  // The dashboard tells the sales of every day as a whole number, and nothing else.
-  const board={...SAID,network_id:network,pool,head:{number:100,time:1794828000000},solid:{number:80,time:1794827940000},open_orders:0,
-    energy:{available_energy:'1',delegated_energy_estimate:'1',total_energy_estimate:'2',total_energy_limit:'180000000000',total_energy_weight:'12000000000'},
-    tep:{total_supply:'1',total_assets_sun:'1',accounted_liquid_sun:'1',non_liquid_sun:'0',total_reserved_sun:'0',ready_liabilities_sun:'0',
-      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy_14d:{status:'insufficient_history',percent:null},apy_daily:[]},
-    release_schedule:{points:[],expired_pending_release_sun:'0'}};
-  const day=more=>({...board,tep:{...board.tep,apy_daily:[{from_ms:1,to_ms:2,percent:'1.50',...more}]}});
-  checkDashboard(day({energy_sold:'12'}),{network_id:network,pool});
-  for (const bad of [{},{energy_sold:null},{energy_sold:'-1'},{energy_sold:'x'},{energy_sold:'1',percent:'x'},{energy_sold:'1',to_ms:1}]) assert.throws(()=>checkDashboard(day(bad),{network_id:network,pool}));
+  assert.ok(!guest.includes('<h1>')&&guest.includes('Connect TronLink')&&guest.includes('<h2>Rewards and APY</h2>')&&!guest.includes('Stakes &amp; Rewards'));
 });

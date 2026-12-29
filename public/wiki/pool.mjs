@@ -34,7 +34,7 @@ export const HOLDERS={name:'holders',title:'For TEP holders',items:({dashboard:d
         'What comes into the rewards contract is counted to the holders of TEP'+(every?' every '+live(every.replace(/^1 /,'')):'')+', by the balances they held at the count before. The operator&rsquo;s service keeps this count, not the contract. The contract pays a holder only against a statement of the count signed by the operator&rsquo;s key: never more than it says, and never while more is counted in all than came in.',
         'What one rental pays the holders is not counted at once: it is spread evenly over the time of the rental.',
         'The operator can also add TRX of its own part to the pool: no new TEP are issued, so the rate of TEP grows.',
-        (apy!=='—'?'The yield now: '+live(apy+' a year')+', ':'The yield is not known yet: ')+e(apyNote(tep).replace(/^./,c=>c.toLowerCase()))+'. It is an estimate, not a promise. The rewards you claim are not part of this number.']],
+        (apy!=='—'?'The yield now: '+live(apy+' a year')+', ':'The yield is not known yet: ')+e(apyNote(tep).replace(/^./,c=>c.toLowerCase()))+'. It is an estimate, not a promise: both sources are in it, taken to a year without compounding.']],
       ['rewards','How do I take my rewards?',[
         'On the <a class="inline-link" href="#/stake">Stake</a> tab, with Claim. The TRX come from the rewards contract to your address; your wallet signs the transaction and pays its network fee.',
         'You take them when you like. What was counted to you stays yours if you later send or return your TEP.',

@@ -11,7 +11,7 @@ import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
 import {ownOrder} from './own-orders.mjs';
 import {tepRate,tepValue} from './tep-value.mjs';
-import {exitPeriod,apyLabel,apyNote} from './pool-words.mjs';
+import {exitPeriod,apyLabel,apyNote,percents} from './pool-words.mjs';
 import {wikiPage} from './wiki.mjs';
 export {exitPeriod};
 // The tabs, in the order they stand. TEP is last: it tells about the pool
@@ -134,7 +134,10 @@ export function releaseChart(schedule) {
 /// on the day still. Today: both. Each day is looked up by its own date, never by its place in
 /// the answer; what lies after the seven days ahead is one line. Nothing where the operator does
 /// not tell the schedule whole: an unknown one is never a chart of zeros.
-export function rewardSchedule(rewards) {
+/// Over the bars, in a band with an axis of its own, the yield a year of the same days (`tep.apy_days`,
+/// the growth of TEP and the rental rewards together): a line up to today and a broken one ahead,
+/// where it is what is expected by the rewards already scheduled.
+export function rewardSchedule(rewards,yields=[]) {
   const s=rewards?.schedule,DAY=86400000;
   if (!s||!Array.isArray(s.dates)||!s.dates.length||!Number.isSafeInteger(s.today_ms)||s.today_ms%DAY!==0||!Array.isArray(s.released)) return '';
   let later;try{later=BigInt(s.later_sun);}catch{return '';}
@@ -152,8 +155,9 @@ export function rewardSchedule(rewards) {
   }
   const days=Array.from({length:15},(_,i)=>{
     const date=today+(i-7)*DAY,was=gave.get(date)||0n,to=coming.get(date)||0n;
-    return {date,kind:i<7?'past':i>7?'future':'today',value:i<7?was:i>7?to:was+to,was,to};
+    return {date,kind:i<7?'past':i>7?'future':'today',value:i<7?was:i>7?to:was+to,was,to,apy:yields.find(y=>y.date_ms===date)};
   });
+  const line=days.flatMap((d,i)=>d.apy?[{i,value:Number(d.apy.percent)}]:[]);
   const trx=value=>amount(String(value),6,6);
   // The axis in whole TRX where there are any: its numbers have the margin's width, the exact
   // ones are with the bars and in the table.
@@ -167,15 +171,17 @@ export function rewardSchedule(rewards) {
   };
   const head='<p class="small muted reward-days-title">Rental rewards by day (UTC), '+(inSun?'SUN':'TRX')+'</p>';
   // Zeros are drawn as any other sums: the fifteen days, Today and the exact table stay.
+  const earns=d=>d.apy?percents(d.apy.percent)+' APY'+(d.kind==='future'?' expected':'')+' — '+percents(d.apy.growth_percent)+' growth of TEP, '+percents(d.apy.rental_percent)+' rentals':'';
   const says=d=>d.kind==='past'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX released'
     :d.kind==='future'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX scheduled'
     :'Today, '+utcDayLabel(d.date)+': '+trx(d.value)+' TRX — '+trx(d.was)+' released, '+trx(d.to)+' to come';
-  const max=days.reduce((a,d)=>d.value>a?d.value:a,1n),width=440,height=200,left=58,right=6,top=18,bottom=34,plotH=height-bottom-top,step=(width-left-right)/15,foot=height-bottom;
+  const max=days.reduce((a,d)=>d.value>a?d.value:a,1n),width=440,band=line.length?72:0,height=200+band,left=58,right=6,top=18+band,bottom=34,plotH=height-bottom-top,step=(width-left-right)/15,foot=height-bottom;
   // With nothing to draw the axis is its zero line alone; a line whose number would repeat the one below is left out.
   const drawn=days.some(d=>d.value>0n),marks=(drawn?[0,.5,1]:[0]).filter(v=>v!==.5||max>=2n);
   const grid=marks.map(v=>'<line class="chart-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+(foot-v*plotH)+'" y2="'+(foot-v*plotH)+'"/><text class="chart-axis" x="'+(left-8)+'" y="'+(foot-v*plotH+4)+'" text-anchor="end">'+e(axis(max*BigInt(Math.round(v*100))/100n))+'</text>').join('');
+  const middle=i=>left+(i+.5)*step;
   const bars=days.map((d,i)=>{
-    const x=left+i*step+step*.18,mid=x+step*.32;
+    const x=left+i*step+step*.18,mid=middle(i);
     // A day that gave something is seen, however little beside the others.
     const h=d.value===0n?0:Math.max(2,Number(d.value*10000n/max)/10000*plotH);
     const bar='<rect class="chart-bar reward-'+d.kind+'" tabindex="0" x="'+x+'" y="'+(foot-h)+'" width="'+(step*.64)+'" height="'+h+'" rx="'+Math.min(4,h/2)+'"><title>'+e(says(d))+'</title></rect>';
@@ -184,43 +190,32 @@ export function rewardSchedule(rewards) {
     return '<g>'+bar+label+'</g>';
   }).join('');
   // What the bars are is said in the chart itself, each colour with its word beside it.
-  const keys=[['past','Released'],['today','Today'],['future','Scheduled']].map(([kind,word],i)=>'<rect class="chart-bar chart-key reward-'+kind+'" x="'+(left+8+i*82)+'" y="6" width="7" height="7" rx="2"/><text class="chart-axis" text-anchor="start" x="'+(left+20+i*82)+'" y="13">'+word+'</text>').join('');
+  const keys=[['past','Released'],['today','Today'],['future','Scheduled']].map(([kind,word],i)=>'<rect class="chart-bar chart-key reward-'+kind+'" x="'+(left+8+i*82)+'" y="'+(band+6)+'" width="7" height="7" rx="2"/><text class="chart-axis" text-anchor="start" x="'+(left+20+i*82)+'" y="'+(band+13)+'">'+word+'</text>').join('');
+  const over=line.length?yieldBand(line,days.map(d=>utcDayLabel(d.date)+': '+earns(d)),{left,end:width-right,step,middle}):'';
   // The table says in words all a bar says when pointed at: today in its two parts and their sum.
-  const cell=(name,value)=>'<div role="row"><span role="cell">'+name+'</span><strong role="cell">'+value+'</strong></div>';
+  const cell=(name,value,apy)=>'<div role="row"><span role="cell">'+name+'</span><strong role="cell">'+value+'</strong>'+(apy?'<span role="cell">'+e(percents(apy.percent))+' APY</span>':'')+'</div>';
   const sum=value=>e(trx(value))+' <small class="unit">TRX</small>';
-  const rows=days.map(d=>d.kind!=='today'?cell(e(utcDayLabel(d.date)),sum(d.value))
-    :cell('Today, '+e(utcDayLabel(d.date)),sum(d.value))+cell('· released',sum(d.was))+cell('· to come',sum(d.to))).join('');
-  return head+'<div class="chart-wrap"><svg class="release-chart reward-chart" role="img" aria-label="Rental rewards by day: released by the schedule in the seven days before today, today, and scheduled for the seven days ahead" viewBox="0 0 '+width+' '+height+'">'+grid+bars+keys+'</svg></div>'+
+  const rows=days.map(d=>d.kind!=='today'?cell(e(utcDayLabel(d.date)),sum(d.value),d.apy)
+    :cell('Today, '+e(utcDayLabel(d.date)),sum(d.value),d.apy)+cell('· released',sum(d.was))+cell('· to come',sum(d.to))).join('');
+  return head+'<div class="chart-wrap"><svg class="release-chart reward-chart" role="img" aria-label="Rental rewards by day: released by the schedule in the seven days before today, today, and scheduled for the seven days ahead'+(over?'; over them the APY of each day':'')+'" viewBox="0 0 '+width+' '+height+'">'+over+grid+bars+keys+'</svg></div>'+
     (later>0n?'<p class="small muted">Later: '+e(trx(later))+' TRX</p>':'')+
     '<details class="reward-exact"><summary>Exact amounts</summary><div class="reward-days" role="table" aria-label="Rental rewards by day">'+rows+'</div></details>';
 }
-/// The pool by day, as the operator says it (`tep.apy_daily`): the yield as a line, the percent
-/// a year on the left axis; and the Energy sold that day as a bar up from the foot of the chart,
-/// its own scale on the right axis.
-export function apyChart(points) {
-  const rows=(points||[]).map(p=>({at:p.to_ms,value:Number(p.percent),sold:Number(p.energy_sold)})).slice(-14);
-  if (!rows.length) return '<p class="small muted chart-none">The yield by day is shown after the first day of history.</p>';
-  let top=Math.max(0,...rows.map(r=>r.value)),low=Math.min(0,...rows.map(r=>r.value));
-  if (top===low) top=1;
-  const most=Math.max(1,...rows.map(r=>r.sold));
-  const width=760,height=180,left=54,right=70,head=16,bottom=34,plotH=height-bottom-head,step=(width-left-right)/rows.length,bar=Math.min(step*.64,36);
-  const x=index=>left+index*step+step/2,y=value=>head+(top-value)/(top-low)*plotH,foot=head+plotH,label=value=>(Math.round(value*100)/100)+'%';
-  const grid=[...new Set(low<0?[low,0,top]:[0,top/2,top])].map(v=>'<line class="chart-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="chart-axis" x="'+(left-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+e(label(v))+'</text>').join('');
-  // The right axis: nothing at the foot, the most at the top, the half between.
-  const scale=[0,most/2,most].map(v=>'<text class="chart-axis" x="'+(width-right+8)+'" y="'+(foot-v/most*plotH+4)+'" text-anchor="start">'+e(number(Math.round(v)))+'</text>').join('');
-  const bars=rows.map((r,i)=>{
-    if (!r.sold) return '';
-    const tall=Math.max(r.sold/most*plotH,1);
-    return '<rect class="chart-bar" tabindex="0" x="'+(x(i)-bar/2)+'" y="'+(foot-tall)+'" width="'+bar+'" height="'+tall+'" rx="'+Math.min(4,tall/2)+'"><title>'+e(dayLabel(r.at)+': '+number(r.sold)+' Energy sold')+'</title></rect>';
-  }).join('');
-  const line=rows.length>1?'<polyline class="chart-line" points="'+rows.map((r,i)=>x(i)+','+y(r.value)).join(' ')+'"/>':'';
-  const dots=rows.map((r,i)=>'<circle class="chart-dot" tabindex="0" cx="'+x(i)+'" cy="'+y(r.value)+'" r="4"><title>'+e(dayLabel(r.at)+': '+label(r.value)+' a year')+'</title></circle>').join('');
-  const days=rows.map((r,i)=>i%2===0||rows.length<8?'<text class="chart-axis" text-anchor="middle" x="'+x(i)+'" y="'+(height-11)+'">'+e(dayLabel(r.at))+'</text>':'').join('');
-  // What the line and the bars are is said in the chart itself, at the left where it begins.
-  const keys='<line class="chart-line chart-key" x1="'+(left+8)+'" x2="'+(left+22)+'" y1="5" y2="5"/><text class="chart-axis" text-anchor="start" x="'+(left+28)+'" y="8">APY</text>'+
-    '<rect class="chart-bar chart-key" x="'+(left+62)+'" y="1" width="7" height="7" rx="2"/><text class="chart-axis" text-anchor="start" x="'+(left+74)+'" y="8">Energy sold</text>';
-  return '<div class="chart-wrap"><svg class="release-chart" role="img" aria-label="Yield of the pool and Energy sold by day" viewBox="0 0 '+width+' '+height+'">'+
-    grid+scale+bars+line+dots+days+keys+'</svg></div>';
+/// The yield of the days over their bars: `line` its points `{i,value}` by the place of the day,
+/// `says` what each day says when pointed at anywhere in its column. Its axis is its own: the
+/// highest, zero, and the lowest where it is under zero; a number that would run into the zero's
+/// is left out, its line stays.
+function yieldBand(line,says,{left,end,step,middle}) {
+  const values=line.map(p=>p.value),low=Math.min(0,...values),high=Math.max(low<0?0:1,...values),top=24,tall=42;
+  const y=value=>top+(high-value)/(high-low)*tall;
+  const label=value=>percents(Math.abs(value)>=100?Math.round(value):Math.round(value*100)/100);
+  const grid=[...new Set([high,0,low])].map(v=>'<line class="chart-grid" x1="'+left+'" x2="'+end+'" y1="'+y(v)+'" y2="'+y(v)+'"/>'+(v&&Math.abs(y(v)-y(0))<12?'':'<text class="chart-axis" x="'+(left-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+e(label(v))+'</text>')).join('');
+  // Up to today what was, from today on what is expected: the two meet on today's point.
+  const through=(points,kind)=>points.length>1?'<polyline class="chart-line'+kind+'" points="'+points.map(p=>middle(p.i)+','+y(p.value)).join(' ')+'"/>':'';
+  const dots=line.map(p=>'<circle class="chart-dot'+(p.i>7?' chart-expected':'')+'" cx="'+middle(p.i)+'" cy="'+y(p.value)+'" r="3.5"/>').join('');
+  const columns=line.map(p=>'<rect class="chart-column" x="'+(left+p.i*step)+'" y="'+(top-6)+'" width="'+step+'" height="'+(tall+12)+'"><title>'+e(says[p.i])+'</title></rect>').join('');
+  const key=(x,kind,word)=>'<line class="chart-line'+kind+'" x1="'+(left+x)+'" x2="'+(left+x+14)+'" y1="9" y2="9"/><text class="chart-axis" text-anchor="start" x="'+(left+x+20)+'" y="13">'+word+'</text>';
+  return grid+through(line.filter(p=>p.i<=7),'')+through(line.filter(p=>p.i>=7),' chart-expected')+dots+columns+key(8,'','APY')+key(90,' chart-expected','Expected');
 }
 function poolTerms(state) { try { return rentalTerms(state.dashboard); } catch { return NO_RENTAL_TERMS; } }
 // The rental form stands on the page twice at most: the form of a new order
@@ -671,12 +666,11 @@ function stakeCard(state) {
 function stakePage(state) {
   // No page title: the tab says "Stake", and the card is headed by what it holds.
   const title='';
-  // Beside the stake, white: the pool as a whole — its TEP and its Energy on one line, and its
-  // yield by day.
-  const tep=state.dashboard?.tep,en=state.dashboard?.energy;
-  const pool='<section class="card pool-card"><div class="section-heading"><div><h2>APY history</h2></div></div>'+
-    '<div class="account-row pool-figures pool-pair">'+poolFigure('Total TEP',amount(tep?.total_supply,18,0))+poolFigure('Total Energy',number(en?.total_energy_estimate))+'</div>'+
-    apyChart(tep?.apy_daily)+rewardSchedule(state.dashboard?.rewards)+'</section>';
+  // Beside the stake, white: the pool as a whole — its TEP, and what they bring by day.
+  const tep=state.dashboard?.tep,rewards=state.dashboard?.rewards;
+  const pool='<section class="card pool-card"><div class="section-heading"><div><h2>Rewards and APY</h2></div></div>'+
+    '<div class="account-row pool-figures">'+poolFigure('Total TEP',amount(tep?.total_supply,18,0))+'</div>'+
+    (rewardSchedule(rewards,tep?.apy_days)||'<p class="small muted chart-none">'+(rewards&&!rewards.contract?'This pool pays no rental rewards yet.':'The rewards by day are not known at the moment.')+'</p>')+'</section>';
   if (!state.owner) return title+'<div class="account-split"><section class="card">'+walletGate()+'</section>'+pool+'</div>';
   return title+'<div class="account-split">'+stakeCard(state)+pool+'</div>'+operationsCard(state,'stake');
 }

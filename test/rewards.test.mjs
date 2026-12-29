@@ -80,7 +80,7 @@ test('the answers that carry rewards are checked: an address or none, numbers or
   const full={...SAID,network_id:network,pool,head:{number:100,time:1794828000000},solid:{number:80,time:1794827940000},open_orders:0,
     energy:{available_energy:'1',delegated_energy_estimate:'1',total_energy_estimate:'2',total_energy_limit:'180000000000',total_energy_weight:'12000000000'},
     tep:{total_supply:'1',total_assets_sun:'1',accounted_liquid_sun:'1',non_liquid_sun:'0',total_reserved_sun:'0',ready_liabilities_sun:'0',
-      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy_14d:{status:'insufficient_history',percent:null},apy_daily:[]},
+      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy:{status:'insufficient_history',percent:null},apy_days:[]},
     release_schedule:{points:[],expired_pending_release_sun:'0'}};
   const said=rewards({contract,period_seconds:300,accrued_all_sun:'7',taken_all_sun:'2',unshared_sun:'3',reward_holders_permille:'300'});
   checkDashboard({...full,rewards:said},{network_id:network,pool});
@@ -111,8 +111,8 @@ test('the pool card draws the rental rewards by day: seven days back, today in t
   const withSchedule=schedule=>state({dashboard:{...dashboard,rewards:rewards({contract,schedule})}});
   const html=renderApp(withSchedule(whole));
   const at=mark=>{const index=html.indexOf(mark);assert.ok(index>=0,mark);return index;};
-  // In the card of the APY history, under its chart; the dates are the chain's, said so.
-  assert.ok(at('<h2>APY history</h2>')<at('Rental rewards by day (UTC)')&&at('Rental rewards by day (UTC)')<at('Stakes &amp; Rewards'));
+  // In the card of the pool, its one chart; the dates are the chain's, said so.
+  assert.ok(at('<h2>Rewards and APY</h2>')<at('Rental rewards by day (UTC)')&&at('Rental rewards by day (UTC)')<at('Stakes &amp; Rewards'));
   const drawn=rewardSchedule({schedule:whole});
   const bars=kind=>drawn.split('class="chart-bar reward-'+kind+'" tabindex="0"').length-1;
   // Fifteen days, one after another: seven behind, today the eighth, seven ahead; each can be
@@ -193,13 +193,45 @@ test('the pool card draws the rental rewards by day: seven days back, today in t
   assert.ok(!/@media[^{]*\{[^}]*\.reward-days/.test(css)&&/@media\(max-width:580px\)\{[^@]*\.reward-chart\{width:100%;margin-left:0\}/.test(css));
 });
 
+test('over the rewards stands the yield of the same days: what it was, and broken on, what is expected',()=>{
+  const day=86400000,today=Date.UTC(2026,11,25);
+  const schedule={dates:[{date_ms:today,distribute_at_ms:today,amount_sun:'1000000'}],later_sun:'0',today_ms:today,released:[]};
+  const of=(n,percent,growth='1.00',rental='2.00')=>({date_ms:today+n*day,percent,growth_percent:growth,rental_percent:rental});
+  const draw=yields=>rewardSchedule({schedule},yields),count=(html,mark)=>html.split(mark).length-1;
+  const chart=draw([of(-2,'4.00'),of(-1,'-2.00'),of(0,'6.00'),of(1,'1084.16','0.50','1083.66'),of(2,'3.00')]);
+  // One line to today, one broken from today on, meeting on it; a point a day.
+  const lines=[...chart.matchAll(/<polyline class="chart-line([^"]*)" points="([^"]*)"/g)].map(m=>[m[1],m[2].split(' ').map(p=>p.split(',').map(Number))]);
+  assert.deepEqual(lines.map(([kind,points])=>[kind,points.length]),[['',3],[' chart-expected',3]]);
+  assert.deepEqual(lines[0][1][2],lines[1][1][0]);
+  assert.deepEqual([count(chart,'<circle class="chart-dot"'),count(chart,'<circle class="chart-dot chart-expected"')],[3,2]);
+  // The higher stands higher, each over the bar of its own day, all above the bars.
+  const [before,yesterday,now]=lines[0][1];
+  assert.ok(yesterday[1]>before[1]&&before[1]>now[1]);
+  const bars=[...chart.matchAll(/<rect class="chart-bar reward-[a-z]+" tabindex="0" x="([^"]+)" y="([^"]+)" width="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
+  assert.ok(Math.abs(bars[7][0]+bars[7][2]/2-now[0])<1e-9&&Math.abs(bars[5][0]+bars[5][2]/2-before[0])<1e-9);
+  assert.ok(lines.every(([,points])=>points.every(([,y])=>y<bars[7][1])));
+  // Its own axis: the highest, zero and the lowest, whose number is left out where it would run into the zero's.
+  for (const mark of ['>1,084%</text>','>0%</text>','>APY</text>','>Expected</text>']) assert.ok(chart.includes(mark),mark);
+  assert.ok(!chart.includes('>-2%</text>')&&draw([of(-1,'-2.00'),of(0,'2.00')]).includes('>-2%</text>'));
+  // Each day says its yield and its two parts, a day ahead that it is expected; the table says it too.
+  for (const said of ['<title>23 Dec: 4.00% APY — 1.00% growth of TEP, 2.00% rentals</title>','<title>26 Dec: 1,084.16% APY expected — 0.50% growth of TEP, 1,083.66% rentals</title>',
+    '<span role="cell">23 Dec</span><strong role="cell">0 <small class="unit">TRX</small></strong><span role="cell">4.00% APY</span>']) assert.ok(chart.includes(said),said);
+  assert.ok(chart.includes('; over them the APY of each day'));
+  // A day not told has no point; none told is the chart of the rewards as it was.
+  assert.ok(!chart.includes('22 Dec: ')||!chart.includes('22 Dec: undefined'));
+  const alone=draw([of(0,'0.00')]);
+  assert.equal(count(alone,'<polyline'),0);assert.equal(count(alone,'<circle'),1);assert.ok(alone.includes('>1%</text>'));
+  const none=draw([]);
+  assert.ok(!none.includes('APY')&&none.includes('viewBox="0 0 440 200"')&&chart.includes('viewBox="0 0 440 272"'));
+});
+
 test('the dashboard\'s word of what the schedule gave is taken whole or refused',()=>{
   const day=86400000,today=20000*day;
   const dates=[{date_ms:today,distribute_at_ms:today+day-1,amount_sun:'10'}];
   const full={...SAID,network_id:network,pool,head:{number:100,time:1794828000000},solid:{number:80,time:1794827940000},open_orders:0,
     energy:{available_energy:'1',delegated_energy_estimate:'1',total_energy_estimate:'2',total_energy_limit:'180000000000',total_energy_weight:'12000000000'},
     tep:{total_supply:'1',total_assets_sun:'1',accounted_liquid_sun:'1',non_liquid_sun:'0',total_reserved_sun:'0',ready_liabilities_sun:'0',
-      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy_14d:{status:'insufficient_history',percent:null},apy_daily:[]},
+      nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy:{status:'insufficient_history',percent:null},apy_days:[]},
     release_schedule:{points:[],expired_pending_release_sun:'0'}};
   const board=patch=>({...full,rewards:{contract,period_seconds:300,snapshot_time_ms:null,accrued_all_sun:'0',taken_all_sun:'0',unshared_sun:'10',scheduled_sun:'10',
     reward_holders_permille:'300',source_available:true,

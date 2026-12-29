@@ -26,19 +26,24 @@ const under=(part,names)=>names.map(name=>part+'.'+name);
 test('the dashboard is taken whole: a part that is missing is a fault, a number not known is null where it may be',()=>{
   const day=86400000,schedule={dates:[{date_ms:20001*day,distribute_at_ms:20001*day,amount_sun:'10'}],later_sun:'0',today_ms:20000*day,released:[]};
   const value=dashboard({fill_cost:cost(),unstake_delay_days:'14',exit_schedule:{steps:[{exit_sun:'1',ready_at_ms:1}],waiting:[{epoch:'4',missing_sun:'1',ready_at_ms:1}]}});
-  value.tep.apy_daily=[{from_ms:1,to_ms:2,percent:'1.50',energy_sold:'3'}];
+  const parts={percent:'1.50',growth_percent:'-0.50',rental_percent:'2.00'};
+  value.tep.apy_days=[{date_ms:20000*day,...parts}];
   value.rewards={...value.rewards,contract:'41'+'77'.repeat(20),accrued_all_sun:'1',taken_all_sun:'1',unshared_sun:'1',scheduled_sun:'10',schedule};
   value.rewards={...value.rewards,period_seconds:86400,snapshot_time_ms:1};
   told(data=>checkDashboard(data,config),value,['revision','minimum_price_sun_per_million_energy_day','rental_terms',
     ...under('rental_terms',['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','fee_cover_permille','stake_headroom_permille']),
     ...under('fill_cost',['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','cover_permille','first_cost_sun','next_cost_sun']),
     'reward_policy',...under('reward_policy',['reward_holders_permille','reward_operator_permille']),
-    'rewards','rewards.source_available','exit_schedule.steps','exit_schedule.waiting','exit_schedule.waiting.0.epoch','exit_schedule.waiting.0.missing_sun','tep.apy_14d','tep.apy_14d.status','tep.apy_daily','tep.apy_daily.0.energy_sold',...under('tep.nav',['numerator_sun','denominator_units','one_tep_units','one_tep_sun'])],
-    ['fill_cost','unstake_delay_days','exit_schedule','exit_schedule.waiting.0.ready_at_ms','tep.apy_14d.percent','rewards.contract','rewards.period_seconds','rewards.snapshot_time_ms','rewards.schedule','rewards.accrued_all_sun','rewards.taken_all_sun','rewards.unshared_sun']);
+    'rewards','rewards.source_available','exit_schedule.steps','exit_schedule.waiting','exit_schedule.waiting.0.epoch','exit_schedule.waiting.0.missing_sun','tep.apy','tep.apy.status','tep.apy_days',...under('tep.apy_days.0',['date_ms','percent','growth_percent','rental_percent']),...under('tep.nav',['numerator_sun','denominator_units','one_tep_units','one_tep_sun'])],
+    ['fill_cost','unstake_delay_days','exit_schedule','exit_schedule.waiting.0.ready_at_ms','tep.apy.percent','rewards.contract','rewards.period_seconds','rewards.snapshot_time_ms','rewards.schedule','rewards.accrued_all_sun','rewards.taken_all_sun','rewards.unshared_sun']);
   // A yield that is told is told with the time it is of.
-  const yields=over=>changed(value,'tep.apy_14d',{status:'available',percent:'1.50',window_ms:86400000,...over});
-  checkDashboard(yields(),config);checkDashboard(changed(value,'tep.apy_14d',NO_YIELD),config);
-  for (const bad of [{percent:null},{percent:1.5},{window_ms:undefined},{window_ms:'1'}]) assert.throws(()=>checkDashboard(yields(bad),config),undefined,JSON.stringify(bad));
+  const yields=over=>changed(value,'tep.apy',{status:'available',...parts,window_ms:86400000,...over});
+  checkDashboard(yields(),config);checkDashboard(changed(value,'tep.apy',NO_YIELD),config);
+  for (const bad of [{percent:null},{percent:1.5},{growth_percent:null},{rental_percent:undefined},{window_ms:undefined},{window_ms:'1'}]) assert.throws(()=>checkDashboard(yields(bad),config),undefined,JSON.stringify(bad));
+  // The days: midnights one after another, fifteen at most.
+  const days=list=>changed(value,'tep.apy_days',list.map(date_ms=>({date_ms,...parts})));
+  checkDashboard(days(Array.from({length:15},(_,i)=>(20000+i)*day)),config);
+  for (const bad of [[1],[2*day,day],[day,day],Array.from({length:16},(_,i)=>i*day)]) assert.throws(()=>checkDashboard(days(bad),config),undefined,JSON.stringify(bad));
   for (const [path,bad] of [['revision','1'],['revision',-1],['revision',1.5],['rewards.source_available','true'],['rewards.period_seconds',0]])
     assert.throws(()=>checkDashboard(changed(value,path,bad),config),undefined,path);
   // What is scheduled is not known only together with its schedule.

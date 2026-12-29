@@ -81,7 +81,7 @@
 .account-figure small.unit{font-size:inherit}
 .pool-figures{align-items:flex-start}.pool-figures .account-figure{min-width:108px}.pool-figures .account-figure strong{line-height:28px}.pool-figures .pool-minor strong{font-size:15px;padding-top:1px}
 /* The pool's four figures stand on one line where there is room, two by two on a phone. */
-@media(max-width:580px){.pool-figures:not(.pool-pair){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}}
+@media(max-width:580px){.pool-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}}
 .op-buttons{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
 .op-history-row .op-buttons{justify-content:flex-start;margin-top:12px}
 tr.op-row{cursor:pointer}tr.op-row:hover>td{background:#173b2608}tr.op-row:focus-visible{outline:2px solid var(--green);outline-offset:-2px}tr.op-row.open>td{background:#fafcfa}
@@ -106,11 +106,10 @@ td.nowrap{white-space:nowrap}
 .quote-box .quote-error{display:block;margin-bottom:8px}
 @media(min-width:851px){.account-thirds{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 .chart-none{margin:14px 0 0}
-/* The yield as a line over the bars of Energy sold; each point has a white ring. */
+/* The yield as a line over the bars of the rewards; each point has a white ring, and the ones ahead are open. */
 .chart-line{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .chart-dot{fill:var(--green);stroke:#fff;stroke-width:2}
-.chart-dot:hover,.chart-dot:focus{fill:var(--green-2);outline:none}
-/* The pool's two totals stand on one line, on a phone too. */
-.pool-pair{flex-wrap:nowrap;gap:10px 20px}
-.pool-pair .account-figure{flex:1 1 0;min-width:0}
+.chart-line.chart-expected{stroke-dasharray:3 4}
+.chart-dot.chart-expected{fill:#fff;stroke:var(--green)}
+.chart-column{fill:transparent}.chart-column:hover{fill:#173b260d}
 .reward-past{fill:#8ebd9b}.reward-today{fill:#5b8fd9}.reward-future{fill:#e9a04e}.reward-today:hover,.reward-today:focus{fill:#2f66b8}.reward-future:hover,.reward-future:focus{fill:#c47a22}.reward-today-label{fill:var(--ink);font-weight:650}.reward-exact{margin-top:8px;font-size:13px}.reward-exact summary{cursor:pointer;color:var(--muted);padding:4px 0;background:transparent}.reward-exact summary:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}@media(max-width:580px){.reward-chart{width:100%;margin-left:0}.reward-chart .chart-axis{font-size:13px}}.reward-days-title{margin:18px 0 6px}.reward-days{columns:2 220px;column-gap:28px;font-size:13px}.reward-days>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:4px 0;border-bottom:1px solid #eef1ee;break-inside:avoid}.reward-days span,.reward-days strong{white-space:nowrap}.reward-days strong{font-weight:600;margin-left:auto}

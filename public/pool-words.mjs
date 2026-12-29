@@ -19,18 +19,21 @@ export function exitPeriod(dashboard) {
     return 'Leaving the pool usually takes the unstaking time of the network'+why;
   return 'Leaving the pool usually takes '+given+(given==='1'?' day':' days')+', the unstaking time of the network'+why;
 }
+/// A share of a year as the operator says it ('1084.16'), with its thousands set apart.
+export function percents(text) { return String(text).replace(/\B(?=(\d{3})+(?!\d)(?=\.|$))/g,',')+'%'; }
+/// What TEP bring in a year, all together: the growth of their price and the rental rewards.
 export function apyLabel(tep) {
-  const apy=tep?.apy_14d;
-  if (apy?.status==='available' && apy.percent!==null) return String(apy.percent)+'%';
-  return '—';
+  const apy=tep?.apy;
+  return apy?.status==='available'?percents(apy.percent):'—';
 }
+/// What of it comes from where, and of what time it is told.
 export function apyNote(tep) {
-  const apy=tep?.apy_14d;
+  const apy=tep?.apy;
   if (!tep) return 'Waiting for pool data';
   if (apy?.status==='available') {
-    // The operator takes the last 14 days, or the history there is when it is shorter.
-    const days=Math.max(1,Math.round(Number(apy.window_ms)/86400000)||14);
-    return 'By the change of the rate over the last '+(days===1?'day':days+' days')+', staking rewards included';
+    // The operator takes the last seven days, or the history there is when it is shorter.
+    const days=Math.max(1,Math.round(apy.window_ms/86400000));
+    return percents(apy.growth_percent)+' from the growth of TEP and '+percents(apy.rental_percent)+' from rentals, over the last '+(days===1?'day':days+' days');
   }
   if (apy?.status==='history_invalidated') return 'The history is recalculated after a change of the canonical chain';
   if (apy?.status==='no_supply') return 'No shares in circulation yet';

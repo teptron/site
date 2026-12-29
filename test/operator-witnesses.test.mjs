@@ -9,7 +9,7 @@ import {OWNER,CONFIG,dashboard} from './operator-fixture.mjs';
 
 const sr=n=>'41'+n.toString(16).padStart(40,'0');
 const row=(n,votes,patch={})=>({address:sr(n),url:'sr-'+n,vote_count:String(votes),is_active:n<=27,place:'paid',kept_percent:20,estimated_apr_bps:'386',...patch});
-const list=(rows,patch={})=>({schema:1,read_at_ms:1797000600000,cycle_ends_at_ms:1797010000000,basis:'part_declared_last',paid_places:127,producers:27,paid_votes:'1',total:rows.length,rows,...patch});
+const list=(rows,patch={})=>({schema:1,read_at_ms:1797000600000,cycle_ends_at_ms:1797010000000,basis:'part_of_the_current_cycle',paid_places:127,producers:27,paid_votes:'1',total:rows.length,rows,...patch});
 const many=count=>Array.from({length:count},(_,at)=>row(at+1,10000-at,at>=127?{place:'unpaid',kept_percent:null,estimated_apr_bps:null}:{}));
 const state=patch=>({owner:OWNER,isAdmin:true,route:'operator',operatorTab:'overview',operator:dashboard(),operatorWitnesses:null,config:{...CONFIG},
   forms:{'operator-vote':{votes:[{sr:'',count:''}],fee:'30'}},operatorIntents:[],...patch});
@@ -116,7 +116,7 @@ test('a row shows what the voters get and the year, or why there is none',()=>{
   assert.ok(rows[3].includes('<td>80%</td><td><span class="muted">—</span><small>Shares the last paid place: it may be paid or not</small>'));
   assert.ok(rows[4].includes('Not among the SRs whose voters are paid')&&!rows[4].includes('makes blocks'));
   assert.ok(rows[5].includes('<td>80%</td><td><span class="muted">—</span></td>'));
-  assert.ok(html.includes('The estimate counts the votes of the current cycle and the part each SR declared last'));
+  assert.ok(html.includes('The estimate counts the votes and the part each SR keeps in the current cycle; an SR may declare another part for the next one'));
   // When the list was put together is not when the parts were asked.
   assert.ok(html.includes('The list was put together ')&&html.includes('may have been read up to five minutes before that, and Refresh does not ask it sooner'));
   assert.ok(!/Read \d/.test(html));

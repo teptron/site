@@ -241,12 +241,12 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
   const board={...dashboard,unstake_delay_days:'14',minimum_price_sun_per_million_energy_day:'60000000',
     rental_terms:{...TERMS,recovery_seconds:'86400',min_lease_seconds:'300',min_order_energy:'30000',min_part_energy:'30000'},
     fill_cost:cost({first_cost_sun:'9400000',next_cost_sun:'6590000',first_fee_limit_sun:'10340000',next_fee_limit_sun:'7250000'}),
-    tep:{...dashboard.tep,apy_14d:{status:'available',percent:'1.18',window_ms:2*86400000}}};
+    tep:{...dashboard.tep,apy:{status:'available',percent:'1.18',growth_percent:'0.18',rental_percent:'1.00',window_ms:2*86400000}}};
   const all=Object.fromEntries(['holders-tep','holders-custody','holders-less','holders-yield','holders-rewards','holders-enter','holders-leave','holders-alone','renters-price','renters-fees','renters-locked','renters-wallet','renters-parts','renters-cancel'].map(id=>[id,true]));
   const open=renderApp({...viewState('wiki'),owner,dashboard:board,wiki:all});
   assert.ok(open.includes('aria-expanded="true" aria-controls="wiki-renters-locked"')&&open.includes('<div class="wiki-body" id="wiki-renters-locked">'));
   // The numbers are the pool's and the network's of the moment.
-  for (const mark of ['now <strong class="wiki-live">1.5 TRX</strong>','<strong class="wiki-live">1.18% a year</strong>, by the change of the rate over the last 2 days',
+  for (const mark of ['now <strong class="wiki-live">1.5 TRX</strong>','<strong class="wiki-live">1.18% a year</strong>, 0.18% from the growth of TEP and 1.00% from rentals, over the last 2 days',
     'They are in your wallet with the same transaction: yours to hold, send or return.','Leaving the pool usually takes 14 days, the unstaking time of the network, and longer',
     'the rental period and <strong class="wiki-live">1 day</strong> more','<strong class="wiki-live">60 SUN</strong> per 1 Energy per day','<strong class="wiki-live">30,000 Energy</strong>',
     'up to <strong class="wiki-live">10.34 TRX</strong> for the Energy of the first delivery','up to <strong class="wiki-live">7.25 TRX</strong> for that of each next one','<strong class="wiki-live">0.64 TRX</strong> set aside for the Bandwidth of each']) assert.ok(open.includes(mark),mark);
@@ -261,7 +261,7 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
   // Both are told that the rules are to be fixed for good; no key that can change them is advertised.
   assert.equal(open.split('The contract will be made immutable: once it is final, no key will be able to change its rules.').length,3);
   assert.ok(!open.includes('administrator key')&&!open.includes('upgrade'));
-  for (const said of ['The yield is not promised.','It is an estimate, not a promise. The rewards you claim are not part of this number.',
+  for (const said of ['The yield is not promised.','It is an estimate, not a promise: both sources are in it, taken to a year without compounding.',
     'The pool contract splits every payment in the transaction that delivers the Energy: a part goes to the rewards contract of the holders, the rest to the operator. The operator sets the part.',
     'What comes into the rewards contract is counted to the holders of TEP, by the balances they held at the count before.',
     'The operator&rsquo;s service keeps this count, not the contract. The contract pays a holder only against a statement of the count signed by the operator&rsquo;s key: never more than it says, and never while more is counted in all than came in.','Without the operator there is none.','a claim needs the operator&rsquo;s signature',
@@ -326,7 +326,7 @@ test('public book never renders private IDs or addresses, and hostile text is es
   assert.ok(evil.includes('&lt;img'));assert.ok(!evil.includes('<img src=x'));
 });
 test('APY missing history is not displayed as zero, and known schedule contains exact values',()=>{
-  const state=viewState('wiki');state.wiki={'holders-yield':true};state.dashboard={...dashboard,tep:{...dashboard.tep,apy_14d:{status:'insufficient_history',percent:null}}};
+  const state=viewState('wiki');state.wiki={'holders-yield':true};state.dashboard={...dashboard,tep:{...dashboard.tep,apy:{status:'insufficient_history',percent:null}}};
   const html=renderApp(state);assert.ok(html.includes('The yield is not known yet: collecting history'));assert.ok(!html.includes('0%'));
   const chart=releaseChart({points:[{from_time_ms:1794828000000,release_energy_estimate:'65000'}],expired_pending_release_sun:'0'});
   assert.ok(chart.includes('65,000 Energy'));assert.ok(chart.includes('>Energy to be released</text>')&&!chart.includes('rentals in force'));

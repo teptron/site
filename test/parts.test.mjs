@@ -19,7 +19,7 @@ const word=state=>({state,head_time_ms:1798000000000,allowed_ms:30000});
 const dashboard=(number=100,sync='ready')=>({network_id:NET,pool:POOL,head:{number,time:1798000000000+number},solid:{number:number-1,time:1798000000000},
   ...SAID,energy:{available_energy:'1',delegated_energy_estimate:'1',total_energy_estimate:'2',total_energy_limit:'180000000000',total_energy_weight:'19000000000'},
   tep:{total_supply:'1',total_assets_sun:'1',accounted_liquid_sun:'1',non_liquid_sun:'0',total_reserved_sun:'0',ready_liabilities_sun:'0',
-    nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy_14d:NO_YIELD,apy_daily:[]},
+    nav:{numerator_sun:'1',denominator_units:'1',one_tep_units:'1',one_tep_sun:'1'},apy:NO_YIELD,apy_days:[]},
   open_orders:7,release_schedule:{points:[],expired_pending_release_sun:'0'},sync:word(sync)});
 
 /// A clock that stands until it is moved, and what waits for it.

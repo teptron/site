@@ -108,5 +108,5 @@ export function operatorWitnessesView(state) {
     '<div class="table-scroll"><table><thead><tr><th>SR</th><th>Network votes</th><th>Voters get</th><th>A year, estimate</th><th></th></tr></thead><tbody>'+
     (rows||'<tr><td colspan="5"><div class="table-empty">The network names no SR.</div></td></tr>')+
     '</tbody></table></div>'+more+
-    '<p class="small muted table-note">The estimate counts the votes of the current cycle and the part each SR declared last; an SR may declare another, and votes added lower it. The list was put together '+e(dateTime(data.read_at_ms))+'; what an SR keeps may have been read up to five minutes before that, and Refresh does not ask it sooner.</p></section>';
+    '<p class="small muted table-note">The estimate counts the votes and the part each SR keeps in the current cycle; an SR may declare another part for the next one, and votes added lower it. The list was put together '+e(dateTime(data.read_at_ms))+'; what an SR keeps may have been read up to five minutes before that, and Refresh does not ask it sooner.</p></section>';
 }
