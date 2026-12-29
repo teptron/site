@@ -35,6 +35,7 @@ test('the OpenAPI names only what it has, and the example of each method is as i
   const fits=(schema,value,at)=>{
     if (schema.$ref) return fits(all[schema.$ref.split('/').at(-1)],value,at);
     if (schema.oneOf) { assert.equal(schema.oneOf.filter(one=>{ try { fits(one,value,at);return true; } catch { return false; } }).length,1,at+' is not one of them');return; }
+    if (schema.anyOf) { assert.ok(schema.anyOf.some(one=>{ try { fits(one,value,at);return true; } catch { return false; } }),at+' is none of them');return; }
     if ('const' in schema) assert.equal(value,schema.const,at);
     if (schema.enum) assert.ok(schema.enum.includes(value),at);
     const kind=value===null?'null':Array.isArray(value)?'array':Number.isInteger(value)?'integer':typeof value;
@@ -72,6 +73,9 @@ test('the OpenAPI names only what it has, and the example of each method is as i
   // Waiting is told by the cursor alone, in the text as in the schema.
   assert.deepEqual(Object.keys(api.paths['/api/v1/events'].post.requestBody.content['application/json'].schema.properties),['cursor']);
   assert.ok(!/`lists`|`at: true`/.test(llmsFull()));
+  // Programs that write a client make a class of each named schema: an answer has no object of its own inside another.
+  for (const [name,schema] of Object.entries(all).filter(([name])=>/^(result|row|answer|about)/.test(name))) for (const inside of Object.values(schema.properties||{}))
+    for (const one of [inside,...(inside.anyOf||[])]) assert.ok(!one.properties&&!one.items?.properties&&!one.items?.anyOf&&Object.keys(one).length,name);
   // Each action of a transaction is told with its own parameters.
   const actions=all.call_prepare_wallet.properties.params.properties.action.oneOf;
   assert.deepEqual(actions.map(one=>one.properties.type.const),['mint','unmint','cancel_unmint','withdraw','deposit','delegate_energy','undelegate_energy']);

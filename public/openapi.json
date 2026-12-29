@@ -28,107 +28,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "type": [
-              "object",
-              "null"
-             ],
-             "properties": {
-              "network_id": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "pool": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "network": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "test_only": {
-               "type": [
-                "boolean",
-                "null"
-               ]
-              },
-              "origin": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "rpc": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "events": {
-               "type": [
-                "string",
-                "null"
-               ]
-              },
-              "docs": {
-               "type": [
-                "array",
-                "null"
-               ],
-               "items": {
-                "type": [
-                 "string",
-                 "null"
-                ]
-               }
-              },
-              "max_bulk": {
-               "type": [
-                "string",
-                "integer",
-                "null"
-               ]
-              },
-              "max_request_bytes": {
-               "type": [
-                "string",
-                "integer",
-                "null"
-               ]
-              },
-              "getters": {
-               "type": [
-                "array",
-                "null"
-               ],
-               "items": {
-                "type": [
-                 "string",
-                 "null"
-                ]
-               }
-              }
-             }
-            }
-           }
+           "$ref": "#/components/schemas/answer_about"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -201,22 +101,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "$ref": "#/components/schemas/result_get_dashboard"
-            }
-           }
+           "$ref": "#/components/schemas/answer_get_dashboard"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -342,22 +227,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "$ref": "#/components/schemas/result_get_pool"
-            }
-           }
+           "$ref": "#/components/schemas/answer_get_pool"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -435,22 +305,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "$ref": "#/components/schemas/result_get_resources"
-            }
-           }
+           "$ref": "#/components/schemas/answer_get_resources"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -521,22 +376,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "$ref": "#/components/schemas/result_get_book"
-            }
-           }
+           "$ref": "#/components/schemas/answer_get_book"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -602,22 +442,7 @@
         "schema": {
          "oneOf": [
           {
-           "type": "object",
-           "required": [
-            "ok",
-            "result"
-           ],
-           "properties": {
-            "id": {
-             "type": "string"
-            },
-            "ok": {
-             "const": true
-            },
-            "result": {
-             "$ref": "#/components/schemas/result_describe"
-            }
-           }
+           "$ref": "#/components/schemas/answer_describe"
           },
           {
            "$ref": "#/components/schemas/Refusal"
@@ -2422,6 +2247,23 @@
     "pattern": "^[0-9a-f]{64}$",
     "description": "32 bytes in hex, small letters"
    },
+   "Block": {
+    "type": "object",
+    "description": "A block",
+    "properties": {
+     "number": {
+      "type": "integer"
+     },
+     "hash": {
+      "$ref": "#/components/schemas/Hash"
+     },
+     "time": {
+      "type": "integer",
+      "description": "Milliseconds"
+     }
+    },
+    "additionalProperties": true
+   },
    "Id": {
     "type": "string",
     "pattern": "^[A-Za-z0-9._:/-]{1,128}$",
@@ -2527,10 +2369,7 @@
     }
    },
    "result_get_time": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "now_ms": {
       "type": [
@@ -2540,6 +2379,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_time": {
@@ -2566,11 +2406,344 @@
     ],
     "additionalProperties": false
    },
+   "result_get_dashboard_energy": {
+    "type": "object",
+    "properties": {
+     "available_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "delegated_energy_estimate": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total_energy_limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total_energy_weight": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_rental_terms": {
+    "type": "object",
+    "properties": {
+     "recovery_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "min_lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "min_order_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "min_part_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_cover_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "stake_headroom_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_fill_cost": {
+    "type": "object",
+    "properties": {
+     "first_cost_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "next_cost_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "first_fee_limit_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "next_fee_limit_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "network_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "cover_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_reward_policy": {
+    "type": "object",
+    "properties": {
+     "reward_holders_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reward_operator_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_rewards": {
+    "type": "object",
+    "properties": {
+     "contract": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "period_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "accrued_all_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_tep_nav": {
+    "type": "object",
+    "properties": {
+     "numerator_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "denominator_units": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "one_tep_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_tep_apy": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "growth_percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rental_percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "window_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_tep_apy_days": {
+    "type": "object",
+    "properties": {
+     "date_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "growth_percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rental_percent": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_tep": {
+    "type": "object",
+    "properties": {
+     "total_supply": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "total_assets_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "nav": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_tep_nav"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "apy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_tep_apy"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "apy_days": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_dashboard_tep_apy_days"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_dashboard_sync": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_dashboard": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "pool": {
       "type": [
@@ -2585,96 +2758,34 @@
       ]
      },
      "head": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "solid": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "energy": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "available_energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_energy"
        },
-       "delegated_energy_estimate": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "total_energy_limit": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "total_energy_weight": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "open_orders": {
       "type": [
@@ -2691,104 +2802,24 @@
       ]
      },
      "rental_terms": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "recovery_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_rental_terms"
        },
-       "min_lease_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "min_order_energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "min_part_energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "fee_cover_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "stake_headroom_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "fill_cost": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "first_cost_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_fill_cost"
        },
-       "next_cost_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "first_fee_limit_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "next_fee_limit_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "network_fee_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "cover_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "unstake_delay_days": {
       "type": [
@@ -2798,199 +2829,47 @@
       ]
      },
      "reward_policy": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "reward_holders_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_reward_policy"
        },
-       "reward_operator_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "rewards": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "contract": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_rewards"
        },
-       "period_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "accrued_all_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "tep": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "total_supply": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_tep"
        },
-       "total_assets_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "nav": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "numerator_sun": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "denominator_units": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "one_tep_sun": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         }
-        }
-       },
-       "apy": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "status": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "percent": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "growth_percent": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "rental_percent": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "window_ms": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         }
-        }
-       },
-       "apy_days": {
-        "type": [
-         "array",
-         "null"
-        ],
-        "items": {
-         "type": [
-          "object",
-          "null"
-         ],
-         "properties": {
-          "date_ms": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "percent": {
-           "type": [
-            "string",
-            "null"
-           ]
-          },
-          "growth_percent": {
-           "type": [
-            "string",
-            "null"
-           ]
-          },
-          "rental_percent": {
-           "type": [
-            "string",
-            "null"
-           ]
-          }
-         }
-        }
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "sync": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "state": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_dashboard_sync"
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_dashboard": {
@@ -3017,67 +2896,108 @@
     ],
     "additionalProperties": false
    },
+   "result_get_pool_state": {
+    "type": "object",
+    "properties": {
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "totalSupply": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "accountedLiquid": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "nonLiquid": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "inFlight": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "totalReserved": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "readyLiabilities": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "nextUnstakeAt": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "openEpoch": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_pool_sync": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_pool": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "head": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "solid": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "revision": {
       "type": [
@@ -3087,90 +3007,27 @@
       ]
      },
      "state": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "pool": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_pool_state"
        },
-       "totalSupply": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "accountedLiquid": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "nonLiquid": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "inFlight": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "totalReserved": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "readyLiabilities": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "nextUnstakeAt": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "openEpoch": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "sync": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "state": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_pool_sync"
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_pool": {
@@ -3198,10 +3055,7 @@
     "additionalProperties": false
    },
    "result_get_resources": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "EnergyLimit": {
       "type": [
@@ -3246,17 +3100,21 @@
       ]
      },
      "free_stake_sun": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "string",
-        "integer",
-        "null"
-       ]
-      }
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": [
+          "string",
+          "integer",
+          "null"
+         ]
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "used_stake_sun": {
       "type": [
@@ -3280,34 +3138,17 @@
       ]
      },
      "head": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_resources": {
@@ -3334,11 +3175,48 @@
     ],
     "additionalProperties": false
    },
+   "result_get_book_rows": {
+    "type": "object",
+    "properties": {
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "confirming": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_book": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "schema": {
       "type": [
@@ -3361,56 +3239,29 @@
        "null"
       ]
      },
-     "next": {},
-     "rows": {
+     "next": {
       "type": [
-       "array",
+       "string",
+       "integer",
+       "object",
        "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "energy": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "lease_seconds": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "price_sun_per_million_energy_day": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expires_at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "confirming": {
-         "type": [
-          "boolean",
-          "null"
-         ]
+      ]
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_book_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_book": {
@@ -3446,11 +3297,42 @@
     ],
     "additionalProperties": false
    },
+   "result_get_completed_book_rows": {
+    "type": "object",
+    "properties": {
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_completed_book": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "schema": {
       "type": [
@@ -3481,48 +3363,20 @@
       ]
      },
      "rows": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "energy": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "lease_seconds": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "price_sun_per_million_energy_day": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expires_at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_completed_book_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_completed_book": {
@@ -3558,11 +3412,73 @@
     ],
     "additionalProperties": false
    },
+   "result_get_active_delegations_rows": {
+    "type": "object",
+    "properties": {
+     "order": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "resource": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expiry": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "cycle_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "paid_parts": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_active_delegations": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "schema": {
       "type": [
@@ -3578,136 +3494,48 @@
       ]
      },
      "rows": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "order": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "receiver": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "resource": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "amount_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expiry": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "cycle_id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "paid_parts": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "payment_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_active_delegations_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
-     "next_cursor": {},
-     "head": {
+     "next_cursor": {
       "type": [
+       "string",
+       "integer",
        "object",
        "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      ]
+     },
+     "head": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "solid": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_active_delegations": {
@@ -3771,81 +3599,91 @@
     ],
     "additionalProperties": false
    },
+   "result_get_active_delegation_parts_rows": {
+    "type": "object",
+    "properties": {
+     "sequence": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "event": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "time_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "delta_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "effective_expiry": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_active_delegation_parts": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "rows": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "sequence": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "event": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "txid": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "time_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "delta_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "payment_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "effective_expiry": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_active_delegation_parts_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
-     "next_cursor": {}
+     "next_cursor": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_active_delegation_parts": {
@@ -3901,11 +3739,93 @@
     ],
     "additionalProperties": false
    },
+   "result_get_delegation_history_rows": {
+    "type": "object",
+    "properties": {
+     "event": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "order": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block_height": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "time_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "resource": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "delta_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expiry": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_delegation_history": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "schema": {
       "type": [
@@ -3921,156 +3841,48 @@
       ]
      },
      "rows": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "event": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "order": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "txid": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "block_height": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "time_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "receiver": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "resource": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "amount_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "delta_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expiry": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "owner": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "payment_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_delegation_history_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
-     "next_cursor": {},
-     "head": {
+     "next_cursor": {
       "type": [
+       "string",
+       "integer",
        "object",
        "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      ]
+     },
+     "head": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "solid": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_delegation_history": {
@@ -4130,11 +3942,34 @@
     ],
     "additionalProperties": false
    },
+   "result_describe_sync": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "head_time_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "allowed_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_describe": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "network_id": {
       "type": [
@@ -4149,34 +3984,17 @@
       ]
      },
      "sync": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "state": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_describe_sync"
        },
-       "head_time_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "allowed_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_describe": {
@@ -4204,10 +4022,7 @@
     "additionalProperties": false
    },
    "result_login": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "session_token": {
       "type": [
@@ -4229,6 +4044,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_login": {
@@ -4284,10 +4100,7 @@
     "additionalProperties": false
    },
    "result_session_info": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "authenticated": {
       "type": [
@@ -4309,6 +4122,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_session_info": {
@@ -4336,10 +4150,7 @@
     "additionalProperties": false
    },
    "result_logout": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "authenticated": {
       "type": [
@@ -4348,6 +4159,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_logout": {
@@ -4374,11 +4186,238 @@
     ],
     "additionalProperties": false
    },
+   "result_get_portfolio_account_deposits": {
+    "type": "object",
+    "properties": {
+     "balanceSun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "withdrawing_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_portfolio_account_deposit_energy": {
+    "type": "object",
+    "properties": {
+     "energy_limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "energy_used": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "delegated_stake_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "free_stake_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "withdrawal_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_portfolio_account": {
+    "type": "object",
+    "properties": {
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "balance": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "related_deposit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposits": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "By address",
+        "additionalProperties": {
+         "$ref": "#/components/schemas/result_get_portfolio_account_deposits"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "deposit_energy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_portfolio_account_deposit_energy"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_portfolio_wallet": {
+    "type": "object",
+    "properties": {
+     "trx_balance_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "energy_limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "energy_used": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_portfolio_orders": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "paid_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fills_used": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_fills": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_portfolio": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "owner": {
       "type": [
@@ -4387,298 +4426,82 @@
       ]
      },
      "head": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "solid": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "account": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_portfolio_account"
        },
-       "balance": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "related_deposit": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "deposits": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "description": "By address",
-        "additionalProperties": {
-         "type": [
-          "object",
-          "null"
-         ],
-         "properties": {
-          "balanceSun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "reserved_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "withdrawing_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "available_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          }
-         }
-        }
-       },
-       "deposit_energy": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "energy_limit": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "energy_used": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "delegated_stake_sun": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "free_stake_sun": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "withdrawal_fee_sun": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "source": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        }
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "wallet": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "trx_balance_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_portfolio_wallet"
        },
-       "energy_limit": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "energy_used": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "source": {
-        "type": [
-         "string",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "orders": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "energy": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "remaining_energy": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "remaining_budget_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "paid_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "fills_used": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "max_fills": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expires_at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_portfolio_orders"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
-     "orders_next": {},
-     "operations": {
+     "orders_next": {
       "type": [
-       "array",
+       "string",
+       "integer",
+       "object",
        "null"
+      ]
+     },
+     "operations": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": true
+        }
+       },
+       {
+        "type": "null"
+       }
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_portfolio": {
@@ -4710,11 +4533,85 @@
     ],
     "additionalProperties": false
    },
+   "result_get_tep_status_exit_tickets": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "assets_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "stage": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "can_cancel": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "can_withdraw": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_tep_status_rewards": {
+    "type": "object",
+    "properties": {
+     "contract": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "accrued_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "taken_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "excluded": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_tep_status": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "owner": {
       "type": [
@@ -4723,32 +4620,14 @@
       ]
      },
      "head": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "number": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Block"
        },
-       "hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "time": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "balance": {
       "type": [
@@ -4765,93 +4644,30 @@
       ]
      },
      "exit_tickets": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "assets_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "stage": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "can_cancel": {
-         "type": [
-          "boolean",
-          "null"
-         ]
-        },
-        "can_withdraw": {
-         "type": [
-          "boolean",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_tep_status_exit_tickets"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "rewards": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "contract": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_tep_status_rewards"
        },
-       "accrued_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "taken_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "available_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "excluded": {
-        "type": [
-         "boolean",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_tep_status": {
@@ -4878,11 +4694,142 @@
     ],
     "additionalProperties": false
    },
+   "result_get_operation_list_rows_summary": {
+    "type": "object",
+    "properties": {
+     "assets_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "shares": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_operation_list_rows_steps": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "label": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_operation_list_rows": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "type": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "started_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_operation_list_rows_summary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "steps": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_operation_list_rows_steps"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_operation_list": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "schema": {
       "type": [
@@ -4911,116 +4858,29 @@
        "null"
       ]
      },
-     "next": {},
-     "rows": {
+     "next": {
       "type": [
-       "array",
+       "string",
+       "integer",
+       "object",
        "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "type": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "owner": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "started_at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "summary": {
-         "type": [
-          "object",
-          "null"
-         ],
-         "properties": {
-          "assets_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "shares": {}
-         }
-        },
-        "steps": {
-         "type": [
-          "array",
-          "null"
-         ],
-         "items": {
-          "type": [
-           "object",
-           "null"
-          ],
-          "properties": {
-           "key": {
-            "type": [
-             "string",
-             "null"
-            ]
-           },
-           "label": {
-            "type": [
-             "string",
-             "null"
-            ]
-           },
-           "state": {
-            "type": [
-             "string",
-             "null"
-            ]
-           },
-           "at_ms": {
-            "type": [
-             "string",
-             "integer",
-             "null"
-            ]
-           },
-           "txid": {
-            "type": [
-             "string",
-             "null"
-            ]
-           },
-           "block": {},
-           "error": {}
-          }
-         }
+      ]
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_operation_list_rows"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_operation_list": {
@@ -5078,11 +4938,75 @@
     ],
     "additionalProperties": false
    },
+   "result_get_order_history_events": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "stage": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "message": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "block_number": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_order_history": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "order_id": {
       "type": [
@@ -5103,60 +5027,20 @@
       ]
      },
      "events": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "stage": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "message": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "error": {},
-        "txid": {},
-        "block_number": {},
-        "solid": {
-         "type": [
-          "boolean",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_order_history_events"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_order_history": {
@@ -5191,120 +5075,126 @@
     ],
     "additionalProperties": false
    },
-   "result_get_orders": {
-    "type": [
-     "array",
-     "null"
-    ],
-    "items": {
-     "type": [
-      "object",
-      "null"
-     ],
-     "properties": {
-      "spec": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "owner": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "receiver": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "energy": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "lease_seconds": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "price_sun_per_million_energy_day": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "budget_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "fee_reserve_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "expires_at_ms": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        }
-       }
-      },
-      "status": {
-       "type": [
-        "string",
-        "null"
-       ]
-      },
-      "remaining_energy": {
-       "type": [
-        "string",
-        "integer",
-        "null"
-       ]
-      },
-      "remaining_budget_sun": {
-       "type": [
-        "string",
-        "integer",
-        "null"
-       ]
-      },
-      "remaining_fee_sun": {
-       "type": [
-        "string",
-        "integer",
-        "null"
-       ]
-      },
-      "created_at_ms": {
-       "type": [
-        "string",
-        "integer",
-        "null"
-       ]
-      }
+   "row_get_orders_spec": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
      }
+    },
+    "additionalProperties": true
+   },
+   "row_get_orders": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/row_get_orders_spec"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "remaining_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "created_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_orders": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/row_get_orders"
     },
     "description": "Made from an example: take the fields you need, pass over others"
    },
@@ -5345,72 +5235,96 @@
     ],
     "additionalProperties": false
    },
+   "result_get_operations_operations": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "indexed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_operations": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "operations": {
-      "type": [
-       "array",
-       "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "id": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "owner": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "kind": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "txid": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "status": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "block": {},
-        "indexed": {
-         "type": [
-          "boolean",
-          "null"
-         ]
-        },
-        "solid": {
-         "type": [
-          "boolean",
-          "null"
-         ]
-        },
-        "error": {}
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_operations_operations"
+        }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
-     "next_before": {}
+     "next_before": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_operations": {
@@ -5446,11 +5360,35 @@
     ],
     "additionalProperties": false
    },
+   "result_get_account_deposits": {
+    "type": "object",
+    "properties": {
+     "balanceSun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_account": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "owner": {
       "type": [
@@ -5466,48 +5404,32 @@
       ]
      },
      "exit_tickets": {
-      "type": [
-       "object",
-       "null"
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": true
+       },
+       {
+        "type": "null"
+       }
       ]
      },
      "deposits": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "description": "By address",
-      "additionalProperties": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "balanceSun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "reserved_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "available_sun": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "By address",
+        "additionalProperties": {
+         "$ref": "#/components/schemas/result_get_account_deposits"
         }
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_account": {
@@ -5534,150 +5456,169 @@
     ],
     "additionalProperties": false
    },
-   "result_get_events": {
-    "type": [
-     "object",
-     "null"
-    ],
+   "result_get_events_events_data_spec": {
+    "type": "object",
     "properties": {
-     "events": {
+     "id": {
       "type": [
-       "array",
+       "string",
        "null"
-      ],
-      "items": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "sequence": {
-         "type": [
-          "string",
-          "integer",
-          "null"
-         ]
-        },
-        "kind": {
-         "type": [
-          "string",
-          "null"
-         ]
-        },
-        "data": {
-         "type": [
-          "object",
-          "null"
-         ],
-         "properties": {
-          "spec": {
-           "type": [
-            "object",
-            "null"
-           ],
-           "properties": {
-            "id": {
-             "type": [
-              "string",
-              "null"
-             ]
-            },
-            "owner": {
-             "type": [
-              "string",
-              "null"
-             ]
-            },
-            "receiver": {
-             "type": [
-              "string",
-              "null"
-             ]
-            },
-            "energy": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            },
-            "lease_seconds": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            },
-            "price_sun_per_million_energy_day": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            },
-            "budget_sun": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            },
-            "fee_reserve_sun": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            },
-            "expires_at_ms": {
-             "type": [
-              "string",
-              "integer",
-              "null"
-             ]
-            }
-           }
-          },
-          "status": {
-           "type": [
-            "string",
-            "null"
-           ]
-          },
-          "remaining_energy": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "remaining_budget_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "remaining_fee_sun": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          },
-          "created_at_ms": {
-           "type": [
-            "string",
-            "integer",
-            "null"
-           ]
-          }
-         }
-        }
-       }
-      }
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
      }
     },
+    "additionalProperties": true
+   },
+   "result_get_events_events_data": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_events_events_data_spec"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "remaining_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "created_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_events_events": {
+    "type": "object",
+    "properties": {
+     "sequence": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_events_events_data"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_get_events": {
+    "type": "object",
+    "properties": {
+     "events": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_get_events_events"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_events": {
@@ -5709,11 +5650,227 @@
     ],
     "additionalProperties": false
    },
+   "result_prepare_wallet_transaction_raw_data_contract_parameter_value": {
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner_address": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "contract_address": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "call_value": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_wallet_transaction_raw_data_contract_parameter": {
+    "type": "object",
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_wallet_transaction_raw_data_contract_parameter_value"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type_url": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_wallet_transaction_raw_data_contract": {
+    "type": "object",
+    "properties": {
+     "parameter": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_wallet_transaction_raw_data_contract_parameter"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_wallet_transaction_raw_data": {
+    "type": "object",
+    "properties": {
+     "contract": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/result_prepare_wallet_transaction_raw_data_contract"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ref_block_bytes": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ref_block_hash": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expiration": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_limit": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "timestamp": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_wallet_transaction": {
+    "type": "object",
+    "properties": {
+     "txID": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "raw_data_hex": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "raw_data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_wallet_transaction_raw_data"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_wallet_operation": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "indexed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_prepare_wallet": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "operation_id": {
       "type": [
@@ -5722,186 +5879,27 @@
       ]
      },
      "transaction": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "txID": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_wallet_transaction"
        },
-       "raw_data_hex": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "raw_data": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "contract": {
-          "type": [
-           "array",
-           "null"
-          ],
-          "items": {
-           "type": [
-            "object",
-            "null"
-           ],
-           "properties": {
-            "parameter": {
-             "type": [
-              "object",
-              "null"
-             ],
-             "properties": {
-              "value": {
-               "type": [
-                "object",
-                "null"
-               ],
-               "properties": {
-                "data": {
-                 "type": [
-                  "string",
-                  "null"
-                 ]
-                },
-                "owner_address": {
-                 "type": [
-                  "string",
-                  "null"
-                 ]
-                },
-                "contract_address": {
-                 "type": [
-                  "string",
-                  "null"
-                 ]
-                },
-                "call_value": {
-                 "type": [
-                  "string",
-                  "integer",
-                  "null"
-                 ]
-                }
-               }
-              },
-              "type_url": {
-               "type": [
-                "string",
-                "null"
-               ]
-              }
-             }
-            },
-            "type": {
-             "type": [
-              "string",
-              "null"
-             ]
-            }
-           }
-          }
-         },
-         "ref_block_bytes": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "ref_block_hash": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "expiration": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "fee_limit": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "timestamp": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         }
-        }
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "operation": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_wallet_operation"
        },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "kind": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "txid": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "status": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "block": {},
-       "indexed": {
-        "type": [
-         "boolean",
-         "null"
-        ]
-       },
-       "solid": {
-        "type": [
-         "boolean",
-         "null"
-        ]
-       },
-       "error": {}
-      }
+       {
+        "type": "null"
+       }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_prepare_wallet": {
@@ -6079,10 +6077,7 @@
     "additionalProperties": false
    },
    "result_submit_wallet": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "id": {
       "type": [
@@ -6114,7 +6109,14 @@
        "null"
       ]
      },
-     "block": {},
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
      "indexed": {
       "type": [
        "boolean",
@@ -6127,8 +6129,16 @@
        "null"
       ]
      },
-     "error": {}
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_submit_wallet": {
@@ -6168,11 +6178,72 @@
     ],
     "additionalProperties": false
    },
+   "result_get_wallet_submission_operation": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "txid": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "indexed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "solid": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_wallet_submission": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "operation_id": {
       "type": [
@@ -6187,58 +6258,17 @@
       ]
      },
      "operation": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_wallet_submission_operation"
        },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "kind": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "txid": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "status": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "block": {},
-       "indexed": {
-        "type": [
-         "boolean",
-         "null"
-        ]
-       },
-       "solid": {
-        "type": [
-         "boolean",
-         "null"
-        ]
-       },
-       "error": {}
-      }
+       {
+        "type": "null"
+       }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_wallet_submission": {
@@ -6273,11 +6303,102 @@
     ],
     "additionalProperties": false
    },
+   "result_prepare_reward_claim_transaction_raw_data": {
+    "type": "object",
+    "properties": {
+     "expiration": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "timestamp": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_reward_claim_transaction": {
+    "type": "object",
+    "properties": {
+     "txID": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "raw_data_hex": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "raw_data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_reward_claim_transaction_raw_data"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_reward_claim_claim": {
+    "type": "object",
+    "properties": {
+     "rewards": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "holder": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "accrued_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "taken_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "available_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_prepare_reward_claim": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "operation_id": {
       "type": [
@@ -6286,96 +6407,27 @@
       ]
      },
      "transaction": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "txID": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_reward_claim_transaction"
        },
-       "raw_data_hex": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "raw_data": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "expiration": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         },
-         "timestamp": {
-          "type": [
-           "string",
-           "integer",
-           "null"
-          ]
-         }
-        }
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "claim": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "rewards": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_reward_claim_claim"
        },
-       "holder": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "accrued_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "taken_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "available_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "amount_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_prepare_reward_claim": {
@@ -6407,157 +6459,162 @@
     ],
     "additionalProperties": false
    },
+   "result_prepare_order_grant": {
+    "type": "object",
+    "properties": {
+     "order_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit_root": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operator": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operator_epoch": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "resource": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_fee_limit_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_target_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "min_part_energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_cover_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_prepare_order": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "grant": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "order_id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_order_grant"
        },
-       "network_id": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "pool": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "deposit": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "deposit_root": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "operator": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "operator_epoch": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "receiver": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "resource": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "lease_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "price_sun_per_million_energy_day": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "payment_budget_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "fee_budget_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "max_fee_limit_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "max_target_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "min_part_energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "fee_cover_permille": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "expires_at_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "signature_scheme": {
-        "type": [
-         "string",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "payload": {
       "type": [
@@ -6590,6 +6647,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_prepare_order": {
@@ -6652,7 +6710,7 @@
        },
        "receiver": {
         "$ref": "#/components/schemas/Address",
-        "description": "Who gets the Energy; left out, you"
+        "description": "Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX"
        },
        "replaces": {
         "type": "string",
@@ -6682,79 +6740,84 @@
     ],
     "additionalProperties": false
    },
+   "result_place_order_spec": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_place_order": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "spec": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_place_order_spec"
        },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "receiver": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "lease_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "price_sun_per_million_energy_day": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "budget_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "fee_reserve_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "expires_at_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "status": {
       "type": [
@@ -6791,6 +6854,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_place_order": {
@@ -6834,79 +6898,84 @@
     ],
     "additionalProperties": false
    },
+   "result_cancel_order_spec": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "lease_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_cancel_order": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "spec": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_cancel_order_spec"
        },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "receiver": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "energy": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "lease_seconds": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "price_sun_per_million_energy_day": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "budget_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "fee_reserve_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "expires_at_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "status": {
       "type": [
@@ -6943,6 +7012,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_cancel_order": {
@@ -6982,10 +7052,7 @@
     "additionalProperties": false
    },
    "result_get_cancel_submission": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "request_id": {
       "type": [
@@ -7012,6 +7079,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_get_cancel_submission": {
@@ -7046,11 +7114,70 @@
     ],
     "additionalProperties": false
    },
+   "result_prepare_web_action_params": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_web_action_authorization": {
+    "type": "object",
+    "properties": {
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "origin": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "nonce": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "issued_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "signature": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_prepare_web_action": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "network_id": {
       "type": [
@@ -7077,70 +7204,24 @@
       ]
      },
      "params": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_web_action_params"
+       },
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "authorization": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_web_action_authorization"
        },
-       "origin": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "nonce": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "issued_at_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "expires_at_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "signature": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "signature_scheme": {
-        "type": [
-         "string",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "signing_mode": {
       "type": [
@@ -7161,6 +7242,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_prepare_web_action": {
@@ -7205,82 +7287,87 @@
     ],
     "additionalProperties": false
    },
+   "result_prepare_deposit_withdrawal_withdrawal": {
+    "type": "object",
+    "properties": {
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "ref_block_bytes": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ref_block_hash": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "timestamp_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expiration_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_prepare_deposit_withdrawal": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "withdrawal": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "request_id": {
-        "type": [
-         "string",
-         "null"
-        ]
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_deposit_withdrawal_withdrawal"
        },
-       "network_id": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "pool": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "owner": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "deposit": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "amount_sun": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "ref_block_bytes": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "ref_block_hash": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "timestamp_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
-       },
-       "expiration_ms": {
-        "type": [
-         "string",
-         "integer",
-         "null"
-        ]
+       {
+        "type": "null"
        }
-      }
+      ]
      },
      "signature_scheme": {
       "type": [
@@ -7315,6 +7402,7 @@
       ]
      }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_prepare_deposit_withdrawal": {
@@ -7350,10 +7438,7 @@
     "additionalProperties": false
    },
    "result_submit_deposit_withdrawal": {
-    "type": [
-     "object",
-     "null"
-    ],
+    "type": "object",
     "properties": {
      "id": {
       "type": [
@@ -7385,7 +7470,14 @@
        "null"
       ]
      },
-     "block": {},
+     "block": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
      "indexed": {
       "type": [
        "boolean",
@@ -7398,8 +7490,16 @@
        "null"
       ]
      },
-     "error": {}
+     "error": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     }
     },
+    "additionalProperties": true,
     "description": "Made from an example: take the fields you need, pass over others"
    },
    "call_submit_deposit_withdrawal": {
@@ -7438,6 +7538,208 @@
      "params"
     ],
     "additionalProperties": false
+   },
+   "about": {
+    "type": "object",
+    "properties": {
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "test_only": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "origin": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rpc": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "events": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "docs": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "max_bulk": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_request_bytes": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "getters": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "answer_about": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/about"
+     }
+    }
+   },
+   "answer_get_dashboard": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/result_get_dashboard"
+     }
+    }
+   },
+   "answer_get_pool": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/result_get_pool"
+     }
+    }
+   },
+   "answer_get_resources": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/result_get_resources"
+     }
+    }
+   },
+   "answer_get_book": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/result_get_book"
+     }
+    }
+   },
+   "answer_describe": {
+    "type": "object",
+    "required": [
+     "ok",
+     "result"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ok": {
+      "const": true
+     },
+     "result": {
+      "$ref": "#/components/schemas/result_describe"
+     }
+    }
    }
   },
   "securitySchemes": {

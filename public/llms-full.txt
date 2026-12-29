@@ -1806,7 +1806,7 @@ Needs a session.
 | `fee_cover_permille` | `rental_terms.fee_cover_permille` of the dashboard |
 | `expires_at_ms` | Until when the order waits, up to 30 days; a number |
 | `signature_scheme` | `tip191_utf8_v1` |
-| `receiver` | Who gets the Energy; left out, you |
+| `receiver` | Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX |
 | `replaces` | An open order of yours this one takes the place of |
 
 POST /api/v1/rpc:
@@ -2500,9 +2500,9 @@ You pay only for what was delivered. What an order did not spend stays in your p
 
 ### What else do I pay?
 
-The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it.
+The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it. On a small order it can be more than the payment for the Energy.
 
-Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. It does not pay for the Bandwidth. For that the network first checks the wallet’s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.
+Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. You can delegate it from your own stake, or rent it here with the payment wallet’s address as the receiver. It does not pay for the Bandwidth. For that the network first checks the wallet’s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.
 
 ### Can the Energy be taken back before the end?
 

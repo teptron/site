@@ -5,6 +5,7 @@
 - Begin with `GET /api/v1`: the network, the pool, the limits. `test_only` is true on a test network, where nothing has a value.
 - Reading the pool needs no session. Your own data and actions need one: the wallet signs a text, there is nothing to register.
 - Amounts are whole numbers, TRX in SUN: 1 TRX = 1,000,000 SUN. Send them as decimal texts; answers give some as texts and some as numbers. Addresses are hex and begin with `41`.
+- Before renting read the lowest price and the smallest order from `/api/v1/dashboard`. The network fee of a delivery comes on top, and on a small order it can be more than the rent. Energy on your payment wallet makes that fee smaller: lend it Energy of your own stake (`prepare_wallet` with `delegate_energy`), or rent Energy to it, by an order with its address as `receiver`. The address is `result.account.related_deposit` in the answer of `get_portfolio`; while it is null, wait and read again. An order without `receiver` brings the Energy to you, not to the payment wallet.
 - When an answer is lost, ask what became of the action. Never send a new one in its place.
 - Name your program in `User-Agent`, and send no `Origin`.
 

@@ -59,6 +59,7 @@ export function llms() {
     ['- Begin with `GET /api/v1`: the network, the pool, the limits. `test_only` is true on a test network, where nothing has a value.',
       '- Reading the pool needs no session. Your own data and actions need one: the wallet signs a text, there is nothing to register.',
       '- Amounts are whole numbers, TRX in SUN: 1 TRX = 1,000,000 SUN. Send them as decimal texts; answers give some as texts and some as numbers. Addresses are hex and begin with `41`.',
+      '- Before renting read the lowest price and the smallest order from `/api/v1/dashboard`. The network fee of a delivery comes on top, and on a small order it can be more than the rent. Energy on your payment wallet makes that fee smaller: lend it Energy of your own stake (`prepare_wallet` with `delegate_energy`), or rent Energy to it, by an order with its address as `receiver`. The address is `result.account.related_deposit` in the answer of `get_portfolio`; while it is null, wait and read again. An order without `receiver` brings the Energy to you, not to the payment wallet.',
       '- When an answer is lost, ask what became of the action. Never send a new one in its place.',
       '- Name your program in `User-Agent`, and send no `Origin`.'].join('\n'),
     '## Documentation',
@@ -93,23 +94,35 @@ function params(name) {
   return {type:'object',properties,...(required.length?{required}:{}),additionalProperties:false};
 }
 /// What an answer looks like, from the example of it. Loose: a number may come as a text, anything
-/// may be null or left out, and there may be more.
-function looks(value) {
-  if (Array.isArray(value)) return {type:['array','null'],...(value.length?{items:looks(value[0])}:{})};
+/// may be null or left out, and there may be more. Each object is a schema of its own under its
+/// place's name: programs that write a client of the file make a class of each.
+function looks(value,name,schemas) {
+  const may=schema=>({anyOf:[schema,{type:'null'}]});
+  if (Array.isArray(value)) return may({type:'array',items:value.length?bareLooks(value[0],name,schemas):{type:'object',additionalProperties:true}});
+  if (value&&typeof value==='object') return may(bareLooks(value,name,schemas));
+  return bareLooks(value,name,schemas);
+}
+function bareLooks(value,name,schemas) {
+  if (Array.isArray(value)) return {type:'array',items:value.length?bareLooks(value[0],name,schemas):{type:'object',additionalProperties:true}};
   if (value&&typeof value==='object') {
-    const entries=Object.entries(value).filter(([key])=>key!=='…');
-    if (entries.length&&entries.every(([key])=>/^41[0-9a-f]{40}$/.test(key))) return {type:['object','null'],description:'By address',additionalProperties:looks(entries[0][1])};
-    return {type:['object','null'],...(entries.length?{properties:Object.fromEntries(entries.map(([key,one])=>[key,looks(one)]))}:{})};
+    const entries=Object.entries(value).filter(([key])=>key!=='…'),keys=entries.map(([key])=>key);
+    if (keys.join()==='number,hash,time') return ref('Block');
+    if (keys.length&&keys.every(key=>/^41[0-9a-f]{40}$/.test(key))) return {type:'object',description:'By address',additionalProperties:bareLooks(entries[0][1],name,schemas)};
+    if (!keys.length) return {type:'object',additionalProperties:true};
+    schemas[name]={type:'object',properties:Object.fromEntries(entries.map(([key,one])=>[key,looks(one,name+'_'+key,schemas)])),additionalProperties:true};
+    return ref(name);
   }
   if (typeof value==='boolean') return {type:['boolean','null']};
   if (typeof value==='number'||/^[0-9]{1,39}$/.test(value??'')) return {type:['string','integer','null']};
-  return value===null?{}:{type:['string','null']};
+  return {type:value===null?['string','integer','object','null']:['string','null']};
 }
+const LOOSE='Made from an example: take the fields you need, pass over others';
 export function openapi() {
   const schemas={
     Amount:{type:'string',pattern:'^[0-9]+$',description:'A whole number as a decimal text. TRX in SUN: 1 TRX = 1,000,000 SUN'},
     Address:{type:'string',pattern:'^41[0-9a-f]{40}$',description:'An address: 21 bytes in hex, small letters'},
     Hash:{type:'string',pattern:'^[0-9a-f]{64}$',description:'32 bytes in hex, small letters'},
+    Block:{type:'object',description:'A block',properties:{number:{type:'integer'},hash:ref('Hash'),time:{type:'integer',description:'Milliseconds'}},additionalProperties:true},
     Id:{type:'string',pattern:'^[A-Za-z0-9._:/-]{1,128}$',description:'A name you give the request. The same id with the same content is the same request, done once however often it is sent'},
     Authorization:{type:'object',description:'As prepare_web_action gave it, with your signature in it',required:Object.keys(EXAMPLES.action.authorization),additionalProperties:false,
       properties:{owner:ref('Address'),origin:{type:'string'},nonce:{type:'string'},issued_at_ms:{type:'integer'},expires_at_ms:{type:'integer'},signature:{type:'string',description:'Of the text `message`, hex'},signature_scheme:{const:EXAMPLES.action.authorization.signature_scheme}}},
@@ -124,7 +137,9 @@ export function openapi() {
     for (const [name] of group.items({})) {
       const method=METHODS[name],session=method.open||(method.session?'Needs a session.':'No session needed.');
       about[name]={group:tags.at(-1),text:method.says+'. '+session+(method.signed?' Signed as an action.':'')};
-      schemas['result_'+name]={...looks(method.answer().result),description:'Made from an example: take the fields you need, pass over others'};
+      const result=method.answer().result,said=bareLooks(result,(Array.isArray(result)?'row_':'result_')+name,schemas);
+      if (said.$ref) schemas['result_'+name].description=LOOSE;
+      else schemas['result_'+name]={...said,description:LOOSE};
       schemas['call_'+name]={type:'object',title:name,description:about[name].text+' Its answer: result_'+name+'.',
         properties:{id:ref('Id'),method:{const:name},params:params(name),...(method.signed?{authorization:ref('Authorization')}:{})},
         required:['id','method','params',...(method.signed?['authorization']:[])],additionalProperties:false};
@@ -135,8 +150,9 @@ export function openapi() {
   const refusal=description=>({description,content:json(ref('Refusal'))});
   const refused={'4XX':refusal('Refused, nothing was done. `error` is a code: 401 `session_required`, sign in; 429, wait as long as `Retry-After` says'),
     '5XX':refusal('502: no answer in time, an action may have been done, ask first. 503: nothing was done, try again in a minute')};
-  const read=(name,schema)=>({200:{description:'The answer. A refusal comes with 200 too: look at `ok`',content:json({oneOf:[{type:'object',required:['ok','result'],properties:{id:{type:'string'},ok:{const:true},result:schema}},ref('Refusal')]},name?{example:{...METHODS[name].answer(),id:'api-get'}}:{example:EXAMPLES.info})},...refused});
-  const paths={'/api/v1':{get:{operationId:'about',summary:'The network, the pool and the limits. Begin here',security:[],responses:read(null,looks(EXAMPLES.info.result))}}};
+  const answered=(name,result)=>{ schemas['answer_'+name]={type:'object',required:['ok','result'],properties:{id:{type:'string'},ok:{const:true},result}};return ref('answer_'+name); };
+  const read=(name,schema)=>({200:{description:'The answer. A refusal comes with 200 too: look at `ok`',content:json({oneOf:[answered(name||'about',schema),ref('Refusal')]},name?{example:{...METHODS[name].answer(),id:'api-get'}}:{example:EXAMPLES.info})},...refused});
+  const paths={'/api/v1':{get:{operationId:'about',summary:'The network, the pool and the limits. Begin here',security:[],responses:read(null,bareLooks(EXAMPLES.info.result,'about',schemas))}}};
   for (const name of TOLD.filter(name=>METHODS[name].get)) paths[METHODS[name].get]={get:{operationId:name,summary:METHODS[name].says,description:'The same as the method '+name+' without parameters.',security:[],responses:read(name,ref('result_'+name))}};
   const bulk=TOLD.filter(name=>name!=='login'&&name!=='logout');
   paths[EXAMPLES.info.result.rpc]={post:{operationId:'call',summary:'Any method, or a list of up to '+EXAMPLES.info.result.max_bulk,
