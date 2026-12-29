@@ -106,6 +106,10 @@ td.nowrap{white-space:nowrap}
 .quote-box .quote-error{display:block;margin-bottom:8px}
 @media(min-width:851px){.account-thirds{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 .chart-none{margin:14px 0 0}
+/* The yield of the pool, about: one line that is its own mark. */
+.pool-apy{position:relative;margin-top:2px}
+.pool-apy button{padding:0;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:19px;font-weight:550;font-variant-numeric:tabular-nums;cursor:pointer}
+.pool-apy i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border:1px solid var(--muted);border-radius:50%;color:var(--muted);font-size:10px;font-style:normal;font-weight:700;line-height:1;vertical-align:3px}
 /* The yield as a line over the bars of the rewards; each point has a white ring, and the ones ahead are open. */
 .chart-line{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .chart-line.chart-halo{stroke:#fff;stroke-width:5;stroke-opacity:.7}

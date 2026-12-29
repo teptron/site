@@ -233,6 +233,13 @@ test('the account is Balance with its Energy and, beside it, the delegations; th
   const parts={percent:'3.10',growth_percent:'1.10',rental_percent:'2.00'};
   assert.ok(apyOf({...parts,window_ms:86400000+3600000}).includes('1.10% from the growth of TEP and 2.00% from rentals, over the last day</span>'));
   assert.ok(apyOf({...parts,window_ms:3*86400000}).includes('over the last 3 days</span>'));
+  // Over the chart the same as a round number, and what it is the average of: seven days with today begun are seven.
+  const about=(percent,days)=>apyOf({...parts,percent,window_ms:days*86400000}).match(/>(APY: [^<]*) <i aria-hidden="true">!<\/i><\/button><span class="tip-text" id="pool-apy-tip" role="tooltip">([^<]*)</).slice(1);
+  assert.deepEqual(about('78.19',7.9),['APY: ~78%','Based on the average of the last 7 days']);
+  assert.deepEqual(about('1084.75',2),['APY: ~1,085%','Based on the average of the last 2 days']);
+  assert.deepEqual(about('9.84',1.2),['APY: ~9.8%','Based on the average of the last day']);
+  assert.deepEqual(about('0.00',7),['APY: ~0%','Based on the average of the last 7 days']);
+  assert.ok(apyOf({...parts,window_ms:7.9*86400000}).includes('from rentals, over the last 7 days</span>'));
   // The forms that mint and that leave say how long leaving takes, in the days of the network where it names them.
   assert.equal(exitPeriod({unstake_delay_days:'14'}),'Leaving the pool usually takes 14 days, the unstaking time of the network, and longer while the TRX it needs are rented out: they are released first.');
   assert.match(exitPeriod({unstake_delay_days:'1'}),/usually takes 1 day, the unstaking time of the network, and longer/);
@@ -424,8 +431,8 @@ test('the stake tab stands between Energy and Account, with the share of the poo
 portfolio:{...portfolio(),account:account({balance:'1000000000000000000000',deposit_energy:energy()})},
 dashboard:{...dashboard,energy:{...dashboard.energy,total_energy_estimate:'60000'},tep:{...dashboard.tep,total_supply:'4000000000000000000000'}}}));
   assert.ok(held.includes('<strong>25% <small>of the pool</small></strong><span class="small muted">≈ 15,000 Energy at the current network rate</span>'));
-  // Beside it the pool: all its TEP, its rewards and its yield. How much Energy it has is of the Energy tab.
-  assert.ok(held.includes('<div class="account-row pool-figures"><div class="account-figure"><span class="eyebrow">Total TEP</span><strong>4,000</strong>')&&!held.includes('Total Energy'));
+  // Beside it the pool: its yield, about, and by day with the rewards. How much Energy and TEP it has is not said here.
+  assert.ok(!held.includes('Total TEP')&&!held.includes('Total Energy')&&held.includes('>APY: — <i aria-hidden="true">!</i></button><span class="tip-text" id="pool-apy-tip" role="tooltip">Collecting history: at least one day is needed</span>'));
   assert.ok(held.includes('<h2>Rewards and APY</h2>')&&!held.includes('<h2>Pool</h2>'));
   // A pool that pays no rewards is said to; where they are not told, that is said, and no chart of zeros.
   assert.ok(held.includes('This pool pays no rental rewards yet.'));

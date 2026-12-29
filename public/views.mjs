@@ -11,7 +11,7 @@ import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
 import {ownOrder} from './own-orders.mjs';
 import {tepRate,tepValue} from './tep-value.mjs';
-import {exitPeriod,apyLabel,apyNote,percents} from './pool-words.mjs';
+import {exitPeriod,apyLabel,apyNote,apyAbout,apyBasis,percents} from './pool-words.mjs';
 import {wikiPage} from './wiki.mjs';
 export {exitPeriod};
 // The tabs, in the order they stand. TEP is last: it tells about the pool
@@ -677,10 +677,10 @@ function stakeCard(state) {
 function stakePage(state) {
   // No page title: the tab says "Stake", and the card is headed by what it holds.
   const title='';
-  // Beside the stake, white: the pool as a whole — its TEP, and what they bring by day.
+  // Beside the stake, white: what TEP bring in a year, about, and by day. Its mark says what it is based on.
   const tep=state.dashboard?.tep,rewards=state.dashboard?.rewards;
   const pool='<section class="card pool-card"><div class="section-heading"><div><h2>Rewards and APY</h2></div></div>'+
-    '<div class="account-row pool-figures">'+poolFigure('Total TEP',amount(tep?.total_supply,18,0))+'</div>'+
+    '<div class="pool-apy"><span class="tip"><button type="button" aria-describedby="pool-apy-tip">APY: '+e(apyAbout(tep))+' <i aria-hidden="true">!</i></button><span class="tip-text" id="pool-apy-tip" role="tooltip">'+e(apyBasis(tep))+'</span></span></div>'+
     (rewardSchedule(rewards,tep?.apy_days)||'<p class="small muted chart-none">'+(rewards&&!rewards.contract?'This pool pays no rental rewards yet.':'The rewards by day are not known at the moment.')+'</p>')+'</section>';
   if (!state.owner) return title+'<div class="account-split"><section class="card">'+walletGate()+'</section>'+pool+'</div>';
   return title+'<div class="account-split">'+stakeCard(state)+pool+'</div>'+operationsCard(state,'stake');

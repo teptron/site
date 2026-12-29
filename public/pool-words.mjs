@@ -26,15 +26,26 @@ export function apyLabel(tep) {
   const apy=tep?.apy;
   return apy?.status==='available'?percents(apy.percent):'—';
 }
+/// The same as a round number, with the sign of one: whole percents from ten on, tenths under it.
+export function apyAbout(tep) {
+  if (tep?.apy?.status!=='available') return '—';
+  const n=Number(tep.apy.percent);
+  return '~'+percents(Math.abs(n)>=10?Math.round(n):Math.round(n*10)/10);
+}
+// The operator takes the last seven dates and today, or the history there is when it is shorter.
+function apyDays(apy) {
+  const days=Math.min(7,Math.max(1,Math.round(apy.window_ms/86400000)));
+  return 'the last '+(days===1?'day':days+' days');
+}
+/// What time it is the average of; why it is not known, while it is not.
+export function apyBasis(tep) {
+  return tep?.apy?.status==='available'?'Based on the average of '+apyDays(tep.apy):apyNote(tep);
+}
 /// What of it comes from where, and of what time it is told.
 export function apyNote(tep) {
   const apy=tep?.apy;
   if (!tep) return 'Waiting for pool data';
-  if (apy?.status==='available') {
-    // The operator takes the last seven days, or the history there is when it is shorter.
-    const days=Math.max(1,Math.round(apy.window_ms/86400000));
-    return percents(apy.growth_percent)+' from the growth of TEP and '+percents(apy.rental_percent)+' from rentals, over the last '+(days===1?'day':days+' days');
-  }
+  if (apy?.status==='available') return percents(apy.growth_percent)+' from the growth of TEP and '+percents(apy.rental_percent)+' from rentals, over '+apyDays(apy);
   if (apy?.status==='history_invalidated') return 'The history is recalculated after a change of the canonical chain';
   if (apy?.status==='no_supply') return 'No shares in circulation yet';
   return 'Collecting history: at least one day is needed';
