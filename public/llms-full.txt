@@ -609,9 +609,9 @@ Answer, shortened, values made up:
 
 `energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#what-can-be-read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.
 
-`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.
+`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from staking, which makes the rate of TEP grow, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.
 
-`tep.apy_days` is the same by UTC date, from seven days back to seven ahead. The days ahead are what is expected: the rewards already scheduled and the growth of the last day. A day that cannot be told is left out.
+`tep.apy_days` is the same by UTC date, from seven days back to seven ahead. The days ahead are what is expected: the rewards already scheduled and the staking of the last day. A day that cannot be told is left out.
 
 ### get_pool
 

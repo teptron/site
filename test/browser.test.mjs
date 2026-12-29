@@ -246,7 +246,7 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
   const open=renderApp({...viewState('wiki'),owner,dashboard:board,wiki:all});
   assert.ok(open.includes('aria-expanded="true" aria-controls="wiki-renters-locked"')&&open.includes('<div class="wiki-body" id="wiki-renters-locked">'));
   // The numbers are the pool's and the network's of the moment.
-  for (const mark of ['now <strong class="wiki-live">1.5 TRX</strong>','<strong class="wiki-live">1.18% a year</strong>, 0.18% from the growth of TEP and 1.00% from rentals, over the last 2 days',
+  for (const mark of ['now <strong class="wiki-live">1.5 TRX</strong>','<strong class="wiki-live">1.18% a year</strong>, 0.18% from staking and 1.00% from rentals, over the last 2 days',
     'They are in your wallet with the same transaction: yours to hold, send or return.','Leaving the pool usually takes 14 days, the unstaking time of the network, and longer',
     'the rental period and <strong class="wiki-live">1 day</strong> more','<strong class="wiki-live">60 SUN</strong> per 1 Energy per day','<strong class="wiki-live">30,000 Energy</strong>',
     'up to <strong class="wiki-live">10.34 TRX</strong> for the Energy of the first delivery','up to <strong class="wiki-live">7.25 TRX</strong> for that of each next one','<strong class="wiki-live">0.64 TRX</strong> set aside for the Bandwidth of each']) assert.ok(open.includes(mark),mark);

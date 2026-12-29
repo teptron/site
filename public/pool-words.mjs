@@ -45,7 +45,7 @@ export function apyBasis(tep) {
 export function apyNote(tep) {
   const apy=tep?.apy;
   if (!tep) return 'Waiting for pool data';
-  if (apy?.status==='available') return percents(apy.growth_percent)+' from the growth of TEP and '+percents(apy.rental_percent)+' from rentals, over '+apyDays(apy);
+  if (apy?.status==='available') return percents(apy.growth_percent)+' from staking and '+percents(apy.rental_percent)+' from rentals, over '+apyDays(apy);
   if (apy?.status==='history_invalidated') return 'The history is recalculated after a change of the canonical chain';
   if (apy?.status==='no_supply') return 'No shares in circulation yet';
   return 'Collecting history: at least one day is needed';

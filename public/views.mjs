@@ -176,7 +176,7 @@ export function rewardSchedule(rewards,yields=[]) {
   };
   const head='<p class="small muted reward-days-title">Rental rewards by day (UTC), '+(inSun?'SUN':'TRX')+'</p>';
   // Zeros are drawn as any other sums: the fifteen days, Today and the exact table stay.
-  const earns=d=>d.apy?percents(d.apy.percent)+' APY'+(d.kind==='future'?' expected':'')+' — '+percents(d.apy.growth_percent)+' growth of TEP, '+percents(d.apy.rental_percent)+' rentals':'';
+  const earns=d=>d.apy?percents(d.apy.percent)+' APY'+(d.kind==='future'?' expected':'')+' — '+percents(d.apy.growth_percent)+' staking, '+percents(d.apy.rental_percent)+' rentals':'';
   const gives=d=>d.kind==='past'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX released'
     :d.kind==='future'?utcDayLabel(d.date)+': '+trx(d.value)+' TRX scheduled'
     :'Today, '+utcDayLabel(d.date)+': '+trx(d.value)+' TRX — '+trx(d.was)+' released, '+trx(d.to)+' to come';

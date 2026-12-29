@@ -228,10 +228,10 @@ test('the account is Balance with its Energy and, beside it, the delegations; th
   const apyOf=apy=>renderApp(state({route:'stake',dashboard:{...dashboard,tep:{...dashboard.tep,apy:{status:'available',window_ms:7*86400000,...apy}}}}));
   // One number, all together; the note says how much of it is of the growth and how much of the rentals.
   const earning=apyOf({percent:'1084.75',growth_percent:'0.59',rental_percent:'1084.16'});
-  assert.ok(earning.includes('</span><strong>1,084.75%</strong></button>')&&earning.includes('role="tooltip">0.59% from the growth of TEP and 1,084.16% from rentals, over the last 7 days</span>'));
+  assert.ok(earning.includes('</span><strong>1,084.75%</strong></button>')&&earning.includes('role="tooltip">0.59% from staking and 1,084.16% from rentals, over the last 7 days</span>'));
   // A shorter history says how long it is.
   const parts={percent:'3.10',growth_percent:'1.10',rental_percent:'2.00'};
-  assert.ok(apyOf({...parts,window_ms:86400000+3600000}).includes('1.10% from the growth of TEP and 2.00% from rentals, over the last day</span>'));
+  assert.ok(apyOf({...parts,window_ms:86400000+3600000}).includes('1.10% from staking and 2.00% from rentals, over the last day</span>'));
   assert.ok(apyOf({...parts,window_ms:3*86400000}).includes('over the last 3 days</span>'));
   // Over the chart the same as a round number, and what it is the average of: seven days with today begun are seven.
   const about=(percent,days)=>apyOf({...parts,percent,window_ms:days*86400000}).match(/>(APY: [^<]*) <i aria-hidden="true">!<\/i><\/button><span class="tip-text" id="pool-apy-tip" role="tooltip">([^<]*)</).slice(1);
