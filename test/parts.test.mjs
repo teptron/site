@@ -505,6 +505,7 @@ test('the market counts its open orders by its own page, and the footer names th
   assert.equal(count(shown(null)),'7','before the page has come');
   assert.match(shown(3),/Pool as of block 1,234 · /);
   assert.ok(!shown(3).includes('live-dot'));
+  assert.match(shown(3),/<footer class="footer">.*<a class="footer-link" href="https:\/\/github\.com\/teptron" target="_blank" rel="noopener noreferrer" aria-label="Teptron on GitHub"[^>]*><svg.*<\/footer>/s);
 });
 
 test('the page is wired by these parts, and by nothing beside them',()=>{

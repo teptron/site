@@ -23,6 +23,12 @@
 - [/api/v1/pool](https://pool.example/api/v1/pool): the contract’s own state
 - [/api/v1/resources](https://pool.example/api/v1/resources): the pool’s stake in the network
 
+## Source code
+
+- [Contracts](https://github.com/teptron/contract): the pool, its token TEP and the rewards
+- [Site](https://github.com/teptron/site): these pages and the API’s documents
+- [TRON node](https://github.com/teptron/node): a full node in Rust
+
 ## Optional
 
 - [Wiki](https://pool.example/#/wiki): the same for people, needs JavaScript

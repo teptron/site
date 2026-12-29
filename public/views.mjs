@@ -13,6 +13,7 @@ import {ownOrder} from './own-orders.mjs';
 import {tepRate,tepValue} from './tep-value.mjs';
 import {exitPeriod,apyLabel,apyNote,apyAbout,apyBasis,percents} from './pool-words.mjs';
 import {wikiPage} from './wiki.mjs';
+import {GITHUB} from './wiki/text.mjs';
 export {exitPeriod};
 // The tabs, in the order they stand. TEP is last: it tells about the pool
 // and does nothing.
@@ -28,6 +29,7 @@ const icons={
   copy:'<path d="M8 8h12v12H8zM4 16V4h12"/>',
   check:'<path d="m5 12 4 4L19 6"/>'
 };
+const GITHUB_MARK='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 export function icon(name) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'; }
 export function pill(status) { const [label,style]=statusInfo(status);return '<span class="status '+style+'">'+e(label)+'</span>'; }
 function button(action,label,{kind='secondary',attrs='',disabled=false}={}) {
@@ -781,5 +783,6 @@ export function renderApp(state) {
     toastView(state.toast)+
     (pending.length?'<div class="notice warning"><div><strong>Checking the result of the operation</strong><p>It is not sent again. Check the status: '+e(pending.map(p=>short(p.operationId||p.orderId||p.id,8)).join(', '))+'.</p></div>'+button('refresh','Check status',{kind:'secondary'})+'</div>':'')+
     (route==='account'?accountPage(state):route==='stake'?stakePage(state):route==='wiki'?wikiPage(state,icon('copy')):route==='test-trx'?renderTestTrxPage(state):route==='operator'?renderOperatorPage(state):energyPage(state))+latestFooter(state)+'</main>'+
-    '<footer class="footer"><span class="footer-brand">teptron.</span><span>Energy to work with. TEP to take part in the pool.</span><span>Sign-in is confirmed by your wallet.</span></footer>'+dialog(state);
+    '<footer class="footer"><span class="footer-brand">teptron.</span><span>Energy to work with. TEP to take part in the pool.</span><span class="footer-note">Sign-in is confirmed by your wallet.</span>'+
+      (GITHUB?'<a class="footer-link" href="'+e(GITHUB)+'" target="_blank" rel="noopener noreferrer" aria-label="Teptron on GitHub" title="GitHub">'+GITHUB_MARK+'</a>':'')+'</footer>'+dialog(state);
 }

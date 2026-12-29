@@ -5,8 +5,8 @@
 // p() makes one of plain text — or what code(), table(), list() and address() give. To add a
 // page is to add an item.
 import {escapeHtml as e} from '../format.mjs';
-// Where the source code is published, 'https://github.com/teptron', or null: then nothing of it is said.
-export const GITHUB=null;
+// Where the source code is published, or null: then nothing of it is said, here, in the footer and in llms.txt.
+export const GITHUB='https://github.com/teptron';
 export const live=text=>'<strong class="wiki-live">'+e(text)+'</strong>';
 /// Plain text as HTML: `code` in backquotes, [words](#/section) and [words](https://…) as links.
 export function rich(text) {

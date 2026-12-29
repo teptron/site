@@ -7,6 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {API,EXAMPLES,METHODS} from '../public/wiki/api.mjs';
 import {CONTRACT} from '../public/wiki/contract.mjs';
 import {HOLDERS,RENTERS} from '../public/wiki/pool.mjs';
+import {CODE} from '../public/wiki/links.mjs';
+import {GITHUB} from '../public/wiki/text.mjs';
 export const SITE='https://pool.example';
 const GROUPS=[...API.filter(group=>!group.faucet),CONTRACT,HOLDERS,RENTERS];
 /// The methods told of: test TRX are asked for on the site.
@@ -34,7 +36,7 @@ function block(one) {
 const FIGURES=[['The pool has no lowest price now. ','The lowest price the pool takes is `minimum_price_sun_per_million_energy_day` of `GET /api/v1/dashboard`, the smallest order `rental_terms.min_order_energy`.'],
   ['The yield is not known yet: waiting for pool data.','The yield now is `tep.apy` of `GET /api/v1/dashboard`.']];
 export function llmsFull() {
-  const out=['# Teptron','> '+ABOUT,'This is the Wiki of '+SITE+' as one text. The same for tools: ['+SITE+'/openapi.json]('+SITE+'/openapi.json).'];
+  const out=['# Teptron','> '+ABOUT,'This is the Wiki of '+SITE+' as one text. The same for tools: ['+SITE+'/openapi.json]('+SITE+'/openapi.json).'+(GITHUB?' The source code: '+CODE.map(([title,name])=>'['+title+']('+GITHUB+'/'+name+')').join(', ')+'.':'')];
   for (const group of GROUPS) {
     out.push('## '+group.title);
     for (const [name,title,blocks,says] of group.items({})) {
@@ -67,6 +69,7 @@ export function llms() {
       to('/openapi.json','the methods as OpenAPI 3.1')].join('\n'),
     '## Read now',
     [to('/api/v1','the network, the pool, the limits'),...EXAMPLES.info.result.getters.map(path=>to(path,small((METHODS['get_'+path.split('/').at(-1)]||METHODS.describe).says)))].join('\n'),
+    ...(GITHUB?['## Source code',CODE.map(([title,name,what])=>'- ['+title+']('+GITHUB+'/'+name+'): '+what).join('\n')]:[]),
     '## Optional',
     '- [Wiki]('+SITE+'/#/wiki): the same for people, needs JavaScript'].join('\n\n')+'\n';
 }

@@ -24,6 +24,7 @@ test('the text has every method with its example, the text to sign and the progr
   for (const word of [/&(?:[a-z]+|#\d+);/,/<\/?(?:a|code|strong|p)\b/,/not known yet: /,/no lowest price/,/\[object/,/\bNaN\b/]) assert.ok(!word.test(said.replace(/```[^]*?```/g,'')),String(word));
   for (const [name,{group}] of Object.entries({get_test_faucet:{},request_test_trx:{}})) assert.ok(!said.includes(name)&&!group,name);
   assert.match(llms(),/^# Teptron\n\n> [^\n]+\n\n(?:- [^\n]+\n)+\n## /);
+  for (const text of [llms(),llmsFull()]) for (const name of ['contract','site','node']) assert.ok(text.includes('](https://github.com/teptron/'+name+')'),name);
 });
 
 test('the OpenAPI names only what it has, and the example of each method is as it says',()=>{

@@ -194,11 +194,12 @@ test('text and code of the wiki are escaped, code can be copied whole, links lea
   }
 });
 
-test('the links to the source code are one switch, off now: no link and no word of it',()=>{
-  assert.equal(GITHUB,null);
-  assert.ok(!/github|source code|repositor/i.test(main(whole())));
-  const on=JSON.stringify(LINKS.items(state(),'https://github.com/teptron').map(([name,,blocks])=>[name,typeof blocks==='function'?blocks():blocks]));
-  for (const name of ['node','contract','site']) assert.ok(on.includes('https://github.com/teptron/'+name),name);
+test('the links to the source code are one switch: in the wiki, and nothing of it without the switch',()=>{
+  assert.equal(GITHUB,'https://github.com/teptron');
+  const told=github=>JSON.stringify(LINKS.items(state(),github).map(([name,title,blocks])=>[name,title,typeof blocks==='function'?blocks():blocks]));
+  for (const name of ['node','contract','site']) assert.ok(told(GITHUB).includes('href=\\"'+GITHUB+'/'+name+'\\"'),name);
+  assert.ok(!/github|source code|repositor/i.test(told(null)));
+  assert.ok(main(whole()).includes('Source code'));
 });
 
 test('a link of the wiki opens its entry and brings it into view once; a press writes the link of what it opened',async()=>{
