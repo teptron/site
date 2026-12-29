@@ -44,13 +44,13 @@ export const HOLDERS={name:'holders',title:'For TEP holders',items:({dashboard:d
         'They are in your wallet with the same transaction: yours to hold, send or return.']],
       ['leave','How long does leaving take?',[
         'You return TEP and the pool unstakes the TRX behind them. '+e(exitPeriod(d)),
-        'An exit can be turned back until its group is closed. That happens when the unstaking for it begins, or sooner: any address may close the group. The TEP come back to your wallet at the rate of that moment.']],
+        'An exit can be turned back until its group is closed. That happens when the unstaking for it begins, or when the pool has the TRX for every exit already. The TEP come back to your wallet at the rate of that moment.']],
       ['alone','Can I get my TRX back if the site and the operator are gone?',[
         'Yes. Every step of an exit is a function of the contract that any address can call. None needs this site, the operator or an administrator. Rewards you have not claimed are another matter: a claim needs the operator&rsquo;s signature.',
         'You return your TEP to the contract from your wallet. Within minutes the stake your exit needs cannot be delegated to new rentals.',
         'Stake that is rented out comes back when its rental ends: anyone can undelegate it then. Anyone can start the unstaking; after the network&rsquo;s '+(unstake?live(unstake):'unstaking time')+' anyone can collect the TRX and send your payout, and it goes only to your address.',
-        'The pool may have the TRX for your exit already. Then nothing is unstaked for it, and settleEpochs closes its group and marks it ready. A payout is possible once the contract says that the group is ready; if it does not yet, call settleEpochs again later.',
-        'Leave with an ordinary wallet. The TRX are sent as a plain transfer: a contract that needs more than 2,300 Energy to receive them cannot be paid.',
+        'The pool may have the TRX for your exit already. Then nothing is unstaked for it, and settleEpochs closes its group and marks it ready. It does so once there are TRX for every exit; if the contract does not say yet that the group is ready, call it again later.',
+        'If a contract holds the TEP, it must accept TRX: one that refuses them cannot be paid.',
         'All of it is on the blockchain. The contract, your exit and the rentals with their ends can be read from any TRON node or explorer. The functions, in order: unmint, endLease, unstake, collectUnfrozen, settleEpochs, withdraw.']]];
   }};
 export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>{
