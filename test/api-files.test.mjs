@@ -85,7 +85,7 @@ test('the OpenAPI names only what it has, and the example of each method is as i
   // 12 of 1000 TRX and a day of thirty, each of one percent: 1,440 and 4,000 SUN off.
   for (const row of [lease,example('get_active_delegation_parts').said.rows[0],example('get_delegation_history').said.rows[0]]) assert.equal(row.payment_sun,String(costs-1440-4000));
   // A list of rows of different kinds is told with the fields of each kind.
-  assert.deepEqual(Object.keys(all.result_get_operation_list_rows_summary.properties),['assets_sun','shares','order','fee_sun']);
+  assert.deepEqual(Object.keys(all.result_get_operation_list_rows_summary.properties),['assets_sun','shares','order','fee_sun','digest','lease','energy','receiver','added_days','payment_sun','fee_budget_sun','ends_at_ms','new_end_ms']);
   // The proof of an action whole, or not at all.
   const cancel=METHODS.cancel_order.request(),proof=cancel.authorization,refused=(authorization,why)=>assert.throws(()=>fits(all.call_cancel_order,{...cancel,authorization},'cancel'),why);
   refused({},/lacks/);refused({...proof,more:1},/knows no more/);

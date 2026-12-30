@@ -3,11 +3,11 @@
 // it is held to the methods, the addresses and the refusals the server has by tests kept beside it.
 import {formatUnits,tronAddress} from '../format.mjs';
 import {discountOf,orderReserve} from '../forms.mjs';
-import {ORDER_SIGNATURE_SCHEME as SCHEME,loginSigningMessage,orderSigningMessage,withdrawalSigningMessage,webActionSigningMessage} from '../signing.mjs';
+import {ORDER_SIGNATURE_SCHEME as SCHEME,loginSigningMessage,orderSigningMessage,renewalSigningMessage,withdrawalSigningMessage,webActionSigningMessage} from '../signing.mjs';
 import {p,code,list,steps,table,json} from './text.mjs';
 // Every address, id and hash of the examples is made up.
 const NET='0'.repeat(16)+'5e1ec7ed'.repeat(6),POOL='41'+'b0a7'.repeat(10),OWNER='41'+'a11ce'.repeat(8),DEPOSIT='41'+'de90517ab1'.repeat(4),REWARDS='41'+'4e3a4d'.repeat(6)+'4e3a',OPERATOR='41'+'0be4a704'.repeat(5);
-const TX='f00d'.repeat(16),BLOCK='0'.repeat(9)+'2faf080'+'b10c'.repeat(12),ORDER='0a4de4'.repeat(10)+'0a4d',NOW=1800000000000,HEX32='c0de'.repeat(16),SIGNATURE='51'.repeat(64)+'1b',TOKEN='made-up-token-0123456789-abcdefghijklmnop';
+const TX='f00d'.repeat(16),BLOCK='0'.repeat(9)+'2faf080'+'b10c'.repeat(12),ORDER='0a4de4'.repeat(10)+'0a4d',LEASE=ORDER,RENEWAL_DIGEST='4e3e'.repeat(16),NOW=1800000000000,HEX32='c0de'.repeat(16),SIGNATURE='51'.repeat(64)+'1b',TOKEN='made-up-token-0123456789-abcdefghijklmnop';
 const HEAD={number:50000000,hash:BLOCK,time:NOW-2000},SOLID={number:49999981,hash:'0'.repeat(9)+'2faf06d'+'b10c'.repeat(12),time:NOW-59000};
 const site=()=>globalThis.location?.origin||'https://pool.example';
 const signIn=()=>{
@@ -21,6 +21,13 @@ const TERMS={energy:'100000',lease_seconds:'86400',price_sun_per_million_energy_
 const BALANCE='110000000',TRANSFER_FEE='280000',HELD=orderReserve(TERMS),LEFT=String(BigInt(BALANCE)-BigInt(HELD)),
   PAID=String(BigInt(TERMS.payment_budget_sun)-BigInt(discountOf(TERMS,TERMS.payment_budget_sun,TERMS.lease_seconds))),trx=sun=>formatUnits(sun,6,6)+' TRX';
 const GRANT={order_id:'my-order-1',network_id:NET,pool:POOL,owner:OWNER,deposit:DEPOSIT,deposit_root:'02'+HEX32,operator:OPERATOR,operator_epoch:'1',receiver:OWNER,resource:'1',...TERMS,expires_at_ms:String(TERMS.expires_at_ms),signature_scheme:SCHEME};
+// The rental of that order, a day before its end, renewed by three days at its price.
+const LEASE_END=1800086400,DAYS=3,RENEWAL_FULL=String(100000n*BigInt(DAYS)*60n),RENEWAL_FEE='8120000';
+const RENEWAL={renewal_id:'my-renewal-1',network_id:NET,pool:POOL,owner:OWNER,deposit:DEPOSIT,deposit_root:'02'+HEX32,operator:OPERATOR,operator_epoch:'1',rental:ORDER,lease:LEASE,lease_end:String(LEASE_END),lease_payments:'1',receiver:OWNER,resource:'1',
+  energy:TERMS.energy,added_days:String(DAYS),price_sun_per_million_energy_day:TERMS.price_sun_per_million_energy_day,payment_sun:String(BigInt(RENEWAL_FULL)-BigInt(discountOf(TERMS,RENEWAL_FULL,String(DAYS*86400)))),
+  fee_budget_sun:RENEWAL_FEE,max_fee_limit_sun:'7480000',max_target_sun:'10662000000',expires_at_ms:String(NOW+300000),signature_scheme:SCHEME};
+const RENEWED={digest:RENEWAL_DIGEST,renewal_id:'my-renewal-1',order_id:'my-order-1',lease:LEASE,state:'asked',why:null,txid:null,added_days:String(DAYS),payment_sun:RENEWAL.payment_sun,fee_budget_sun:RENEWAL_FEE,fee_sun:null,
+  ends_at_ms:LEASE_END*1000,new_end_ms:(LEASE_END+DAYS*86400)*1000,at_ms:NOW};
 const WITHDRAWAL={request_id:'my-withdrawal-1',network_id:NET,pool:POOL,owner:OWNER,deposit:DEPOSIT,amount_sun:'5000000',ref_block_bytes:'f06d',ref_block_hash:'b10c'.repeat(4),timestamp_ms:NOW,expiration_ms:NOW+300000};
 const action=()=>{
   const said={network_id:NET,pool:POOL,method:'cancel_order',request_id:'my-cancel-1',params:{id:'my-order-1'},
@@ -41,6 +48,7 @@ export const EXAMPLES={
   info:{ok:true,result:{network_id:NET,pool:POOL,network:'nile',test_only:true,origin:'https://pool.example',rpc:'/api/v1/rpc',events:'/api/v1/events',docs:['/llms.txt','/llms-full.txt','/openapi.json'],max_bulk:50,max_request_bytes:32768,
     getters:['/api/v1/book','/api/v1/dashboard','/api/v1/describe','/api/v1/pool','/api/v1/resources']}},
   order:{grant:GRANT,payload:ORDER,signature_scheme:SCHEME,signing_mode:'utf8',receiver_defaulted:true,signing_message:orderSigningMessage(GRANT)},
+  renewal:{grant:RENEWAL,digest:RENEWAL_DIGEST,signing_message:renewalSigningMessage(RENEWAL),signing_mode:'utf8',signature_scheme:SCHEME,new_end_ms:RENEWED.new_end_ms},
   withdrawal:{withdrawal:WITHDRAWAL,signature_scheme:SCHEME,signing_mode:'utf8',withdrawable_sun:String(BigInt(LEFT)-BigInt(TRANSFER_FEE)),network_fee_sun:TRANSFER_FEE,signing_message:withdrawalSigningMessage(WITHDRAWAL)},
 };
 /// The mint of the examples, whole: its id and its bytes are of what it says.
@@ -288,12 +296,14 @@ const guide=[
       'Sign the 32 bytes of `txID` with secp256k1, 65 bytes in hex as for a text but with nothing put before it, and add `"signature": ["…"]` to the transaction. `trx.sign` of TronWeb does both.',
       'Hand it in: [submit_wallet](#/wiki/api/submit_wallet), under an id of its own.'),
     p('Preparing does nothing yet: what you do not sign never happens. A preparation that is over answers `This preparation is no longer available. Prepare the transaction again.` Then prepare under a new id.')]],
-  ['sign-text','Sign an order or a withdrawal',()=>[
-    p('An Energy order and a withdrawal from the payment wallet are signed as a text. You prepare, sign `signing_message` as at [sign-in](#/wiki/api/sign-in), and hand in the same terms with the signature.'),
+  ['sign-text','Sign an order, a renewal or a withdrawal',()=>[
+    p('An Energy order, the renewal of a rental and a withdrawal from the payment wallet are signed as a text. You prepare, sign `signing_message` as at [sign-in](#/wiki/api/sign-in), and hand in the same terms with the signature.'),
     list('Energy order: [prepare_order](#/wiki/api/prepare_order), then [place_order](#/wiki/api/place_order).',
+      'Renewal: [get_renewal](#/wiki/api/get_renewal), [prepare_renewal](#/wiki/api/prepare_renewal), then [place_renewal](#/wiki/api/place_renewal).',
       'Withdrawal: [prepare_deposit_withdrawal](#/wiki/api/prepare_deposit_withdrawal), then [submit_deposit_withdrawal](#/wiki/api/submit_deposit_withdrawal).'),
     p('Read the terms before you sign, and make the text from them yourself: after the opening lines each is `name: value`, in the order of the example.'),
     code(EXAMPLES.order.signing_message,'Text of an order, values made up'),
+    code(EXAMPLES.renewal.signing_message,'Text of a renewal, values made up'),
     code(EXAMPLES.withdrawal.signing_message,'Text of a withdrawal, values made up')]],
   ['sign-action','Sign a cancellation',()=>{
     const said=action();
@@ -313,6 +323,7 @@ const guide=[
       ['`submit_wallet`','[get_wallet_submission](#/wiki/api/get_wallet_submission): only `taken` leads on to following it, only `closed` allows a new one'],
       ['`cancel_order`','[get_cancel_submission](#/wiki/api/get_cancel_submission)'],
       ['`place_order`','[get_order_history](#/wiki/api/get_order_history) with the order’s id, or send the very same request again: same id, same content'],
+      ['`place_renewal`','[get_renewal](#/wiki/api/get_renewal) with `renewal_id`: `last` tells of it. Null: not taken, and once its `expires_at_ms` is past it will not be. Or send the very same request again'],
       ['`submit_deposit_withdrawal`','[get_operations](#/wiki/api/get_operations) for a record with its id, or send the very same request again'],
       ['A read, or anything that begins with `prepare_`','Nothing was done: ask again']]),
     p('Then follow it: [get_operation_list](#/wiki/api/get_operation_list) with the `txID` for one transaction, [get_portfolio](#/wiki/api/get_portfolio) for orders and the payment wallet, [get_tep_status](#/wiki/api/get_tep_status) for TEP. Or let [changes](#/wiki/api/changes) tell you when to read.')]],
@@ -415,11 +426,13 @@ const account=[
   method('get_tep_status','Your TEP, exits and rewards',{
     answer:{owner:OWNER,head:HEAD,balance:'9523809523809523809',estimated_value_sun:'9999999',exit_tickets:[{id:'12',assets_sun:'5000000',stage:'unstaking',can_cancel:false,can_withdraw:false}],rewards:{contract:REWARDS,accrued_sun:'340000',taken_sun:'0',available_sun:'340000',excluded:false}},
     after:['An exit goes through the stages `waiting_resource`, `unstaking`, `ready`. `rewards.available_sun` can be taken now.']}),
-  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history','text?'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent` `release`: some of these','list?'],['statuses','`pending` `success` `failed` `cancelled`: some of these','list?'],['sort','`started` or `ended`','text?'],['limit','1 to 100, else 50','integer?'],['after','`next` of the page before','object?']],
+  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history','text?'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent` `renew` `release`: some of these','list?'],['statuses','`pending` `success` `failed` `cancelled`: some of these','list?'],['sort','`started` or `ended`','text?'],['limit','1 to 100, else 50','integer?'],['after','`next` of the page before','object?']],
     call:{limit:50},
-    answer:{schema:1,scope:'mine',total:2,limit:50,next:null,rows:[{id:MINT.txID,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:MINT.txID,block:null,error:null}]},
-      {id:TX,type:'release',owner:OWNER,started_at_ms:NOW-600000,status:'success',summary:{order:ORDER,fee_sun:'1870000'},steps:[{key:'transfer',label:'Release of the rental',state:'solid',at_ms:NOW-597000,txid:TX,block:49999800,error:null}]}]},
-    after:['An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#/wiki/api/prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet.','With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.']}),
+    answer:{schema:1,scope:'mine',total:3,limit:50,next:null,rows:[{id:MINT.txID,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:MINT.txID,block:null,error:null}]},
+      {id:TX,type:'release',owner:OWNER,started_at_ms:NOW-600000,status:'success',summary:{order:ORDER,fee_sun:'1870000'},steps:[{key:'transfer',label:'Release of the rental',state:'solid',at_ms:NOW-597000,txid:TX,block:49999800,error:null}]},
+      {id:'4e3ed'.repeat(12)+'4e3e',type:'renew',owner:OWNER,started_at_ms:NOW-900000,status:'success',summary:{order:ORDER,digest:RENEWAL_DIGEST,lease:LEASE,energy:RENEWAL.energy,receiver:OWNER,added_days:RENEWAL.added_days,payment_sun:RENEWAL.payment_sun,fee_budget_sun:RENEWAL_FEE,fee_sun:'6910000',ends_at_ms:RENEWED.ends_at_ms,new_end_ms:RENEWED.new_end_ms},
+        steps:[{key:'transfer',label:'Renewal of the rental',state:'solid',at_ms:NOW-897000,txid:'4e3ed'.repeat(12)+'4e3e',block:49999700,error:null}]}]},
+    after:['An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#/wiki/api/prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet. A `renew` is the transaction from your payment wallet that moved the end of a rental: `added_days`, what was paid, the network fee and the end before and after it.','With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.']}),
   method('get_order_history','What happened to an order',{params:[['id','The order','text']],call:{id:'my-order-1'},
     answer:{order_id:'my-order-1',status:'active',terminal:false,events:[{id:'book:41',at_ms:String(NOW+1000),stage:'admission',status:'active',message:'Order accepted; reserved '+trx(BigInt(TERMS.payment_budget_sun)+BigInt(TERMS.fee_budget_sun)+BigInt(TERMS.release_budget_sun))+' — '+trx(TERMS.payment_budget_sun)+' for Energy, '+trx(TERMS.fee_budget_sun)+' for network fees and '+trx(TERMS.release_budget_sun)+' for the release after the rental.',error:null,txid:null,block_number:null,solid:false}]}}),
   method('get_orders','All your orders',{params:[['open_only','`true`: only those still open','boolean?'],['limit','1 to 100, else 50','integer?'],['after','`spec.id` of the last order you have','text?']],call:{open_only:true,limit:50},answer:[ORDER_VIEW],
@@ -453,7 +466,7 @@ const tep=[
 ];
 const rent=[
   method('prepare_order','Get the terms of an order to sign',{params:[
-      ['energy','How much','amount'],['lease_seconds','For how long, up to 30 days','amount'],['price_sun_per_million_energy_day','Your price','amount'],['payment_budget_sun','The most the Energy may cost: at least its price and one SUN for each part after the first','amount'],['fee_budget_sun','The most the network fees may cost','amount'],
+      ['energy','How much','amount'],['lease_seconds','For how long, up to 30 days; the rental may be [renewed](#/wiki/api/get_renewal) while it runs','amount'],['price_sun_per_million_energy_day','Your price','amount'],['payment_budget_sun','The most the Energy may cost: at least its price and one SUN for each part after the first','amount'],['fee_budget_sun','The most the network fees may cost','amount'],
       ['max_fee_limit_sun','The most one delivery may burn for Energy','amount'],['max_target_sun','The most stake of the pool the order may take','amount'],['min_part_energy','The least that may be delivered at once; as much as `energy` for one delivery','amount'],
       ['discount_amount_permille','`rental_terms.discount_amount_permille` of the dashboard','amount'],['discount_full_amount_sun','`rental_terms.discount_full_amount_sun` of the dashboard','amount'],['discount_term_permille','`rental_terms.discount_term_permille` of the dashboard','amount'],['discount_full_term_seconds','`rental_terms.discount_full_term_seconds` of the dashboard','amount'],
       ['release_budget_sun','What is held for the release of the rental: exactly `fill_cost.release_budget_sun` of the dashboard. While `fill_cost` is null no order is taken','amount'],['expires_at_ms','Until when the order waits, up to 30 days; a number','integer'],['signature_scheme','`'+SCHEME+'`','text'],
@@ -469,6 +482,21 @@ const rent=[
   method('place_order','Place the signed order',{params:[['grant','The terms as you got them','object'],['grant_authorization','Your signature of `signing_message`','text'],['replaces','As in the preparation','text?']],id:'my-order-1-place',
     call:{grant:GRANT,grant_authorization:SIGNATURE},answer:ORDER_VIEW,
     after:['The order waits in the book and is delivered as the pool has free stake. Delivered in parts, they all end with the first, and what has not come by the middle of the period is given up. Follow it by [get_portfolio](#/wiki/api/get_portfolio). Amounts here are JSON numbers.']}),
+  method('get_renewal','Whether a rental can be renewed, and what became of a renewal',{params:[['lease','The rental: `order` of its row in [get_active_delegations](#/wiki/api/get_active_delegations)','hash'],['renewal_id','The `id` of a preparation: tell of that renewal; left out, of the last one','text?']],call:{lease:LEASE},
+answer:{schema:1,renewable:true,reason:null,last:null,energy:RENEWAL.energy,receiver:OWNER,ends_at_ms:RENEWED.ends_at_ms,most_days:'30',price_sun_per_million_energy_day:RENEWAL.price_sun_per_million_energy_day,minimum_price_sun_per_million_energy_day:'60000000',added_stake_sun:'0',max_fee_limit_sun:RENEWAL.max_fee_limit_sun,fee_budget_sun:RENEWAL_FEE,deposit:DEPOSIT},
+after:['Whoever pays for a running rental may move its end by whole days, at any time and again and again, to at most 31 days from now: `most_days` tells by how many now. The Energy and its receiver stay. A rental you do not pay for is refused: `This account pays for no such rental.`',
+  'Where it cannot be renewed now the answer is `"renewable": false` with the `reason`, a sentence, and `last`. `price_sun_per_million_energy_day` is the price of the order; you may name another, not under the minimum. `fee_budget_sun` is the most the network fee may take.',
+  '`last` is the last renewal of this rental, or the one named, as [place_renewal](#/wiki/api/place_renewal) answers; null where there is none. One of yours named by its `renewal_id` is told of also when the rental is over.']}),
+  method('prepare_renewal','Get the terms of a renewal to sign',{params:[['lease','The rental, as in get_renewal','hash'],['added_days','How many whole days more, 1 to `most_days`','amount'],['price_sun_per_million_energy_day','Your price','amount']],id:'my-renewal-1',
+call:{lease:LEASE,added_days:RENEWAL.added_days,price_sun_per_million_energy_day:RENEWAL.price_sun_per_million_energy_day},answer:()=>EXAMPLES.renewal,
+after:['Keep the `id` of this request: it is the `renewal_id`. Nothing is held or written yet. All numbers in `grant` are decimal texts. Sign `signing_message` within five minutes.',
+  '`payment_sun` is `energy` × `added_days` × the price / 1,000,000, rounded up, less the discount of `rental_terms` for that payment and `added_days` × 86,400 seconds, reckoned as for [an order](#/wiki/api/prepare_order). The recovery time is not charged: no new Energy is delivered. The payment wallet must have `payment_sun` and `fee_budget_sun` free.']}),
+  method('place_renewal','Hand in the signed renewal',{params:[['grant','The terms as you got them','object'],['grant_authorization','Your signature of `signing_message`','text']],id:'my-renewal-1-place',
+call:{grant:RENEWAL,grant_authorization:SIGNATURE},answer:RENEWED,
+after:['One signature is one try. The very same request sent again gives the same renewal, whatever became of it; after a failure sign a new one. It does not wait in a book: what cannot be done now is refused, and nothing is paid.',
+  'With `"kind": "unavailable"` nothing was decided: near the end of a price period of the network it is so for a minute or two. Send the very same request again every 10 seconds while it has at least 65 seconds left until `expires_at_ms`.',
+  table(['State','What it means'],[['`asked` `sent`','On its way'],['`paid` `reverted`','In a block that may still be replaced: no outcome yet'],['`done`','Final: the rental runs until `new_end_ms`'],['`failed`','Final: nothing was paid for the days, but the network fee, `fee_sun`, was spent'],['`dropped`','It never got into a block: nothing was spent. `why` is `not_included`, `refused` or `not_signed`']]),
+  'Follow it by [get_renewal](#/wiki/api/get_renewal) with its `renewal_id`.']}),
   method('cancel_order','Cancel what is not delivered',{signed:true,params:[['id','The order','text']],id:'my-cancel-1',call:{id:'my-order-1'},more:()=>({authorization:{...action().authorization,signature:SIGNATURE}}),answer:{...ORDER_VIEW,status:'cancelled'},
     after:['What was delivered stays until its end, and so does what is held for its release. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.']}),
   method('get_cancel_submission','Whether a cancellation was taken',{params:[['request_id','The `id` of the cancellation','text']],call:{request_id:'my-cancel-1'},answer:{request_id:'my-cancel-1',state:'admitted',order_id:'my-order-1',done:true},

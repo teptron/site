@@ -108,6 +108,24 @@ export function validatePreparedWithdrawal(prepared,scope,now=Date.now()) {
   if (!(until>from)||until-from>600000||until<=now) throw new Error('The withdrawal request has expired. Prepare it again.');
   return message;
 }
+export const RENEWAL_MESSAGE_KEYS=['renewal_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','rental','lease','lease_end','lease_payments','receiver','resource','energy','added_days','price_sun_per_million_energy_day','payment_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','expires_at_ms'];
+const RENEWAL_HEX={network_id:/^[0-9a-f]{64}$/,rental:/^[0-9a-f]{64}$/,lease:/^[0-9a-f]{64}$/,deposit_root:/^0[23][0-9a-f]{64}$/,
+  pool:/^41[0-9a-f]{40}$/,owner:/^41[0-9a-f]{40}$/,deposit:/^41[0-9a-f]{40}$/,operator:/^41[0-9a-f]{40}$/,receiver:/^41[0-9a-f]{40}$/};
+// The text of a renewal, as the signer makes it from the same fields: one payment that moves the
+// end of a running rental. Every number of it is a decimal text.
+export function renewalSigningMessage(grant) {
+  if (!grant||grant.signature_scheme!==ORDER_SIGNATURE_SCHEME) throw new Error('Unknown scheme of the renewal.');
+  if (Object.keys(grant).sort().join(',')!==[...RENEWAL_MESSAGE_KEYS,'signature_scheme'].sort().join(',')) throw new Error('The renewal contains unknown fields.');
+  const lines=['TEP energy rental renewal UTF-8 v1',
+    'Authorize one payment that moves the end of a running Energy rental by added_days and delivers no new Energy, by one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most:',
+    'signature_scheme: '+ORDER_SIGNATURE_SCHEME];
+  for(const key of RENEWAL_MESSAGE_KEYS) {
+    const hex=Object.hasOwn(RENEWAL_HEX,key),value=hex||key==='renewal_id'?text(grant[key],key):decimal(grant[key],key);
+    if (typeof grant[key]!=='string'||hex&&!RENEWAL_HEX[key].test(value)) throw new Error('Invalid message field: '+key);
+    lines.push(key+': '+value);
+  }
+  return readableSigningText(lines.join('\n'));
+}
 
 export const WEB_ACTION_METHODS=new Set(['cancel_order','request_test_trx','request_operator_vote','request_operator_claim_stake','set_operator_setting','request_operator_exclusion','request_operator_release']);
 export function canonicalSortedJson(value) {

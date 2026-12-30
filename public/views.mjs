@@ -10,6 +10,7 @@ import {operationsCard,operationsGroup,orderWindowView} from './operations.mjs';
 import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
 import {ownOrder} from './own-orders.mjs';
+import {renewButton,renewForm,mayRenew} from './renewal.mjs';
 import {tepRate,tepValue} from './tep-value.mjs';
 import {exitPeriod,apyLabel,apyNote,apyAbout,apyBasis,percents} from './pool-words.mjs';
 import {wikiPage} from './wiki.mjs';
@@ -501,8 +502,11 @@ function leaseResource(row,ratios) {
 // Only delegations in force are listed, so no row says its status.
 function activeLeases(state) {
   const rows=state.active?.rows || [], ratios=state.dashboard?.energy;
+  const row=r=>'<tr><td>'+leaseResource(r,ratios)+'</td><td><code>'+e(short(r.receiver||r.account,9))+'</code></td><td><div class="lease-end"><span>'+e(dateTime(Number(r.expiry)*1000))+'</span>'+renewButton(state,r)+'</div></td></tr>'+
+    // The form of the rental being renewed stands under its row.
+    (state.renew?.lease===r.order&&mayRenew(state,r)?'<tr class="renew-row"><td colspan="3">'+renewForm(state,{free:depositTotals(state.portfolio).available,field})+'</td></tr>':'');
   return '<section class="card"><div class="section-heading"><div><h2>Delegated Energy</h2></div></div>'+
-    (!state.active&&!state.activeError?empty('Rental data has not been received yet'):state.activeError?'<p class="muted">Rental data is temporarily unavailable.</p>':rows.length?'<div class="table-scroll"><table><thead><tr><th>Amount</th><th>Recipient</th><th>Expires</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+leaseResource(r,ratios)+'</td><td><code>'+e(short(r.receiver||r.account,9))+'</code></td><td>'+e(dateTime(Number(r.expiry)*1000))+'</td></tr>').join('')+'</tbody></table></div>':empty('No delegations in force yet','A rental for you or paid by you will appear here.'))+'</section>';
+    (!state.active&&!state.activeError?empty('Rental data has not been received yet'):state.activeError?'<p class="muted">Rental data is temporarily unavailable.</p>':rows.length?'<div class="table-scroll"><table><thead><tr><th>Amount</th><th>Recipient</th><th>Expires</th></tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>':empty('No delegations in force yet','A rental for you or paid by you will appear here.'))+'</section>';
 }
 // What can be done with the account's TRX and TEP. Each is a button in the
 // row of what it acts on; pressing it opens its form right under that row,
@@ -716,7 +720,8 @@ function dialog(state) {
   }
   const c=state.confirm;
   if (!c) return orderWindowView(state);
-  const g=c.prepared?.grant;
+  // A renewal is told by its own lines.
+  const g=c.kind==='renewal'?null:c.prepared?.grant;
   let rows='';
   if (g) {
     const release=String(g.release_budget_sun)!=='0'?amount(g.release_budget_sun,6,6)+' TRX':null;
@@ -746,7 +751,7 @@ function dialog(state) {
 // The wallet may never answer (its window closed by a click elsewhere), so the
 // wait for it can always be given up.
 function abandonWait(state) {
-  return state.walletWaiting?' <button type="button" class="inline-link" data-action="abandon-wallet">Stop waiting</button>':'';
+  return state.walletWaiting||state.renewalWaiting?' <button type="button" class="inline-link" data-action="abandon-wallet">Stop waiting</button>':'';
 }
 // One line under the account button says what the page is doing, and ends
 // as what went wrong (red) or, while an account is signed in, "Connected".

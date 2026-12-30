@@ -7,7 +7,7 @@
 // The events are read from the visitor's own operations as the operator gives
 // them; what has been seen is one time per wallet, kept in this browser.
 import {checkOperationPage} from './pages.mjs';
-import {escapeHtml as e,formatUnits as amount,number,dateTimeSeconds as stamp,addressText} from './format.mjs';
+import {escapeHtml as e,formatUnits as amount,number,dateTime,dateTimeSeconds as stamp,addressText} from './format.mjs';
 
 export const NOTE_LIMIT=30;
 /// What the bell is made of: the first page of what is in progress — the newest first, a hundred;
@@ -18,7 +18,7 @@ const IN_PROGRESS={scope:'mine',limit:100,statuses:['pending']};
 const ENDED={scope:'mine',limit:50,statuses:['failed','success','cancelled'],sort:'ended'};
 const step=(op,key)=>op.steps?.find(s=>s.key===key)||null;
 const time=(...values)=>values.find(v=>Number.isSafeInteger(v))??null;
-const FAILED_NAME={mint:'TEP purchase',redeem:'TEP redeem',rent:'Order',release:'Release of a rental',deposit:'Deposit',withdraw:'Withdrawal',energy:'Deposit Energy',faucet:'Test TRX'};
+const FAILED_NAME={mint:'TEP purchase',redeem:'TEP redeem',rent:'Order',release:'Release of a rental',renew:'Renewal of a rental',deposit:'Deposit',withdraw:'Withdrawal',energy:'Deposit Energy',faucet:'Test TRX'};
 
 /// The events of one operation, each {id, op, list, at, text, tone}.
 export function operationEvents(op) {
@@ -60,6 +60,7 @@ export function operationEvents(op) {
   for (const action of op.actions||[]) {
     if (action.type==='withdraw') { add('payout',time(step(op,'unstake')?.at_ms,op.started_at_ms,0),amount(s.assets_sun)+' TRX ready to collect from the redeem','good');required('payout'); }
   }
+  if (op.type==='renew'&&op.status==='success'&&step(op,'transfer')?.state==='solid') add('renewed',time(step(op,'transfer')?.at_ms,op.started_at_ms),'Rental renewed: it runs until '+dateTime(s.new_end_ms),'good');
   if (op.type==='faucet'&&op.status==='success'&&step(op,'transfer')?.state==='solid') add('received',time(step(op,'transfer')?.at_ms,op.started_at_ms),'+'+amount(s.amount_sun,6,6)+' test TRX received','good');
   return out;
 }

@@ -84,7 +84,11 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
         'What is delegated to you is stake of the pool. The Energy it gives is the network&rsquo;s figure for that stake and moves a little with the network.',
         'After the end the stake returns to the pool.',
         IMMUTABLE]],
-      ['wallet','What is the payment wallet?',[
+      ['renew','Can a rental run longer?',[
+    'Yes. An order is for at most 30 days. While its rental runs, whoever pays for it can renew it at any time, and again and again, to end up to 31 days from that moment: on the <a class="inline-link" href="#/account">Account</a> tab, with Renew.',
+    'You pay for the days added: Energy × price × days, less the discount. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.',
+    'A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.']],
+  ['wallet','What is the payment wallet?',[
         'An address of your own inside the pool&rsquo;s service. You top it up, and your orders are paid from it.',
         'Its key is kept by the operator, not by you, and the contract does not know your orders. It is the operator&rsquo;s service that checks each payment from it against the order your wallet signed: the receiver, the Energy, the price, the period, the fee limit and the date it ends.',
         'What is not reserved for an order can be withdrawn, and only to your own address. Keep there what your orders need.']],

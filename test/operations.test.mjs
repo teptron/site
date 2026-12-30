@@ -143,7 +143,7 @@ test('filters and paging ask the operator again; an opened row brings its whole 
   // The one choice of types is asked of both tables.
   await actions.filter('history','type','rent',false);
   // No test TRX outside the private network: the type is neither offered nor asked for.
-  assert.deepEqual([calls[2].types,calls[3].types],[['mint','redeem','rewards','release','deposit','withdraw','energy'],['mint','redeem','rewards','release','deposit','withdraw','energy']]);
+  assert.deepEqual([calls[2].types,calls[3].types],[['mint','redeem','rewards','renew','release','deposit','withdraw','energy'],['mint','redeem','rewards','renew','release','deposit','withdraw','energy']]);
   assert.deepEqual([calls[2].statuses,calls[3].sort],[['pending'],'ended']);
   // Next asks after the page's next; Next again after that one's; Back the one before; no offset ever.
   await actions.page('historyDone',1);
@@ -315,7 +315,7 @@ test('the operator sees users and his own work in the same rows, each under its 
   assert.deepEqual(visibleLists(s),[]);
 });
 test('the Test TRX filter of Activity is offered only on the private network that hands them out',async()=>{
-  const filters=config=>{const s=state('account');s.config={...s.config,...config};s.ops.lists.set('history',{statuses:new Set(['failed','pending','success','cancelled']),types:new Set(['mint','redeem','rewards','rent','release','deposit','withdraw','energy','faucet']),stack:[null],asked:0,limit:100,loading:false,error:null,data:page([])});return {s,html:operationsCard(s,'history')};};
+  const filters=config=>{const s=state('account');s.config={...s.config,...config};s.ops.lists.set('history',{statuses:new Set(['failed','pending','success','cancelled']),types:new Set(['mint','redeem','rewards','rent','renew','release','deposit','withdraw','energy','faucet']),stack:[null],asked:0,limit:100,loading:false,error:null,data:page([])});return {s,html:operationsCard(s,'history')};};
   const stand=filters({network:'private',test_only:true}),nile=filters({network:'nile',test_only:false}),main=filters({network:'mainnet'});
   assert.ok(stand.html.includes('value="faucet"')&&stand.html.includes('Test TRX'));
   for(const other of [nile,main]){
@@ -324,7 +324,7 @@ assert.ok(!other.html.includes('value="faucet"')&&!other.html.includes('Test TRX
 assert.ok(other.html.includes('Nothing in progress.'));
   }
   // Unchecking a type asks for the others only, never for test TRX where they are not given.
-  for(const [{s},want] of [[stand,['mint','redeem','rewards','release','deposit','withdraw','energy','faucet']],[nile,['mint','redeem','rewards','release','deposit','withdraw','energy']]]){
+  for(const [{s},want] of [[stand,['mint','redeem','rewards','renew','release','deposit','withdraw','energy','faucet']],[nile,['mint','redeem','rewards','renew','release','deposit','withdraw','energy']]]){
 const calls=[],api={rpc:async(method,params)=>{calls.push(params);return page([]);}};
 const actions=createOperationActions({state:s,api,getEpoch:()=>0,render:()=>{}});
 await actions.filter('history','type','rent',false);

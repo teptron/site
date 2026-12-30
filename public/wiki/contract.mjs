@@ -90,7 +90,7 @@ export const CONTRACT={name:'contract',title:'The contract',wide:true,items:({co
     p('`cancelUnmint(id, minShares)` turns an exit back into TEP at the rate of the moment. It is for its owner only, and only while the group is not closed. The unstaking closes it, or `settleEpochs` once the pool has the TRX for every exit.'),
     p('An exit may be owned by a contract. Its code runs when the TRX come, on the Energy of the one that called `withdraw`: set a fee limit when you pay out somebody else’s exit. A contract that refuses TRX cannot be paid.')]],
   ['rentals','Rentals',()=>[
-    p('`leases(lease)` gives the receiver, the resource, the stake and the end of a rental; its name is the first field of the event `LeaseSet`. Until the end nobody can take it back or make it smaller. From the end on anyone can call `endLease`; for one that is ended already it does nothing. A rental is made for at most 30 days.'),
+    p('`leases(lease)` gives the receiver, the resource, the stake and the end of a rental; its name is the first field of the event `LeaseSet`. Until the end nobody can take it back or make it smaller. From the end on anyone can call `endLease`; for one that is ended already it does nothing. A rental is made for at most 30 days, and while it runs it may be renewed at any time, to end up to 31 days from then.'),
     p('New rentals are paid through [orders](#/wiki/api/prepare_order), not by a call of your own.')]],
   ['calls','What anyone can call',()=>[
     code(POOL_CALLS,'Pool'),

@@ -11,11 +11,13 @@
 // "Known not to have taken" is never concluded from an error's wording or from a clock of
 // the page. The call's handling must be over (api.mjs handlingEnded), and then the operator
 // is asked what stands under the id: of a wallet's transaction in so many words
-// (get_wallet_submission), of an order or a withdrawal by its name in the portfolio.
+// (get_wallet_submission), of an order or a withdrawal by its name in the portfolio, of a
+// renewal by its name at its rental (get_renewal).
 // Every such question is asked under the session the hand-in was made under, named in the
 // request itself: under another wallet's the operator would truthfully say "nothing".
 // An answer that is not whole, or is about something else, proves nothing: unknown.
 import {ApiError,friendlyError,handlingEnded,operationOutcome,operationRecord,operationWaits,sessionPair,walletIntent} from './api.mjs';
+import {renewalRecord,renewalStanding,renewalTaken} from './renewal.mjs';
 export {walletIntent};
 
 const broken=()=>new ApiError('Invalid operator response',{code:'invalid_response',unknown:true});
@@ -28,8 +30,9 @@ function walletRecord(op,{id,owner,txid}) {
   return operationRecord(op)&&op.id===id&&op.owner===owner&&word(txid)&&op.txid===txid;
 }
 /// What a call that hands something in answers when it took it, for each kind.
-function takenAnswer(kind,result,{owner,operationId,orderId,intentId,txid}) {
+function takenAnswer(kind,result,{owner,operationId,orderId,intentId,txid,lease}) {
   if (!record(result)) return false;
+  if (kind==='renewal') return word(lease)&&renewalRecord(result,{lease,id:intentId});
   if (kind==='wallet') return walletRecord(result,{id:operationId,owner,txid});
   if (kind==='deposit-withdraw') return operationRecord(result)&&result.id===intentId&&(!Object.hasOwn(result,'owner')||result.owner===owner);
   // An order, placed or cancelled: named by its specification.
@@ -52,7 +55,8 @@ export async function walletSubmission(api,{id,owner,txid,session}) {
 /// What stands at the operator under the id of a call whose handling is over:
 /// the operation or the order it left, or null where it left none.
 /// Throws where the operator did not say (then nothing is known).
-async function standing({api,kind,owner,operationId,orderId,intentId,txid,session}) {
+async function standing({api,kind,owner,operationId,orderId,intentId,txid,lease,session}) {
+  if (kind==='renewal') return renewalStanding(api,{lease,id:intentId,session});
   if (kind==='wallet') {
     const said=await walletSubmission(api,{id:operationId,owner,txid,session});
     // Open: not taken, and this page sends it no more.
@@ -97,6 +101,7 @@ export async function actionSubmission(api,{method,id,params,nonce,session}) {
 /// The row of an intent the operator took, by what it answered. An operation the operator
 /// itself does not know the outcome of yet keeps its intent waiting, here as everywhere.
 function taken(ledger,{kind,intentId,txid},result) {
+  if (kind==='renewal') return renewalTaken(ledger,intentId,result);
   if (['wallet','deposit-withdraw'].includes(kind)) {
     if (operationWaits(result)) return ledger.update(intentId,{stage:'unknown',status:'unknown',txid:result.txid||txid});
     return ledger.update(intentId,{stage:'observed',...operationOutcome(result),txid:result.txid||txid});
@@ -105,12 +110,12 @@ function taken(ledger,{kind,intentId,txid},result) {
 }
 /// Hands in what was signed, once: `send()` is the one call that carries it (the page's
 /// own, made as a change under `session`). `kind`: 'wallet' | 'order' | 'deposit-withdraw'
-/// | 'cancel-order'. `session`: the pair the hand-in is made under; what became of it is
+/// | 'cancel-order' | 'renewal' (of the rental `lease`). `session`: the pair the hand-in is made under; what became of it is
 /// asked under that pair only. Returns {outcome:'taken',result} | {outcome:'refused',error}
 /// | {outcome:'unknown',error}; the ledger row is as the outcome says when it returns.
-export async function handIn({api,ledger,kind,intentId,owner,session,send,operationId,orderId,txid}) {
+export async function handIn({api,ledger,kind,intentId,owner,session,send,operationId,orderId,txid,lease}) {
   const under=sessionPair(session?.owner,session?.tag);
-  const about={owner,operationId,orderId,intentId,txid};
+  const about={owner,operationId,orderId,intentId,txid,lease};
   ledger.update(intentId,{stage:'submitting',status:'unknown'});
   const unknown=error=>{ ledger.update(intentId,{stage:'unknown',status:'unknown'});return {outcome:'unknown',error}; };
   let result;
@@ -294,13 +299,16 @@ export function toldNotTaken(done,{state,confirmation,toast,reason=friendlyError
 /// names are kept, never a row or what was signed with it. `text(now)` is the one notice
 /// of them all — a later notice would take the place of an earlier one — or null where
 /// there is nothing to say or the page is another's by now. Their outcome is in their
-/// owner's ledger either way.
+/// owner's ledger either way. `outcomes(now)`: what is known by now of renewals that were
+/// taken (renewal.mjs), to be said by the same page only.
 export function notTakenNotices({owner,epoch,scope}) {
-  const names=[];
+  const names=[],ended=[],same=now=>!!owner&&now?.owner===owner&&now.epoch===epoch&&now.scope===scope;
   return {
+    addOutcomes(rows) { ended.push(...rows||[]); },
+    outcomes(now) { return same(now)?ended:[]; },
     add(rows) { for (const row of rows||[]) names.push(String(row?.summary||'The operation').slice(0,80)); },
     text(now) {
-      if (!names.length||!owner||now?.owner!==owner||now.epoch!==epoch||now.scope!==scope) return null;
+      if (!names.length||!same(now)) return null;
       return names.length===1?names[0]+': the operator did not accept it. Prepare it again.'
         :'The operator did not accept '+names.length+' operations: '+names.join(', ')+'. Prepare them again.';
     }

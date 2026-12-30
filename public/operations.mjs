@@ -2,7 +2,7 @@
 // operation as the operator gives it: its name (the first transaction), what it
 // is, and its steps. The page only draws what it is told; a step it knows
 // nothing about is drawn as unknown, never guessed.
-import {escapeHtml as e,formatUnits as amount,number,duration,dateTimeSeconds as stamp,expectedAt,tronAddress,addressText} from './format.mjs';
+import {escapeHtml as e,formatUnits as amount,number,duration,dateTime,dateTimeSeconds as stamp,expectedAt,tronAddress,addressText} from './format.mjs';
 import {readFailed} from './api.mjs';
 import {newPages,loadPage,checkOperationPage,checkOperation,shownAfter,nextStack,backStack,pager} from './pages.mjs';
 import {requiredMark} from './notifications.mjs';
@@ -12,9 +12,9 @@ import {hasTestFaucet} from './network.mjs';
 import {clearOperatorRole,isOperatorPermissionError} from './operator.mjs';
 
 export const OP_STATUSES=[['failed','Error'],['pending','In progress'],['success','Successful'],['cancelled','Cancelled']];
-export const OP_TYPES=[['mint','TEP purchase'],['redeem','TEP redeem'],['rewards','Rewards claim'],['rent','Energy rental'],['release','Release of a rental'],['deposit','Deposit'],['withdraw','Withdrawal'],['energy','Deposit Energy'],['faucet','Test TRX'],['service','Service']];
+export const OP_TYPES=[['mint','TEP purchase'],['redeem','TEP redeem'],['rewards','Rewards claim'],['rent','Energy rental'],['renew','Renewal'],['release','Release of a rental'],['deposit','Deposit'],['withdraw','Withdrawal'],['energy','Deposit Energy'],['faucet','Test TRX'],['service','Service']];
 // What the owner starts himself, and the releases his deposit pays for, in the order the choice of types shows it.
-const OWN_TYPES=['mint','redeem','rewards','rent','release','deposit','withdraw','energy','faucet'];
+const OWN_TYPES=['mint','redeem','rewards','rent','renew','release','deposit','withdraw','energy','faucet'];
 const TYPE_NAME=Object.fromEntries(OP_TYPES);
 // Where each table is shown and what it asks for.
 export const OP_LISTS={
@@ -213,6 +213,9 @@ export function describeOperation(op) {
     case 'rent':if(s.chain_only===true)return chainRent(s);
       return (s.delivered_energy!=null?number(s.delivered_energy)+' / ':'')+number(s.energy)+' Energy · '+duration(s.lease_seconds)+
       (s.price_sun_per_million_energy_day!=null?' · '+amount(s.price_sun_per_million_energy_day,6,6)+' SUN':'');
+    // The days paid for, the end they lead to and what they cost; the network fee where it is known.
+    case 'renew':return '+'+number(s.added_days)+(String(s.added_days)==='1'?' day':' days')+' · until '+dateTime(s.new_end_ms)+' · '+amount(s.payment_sun,6,6)+' TRX'+
+      (s.fee_sun!=null?' · Network fee '+amount(s.fee_sun,6,6)+' TRX':'');
     // The rental is named as its own row is: by the first digits of its id.
     // The fee it took from the deposit, failed or not; none is told while it is in no block.
     case 'release':return 'Rental '+String(s.order??'').slice(0,8)+(s.fee_sun!=null?' · Network fee '+amount(s.fee_sun,6,6)+' TRX':'');

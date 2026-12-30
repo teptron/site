@@ -30,6 +30,7 @@ screen only what differs from it.
 | `wallet`, `network`, `sign-in-network` | TronLink, and the check that it is on the site's network |
 | `sessions`, `session-flow`, `account-switch` | signing in and out, several accounts in one browser |
 | `signing`, `review`, `action-auth`, `signed-actions`, `wallet-actions` | the texts to sign, the review before a signature, what became of what was signed |
+| `renewal` | making a running rental longer: its form, its price, what became of it |
 | `forms`, `format`, `data`, `tep-value`, `feedback` | input, exact amounts, checks of the server's answers, messages |
 | `own-orders`, `operations`, `lists`, `held-rows`, `pages`, `notifications` | orders and the history of operations |
 | `wiki`, `wiki/*`, `pool-words` | the Wiki page: questions and answers, the API, the contract; words said in several places |
@@ -54,8 +55,8 @@ The session is kept in a cookie that the pages do not read.
 The wallet is TronLink. The pages ask it for the address and for signatures; they
 never ask for a key, and nothing here handles one.
 
-- **Texts**: a sign-in, an Energy order, a withdrawal from the payment balance, the
-  cancelling of an order. The page makes the text of a sign-in itself. The others are
+- **Texts**: a sign-in, an Energy order, the renewal of a rental, a withdrawal from the
+  payment balance, the cancelling of an order. The page makes the text of a sign-in itself. The others are
   prepared by the server; the page builds the text again from its fields and refuses
   to pass on one that differs.
 - **Transactions**: deposits, minting and redeeming TEP, delegating Energy, claiming

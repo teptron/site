@@ -15,6 +15,7 @@ import {loadTestFaucet,checkTestFaucet,reconcileTestTrx} from './faucet.mjs';
 import {createFaucetActions} from './faucet-actions.mjs';
 import {createWalletActions} from './wallet-actions.mjs';
 import {handIn,settleWalletIntents,settleActionIntents,toldNotTaken,notTakenNotices} from './signed-actions.mjs';
+import {createRenewals,settleRenewals,openRenewals,placeRenewal,validatePreparedRenewal,renewalRefusal,RENEW_DEFAULTS} from './renewal.mjs';
 import {composeSignIn,validatePreparedWithdrawal} from './signing.mjs';
 import {workWithFeedback,copyWithFeedback,formError,placeFormError,noticePlace,anchorOf} from './feedback.mjs';
 import {createAccountSwitch} from './account-switch.mjs';
@@ -43,12 +44,12 @@ const state={
   route:'energy',config:null,dashboard:null,portfolio:null,tep:null,active:null,activeError:false,
   isAdmin:false,operator:null,operatorError:null,offline:false,
   owner:null,displayAddress:null,faucet:null,faucetRequest:null,faucetError:null,error:null,toast:null,busy:'Loading…',confirm:null,networkDialog:false,networkError:null,networkWarning:null,networkVerified:false,signingIn:false,
-  orderView:'own',editOrder:null,editLoading:false,accountForm:null,pending:[],
+  orderView:'own',editOrder:null,editLoading:false,accountForm:null,renew:null,pending:[],
   // The public orders that are over, a page at a time, shown under the public book.
   marketDone:newPages(20),
   // The open public orders, a page at a time as well: a busy pool has thousands.
   marketOpen:newPages(20),
-  forms:{rent:{...RENT_DEFAULTS},edit:{...RENT_DEFAULTS},deposit:{amount:''},withdraw:{amount:''},delegate:{amount:''},undelegate:{amount:''},mint:{amount:''},unmint:{amount:''},claim:{amount:''},faucet:{amount:''},'operator-vote':{votes:[{sr:'',count:''}],fee:'30'},'operator-claim-stake':{fee:'30'},'operator-settings':{...SETTING_FORM},'operator-exclusion':{account:''}}
+  forms:{rent:{...RENT_DEFAULTS},edit:{...RENT_DEFAULTS},renew:{...RENEW_DEFAULTS},deposit:{amount:''},withdraw:{amount:''},delegate:{amount:''},undelegate:{amount:''},mint:{amount:''},unmint:{amount:''},claim:{amount:''},faucet:{amount:''},'operator-vote':{votes:[{sr:'',count:''}],fee:'30'},'operator-claim-stake':{fee:'30'},'operator-settings':{...SETTING_FORM},'operator-exclusion':{account:''}}
 };
 initOperations(state);
 const ledger=new IntentLedger();
@@ -80,7 +81,7 @@ const sessionsWatch=createSessionsWatch({state,api,getEpoch:adminEpoch,render,hi
 // it happens, for the session the page is under and whatever section is open (events.mjs).
 const panels=createOperatorWatch({state,readBoard,readTables,readRewards,readJobs,sessions:sessionsWatch,hidden:()=>document.hidden,
   unfinished:()=>ledger.forOwner(state.owner).some(row=>OPERATOR_JOBS.has(row.kind)&&operatorJobFollowed(row)),withBoard:()=>hasPendingOperatorAction(ledger,state.owner)});
-const parts=createParts({state,api,scope:requireScope,render,readMarket,readAccount,readLists,readRole,readWaiting,waits:()=>ledger.unresolved(state.owner).length>0,panels,sessions:sessionsWatch,
+const parts=createParts({state,api,scope:requireScope,render,readMarket,readAccount,readLists,readRole,readWaiting,waits:()=>ledger.unresolved(state.owner).length>0||openRenewals(ledger,state.owner).length>0,panels,sessions:sessionsWatch,
   marketShown:()=>state.route==='energy'&&state.orderView==='market',hidden:()=>document.hidden});
 const refresh=parts.refresh;
 const events=createEvents({api,onLink:live=>{ lists.link(live);parts.link(live); },onResync:parts.resync,onTopics:parts.topics,places:()=>lists.places(),onLists:toldOfLists});
@@ -102,13 +103,14 @@ const operationActions=createOperationActions({state,api:lists,getEpoch:()=>auth
 const orderWindow=createOrderWindow({state,api,getEpoch:()=>authEpoch,render});
 const noteActions=createNoteActions({state,api:lists,storage:(()=>{try{return window.localStorage;}catch{return null;}})(),getEpoch:()=>authEpoch,render});
 const faucetActions=createFaucetActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:()=>authEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
+const renewals=createRenewals({state,api,ledger,working,requireWallet,fresh:()=>freshPool(authEpoch),free:()=>depositTotals(state.portfolio).available,getEpoch:()=>authEpoch,here:()=>here(),newIntent,requestId,render});
 function requestId(kind) { return 'web-'+kind+'-'+randomId(); }
 // The page goes back to a visitor's: its requests are made under no session
 // from now on. What the tab and the browser know of their sessions stays —
 // only a session that is over is forgotten, where that is learnt.
 function clearOwner() {
   api.choose(null);events.follow(null);parts.reset();
-  authEpoch++;clearOperatorRole(state);initOperations(state);state.editOrder=null;state.editLoading=false;state.orderSeen=null;
+  authEpoch++;clearOperatorRole(state);initOperations(state);renewals.close();state.editOrder=null;state.editLoading=false;state.orderSeen=null;
   state.owner=null;state.displayAddress=null;state.faucet=null;state.faucetRequest=null;state.faucetError=null;state.portfolio=null;state.tep=null;state.active=null;state.pending=[];state.confirm=null;state.orderWindow=null;state.accountMenu=false;
   state.notes=null;state.notesOpen=false;
 }
@@ -282,7 +284,10 @@ function sayNotTaken(notices) {
   let scopeNow=null;
   try { scopeNow=requireScope(); } catch {}
   const notTaken=notices?.text({owner:state.owner,epoch:authEpoch,scope:scopeNow});
-  if (notTaken) toast(notTaken,'danger',{duration:15000});
+  // And what became of the renewals that were taken, in the same notice.
+  const ended=notices?.outcomes({owner:state.owner,epoch:authEpoch,scope:scopeNow})||[],good=!notTaken&&ended.every(one=>one.good);
+  const text=[notTaken,...ended.map(one=>one.text)].filter(Boolean).join(' ');
+  if (text) toast(text,good?'success':notTaken?'danger':'warning',{duration:15000});
 }
 // What is the signed-in owner's: a part of the page read when it is told of (parts.mjs). True
 // when all of it was read for the page as it still is: what failed is owed, and read again.
@@ -347,6 +352,10 @@ async function readAccount() {
         // the very action that was signed. One it took is a job from then on, followed
         // with the others by its own reading.
         notices.add(await settleActionIntents({api,ledger,owner,session}).catch(()=>[]));
+        // A renewal without an answer, or without its outcome yet; and the open form of one.
+        const renewed=await settleRenewals({api,ledger,owner,session});
+        notices.add(renewed.notTaken);notices.addOutcomes(renewed.outcomes);
+        if (still()) renewals.read();
         // The tables of the operator's panel are not the owner's: read with the panels.
         // Under the Activity the bell asks what the tables do: once for both.
         // While their changes are told the lists are a part of their own, read when they are told of.
@@ -386,9 +395,9 @@ async function readWaiting() {
     const asksFaucet=hasTestFaucet(state.config)&&rows.some(row=>row.kind==='test_trx'),faucetTurn=asksFaucet?++faucetAsked:0;
     const results=await Promise.allSettled([settleWalletIntents({api,ledger,owner,session}),settleActionIntents({api,ledger,owner,session}),
       asksFaucet?loadTestFaucet(api,ledger,owner,state.config,session?.owner===owner?session:null):null,
-      rows.some(portfolioIntent)?loadPortfolio({state,api,ledger},owner,portfolioNames(state,ledger,owner),still):null]);
-    const [wallets,actions,faucet]=results.map(one=>one.status==='fulfilled'?one.value:null);
-    notices.add(wallets);notices.add(actions);notices.add(faucet?.notTaken);
+      rows.some(portfolioIntent)?loadPortfolio({state,api,ledger},owner,portfolioNames(state,ledger,owner),still):null,settleRenewals({api,ledger,owner,session})]);
+    const [wallets,actions,faucet,,renewed]=results.map(one=>one.status==='fulfilled'?one.value:null);
+    notices.add(wallets);notices.add(actions);notices.add(faucet?.notTaken);notices.add(renewed?.notTaken);notices.addOutcomes(renewed?.outcomes);
     if (requireScope()!==scope) throw new ScopeChanged();
     if (still()) {
       for (const one of results) if (one.status==='rejected'&&one.reason?.status!==401) readFailed(one.reason);
@@ -591,6 +600,11 @@ async function confirmAction() {
         stillOpen();
         parameters={withdrawal,authorization:await wallet.signMessage(message)};
         method='submit_deposit_withdrawal';id=confirmation.intentId+'-submit';
+      } else if (confirmation.kind==='renewal') {
+        const message=validatePreparedRenewal(confirmation.prepared,confirmation.scope);
+        stillOpen();
+        parameters={grant:confirmation.prepared.grant,grant_authorization:await wallet.signMessage(message)};
+        method='place_renewal';id=confirmation.intentId+'-submit';
       } else if (confirmation.kind==='wallet') {
         stillOpen();
         const transaction=await wallet.signTransaction(confirmation.prepared.transaction);
@@ -617,13 +631,17 @@ async function confirmAction() {
     // question about it afterwards: another account chosen meanwhile changes neither.
     const session=api.chosen;
     if (!session||session.owner!==intentOwner) throw new Error('The account changed during signing. The operation was not sent.');
+    const renewal=confirmation.kind==='renewal',once=()=>api.rpc(method,parameters,{id,mutation:true,authorization,session});
     const done=await handIn({api,ledger,kind:confirmation.kind,intentId:confirmation.intentId,owner:intentOwner,session,
-      send:()=>api.rpc(method,parameters,{id,mutation:true,authorization,session}),
+      // A renewal the network is not ready for goes again as it was signed, for as long as it is good.
+      send:renewal?()=>placeRenewal({send:once,expiresAt:Number(parameters.grant.expires_at_ms),state,render,still:()=>epoch===authEpoch&&state.confirm===confirmation}):once,
+      lease:confirmation.scope?.lease,
       operationId:confirmation.prepared?.operation_id,orderId:confirmation.prepared?.grant?.order_id||confirmation.order?.id,
       txid:confirmation.prepared?.transaction?.txID});
     // The account was changed, or another review opened, while it was on its way: its
     // outcome is in its owner's ledger; this page as it is now is told nothing of it.
     if (epoch!==authEpoch||state.confirm!==confirmation||state.owner!==intentOwner) return;
+    if (renewal&&done.outcome==='refused') done.error=new Error(renewalRefusal(done.error));
     // Refused — the operation never began: nothing is kept of it, and the reason is said
     // in the window it was signed from, which can only be closed now. Unknown — taken or
     // not is not known: it is followed under its id until it is, and no reason of a
@@ -634,8 +652,9 @@ async function confirmAction() {
     const result=done.result;
     const cancelled=confirmation.kind==='cancel-order'?cancelNotice(result):null;
     if (cancelled) toast(cancelled.text,cancelled.type,{order:cancelled.order,duration:cancelled.order?15000:8000});
-    else toast(confirmation.kind==='order'?(confirmation.replaces?'The order is changed: the new one took the place of the old. Follow it in the “Private” section.':'The order was accepted by the operator. Follow its execution in the “Private” section.'):'The operation was passed to the operator. The final confirmation will appear in the history.');
+    else toast(confirmation.kind==='order'?(confirmation.replaces?'The order is changed: the new one took the place of the old. Follow it in the “Private” section.':'The order was accepted by the operator. Follow its execution in the “Private” section.'):renewal?'The renewal was accepted. Its result will be told here and under Activity.':'The operation was passed to the operator. The final confirmation will appear in the history.');
     if (confirmation.kind==='order') state.orderView='own';
+    if (renewal) state.forms.renew.days=RENEW_DEFAULTS.days;
     // The change is made: its form under the order closes.
     if (confirmation.replaces) closeEdit();
     await refresh(true);
@@ -679,6 +698,8 @@ async function ticketAction(kind,id) {
 // While the page waits for the wallet, closing the dialog gives the wait up:
 // the wallet may never answer (its window closed by a click elsewhere).
 function abandonWallet() {
+  // Signed and not taken yet: only its going again ends, and what became of it is then asked.
+  if (state.renewalWaiting) return state.renewalWaiting();
   if (!wallet.abandon) return;
   if (state.confirm?.intentId) ledger.drop(state.confirm.intentId);
   state.confirm=null;state.networkDialog=false;state.networkError=null;
@@ -808,6 +829,13 @@ document.addEventListener('click',event=>{
     if (state.accountForm) app.querySelector('form.account-form input')?.focus();
     return;
   }
+  // A rental being renewed: its form under its row, opened and closed by the same button.
+  if (action==='renew') {
+    const open=state.renew?.lease===target.dataset.id;
+    leaveForms();renewals.close();
+    if (open) { render();return; }
+    return renewals.open(target.dataset.id);
+  }
   // Under a row stands one thing: opening the history of an order closes its change.
   if (action==='op-toggle') {
     if (state.editOrder&&operationOrder(state,target.dataset.list,target.dataset.id)===state.editOrder) closeEdit();
@@ -893,6 +921,7 @@ document.addEventListener('input',event=>{
   // An account form is judged at once, from the balances the page already holds: "more than
   // you have" comes and goes with the typing and asks the server nothing.
   if (Object.hasOwn(ACCOUNT_FORMS,form.dataset.form)) { clearTimeout(renderTimer);render();return; }
+  if (form.dataset.form==='renew') { clearTimeout(renderTimer);render();return; }
   if (RENT_FORMS.includes(form.dataset.form)) {
     clearTimeout(renderTimer);renderTimer=setTimeout(render,150);
   }
@@ -942,6 +971,7 @@ function submitForm(form,source) {
   if (RENT_FORMS.includes(kind)) return prepareRent(kind);
   if (kind==='faucet') return faucetActions.prepare();
   if (kind==='withdraw') return prepareWithdraw();
+  if (kind==='renew') return renewals.prepare();
   if (kind==='claim') return prepareRewardClaim(source);
   // What is wrong with the input is said at once, by the pool as it is shown; the action itself
   // is made of the pool as it is now, where it is reckoned from it at all.

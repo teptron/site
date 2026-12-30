@@ -358,15 +358,15 @@ export function operationRecord(op) {
 /// Whether the operator itself does not know yet what became of the recorded operation.
 export function operationWaits(op) { return OPERATION_WAITS.has(op?.status); }
 /// Intents that are not a wallet's own transaction handed in with submit_wallet.
-const NOT_WALLET=new Set(['order','cancel_order','deposit_withdraw','lease_release','test_trx','operator_vote','operator_claim_stake',
+const NOT_WALLET=new Set(['order','cancel_order','deposit_withdraw','lease_release','renewal','test_trx','operator_vote','operator_claim_stake',
   'operator_setting','operator_exclusion','operator_release']);
 /// Whether the row is of a wallet's transaction: it names the operation and its transaction.
 export function walletIntent(row) {
   return !!row&&!NOT_WALLET.has(row.kind)&&typeof row.operationId==='string'&&!!row.operationId&&typeof row.txid==='string'&&!!row.txid;
 }
 /// Whether what became of the row's thing is told by the portfolio, asked by its name: an
-/// order, its cancellation, a withdrawal. A wallet's transaction, a request for test TRX and
-/// an administrator's action are each asked about in so many words.
+/// order, its cancellation, a withdrawal. A wallet's transaction, a renewal, a request for test
+/// TRX and an administrator's action are each asked about in so many words.
 export function portfolioIntent(row) {
   return !!row&&!walletIntent(row)&&(!NOT_WALLET.has(row.kind)||['order','cancel_order','deposit_withdraw'].includes(row.kind));
 }
@@ -431,6 +431,8 @@ export class IntentLedger {
     // An action signed by a proof that the operator is known to have taken: from then on
     // its row is the operator's job, whatever state that job is in.
     if(intent.admitted===true)clean.admitted=true;
+    // A renewal is asked about by its rental, and may be taken until its consent is over.
+    if(clean.kind==='renewal'&&/^[0-9a-f]{64}$/.test(intent.lease)&&Number.isSafeInteger(intent.expiresAt)){clean.lease=intent.lease;clean.expiresAt=intent.expiresAt;}
     if(clean.kind==='operator_vote'&&typeof intent.reasonCode==='string'&&Object.hasOwn(OPERATOR_VOTE_REASONS,intent.reasonCode))clean.reasonCode=intent.reasonCode;
     const action=intent.actionRequest,proof=action?.authorization;
     const expectedMethod={cancel_order:'cancel_order',test_trx:'request_test_trx',operator_vote:'request_operator_vote',operator_claim_stake:'request_operator_claim_stake',operator_setting:'set_operator_setting',operator_exclusion:'request_operator_exclusion',operator_release:'request_operator_release'}[clean.kind];
@@ -465,7 +467,7 @@ export class IntentLedger {
   /// in turns of its own, separately for orders and operations: whatever either holds, every
   /// name is asked within a few asks. Nothing is sent all at once.
   pendingNames(owner,{orders:extra=[]}={},max=20) {
-    const rows=this.forOwner(owner).filter(r=>!ADMIN_KINDS.has(r.kind)&&!settled(r))
+    const rows=this.forOwner(owner).filter(r=>!ADMIN_KINDS.has(r.kind)&&r.kind!=='renewal'&&!settled(r))
       .sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)||(a.id<b.id?-1:a.id>b.id?1:0));
     const blocking=r=>r.stage==='unknown'||r.stage==='submitting';
     const name=id=>typeof id==='string'&&id.length>0&&id.length<=128;
@@ -503,6 +505,8 @@ export class IntentLedger {
     for (const row of this.forOwner(owner)) {
       // Admin actions reconcile by their exact operator-owned status getters.
       if (ADMIN_KINDS.has(row.kind)) continue;
+      // And a renewal by its rental (renewal.mjs).
+      if (row.kind==='renewal') continue;
       if (settled(row)) continue;
       // A wallet's hand-in that waits for its outcome leaves the waiting only by the
       // operator's own word of it (get_wallet_submission), never by this projection.
