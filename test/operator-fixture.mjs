@@ -39,7 +39,7 @@ export function dashboard() {
     maintenance:{policy:{},jobs:[],attempts:'0',last_unstake_at:'1794860000',last_collect_at:'1794860000',completed_counts:{},failed_at:null,last_error:null},
     exit_requests:null,recent_actions:[],operation_counts:{solid:'12',submitted:'1'},limits:{max_fee_limit_sun:'1000000000',max_vote_targets:'30',
       minimum_price_sun_per_million_energy_day:'35000000',
-      rental_terms:{recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',fee_cover_permille:'50',stake_headroom_permille:'10',price_wait_seconds:'86400',max_active_orders:'10000'},
+      rental_terms:{recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000',stake_headroom_permille:'10',price_wait_seconds:'86400',max_active_orders:'10000'},
       reward_policy:{reward_holders_permille:'300',reward_operator_permille:'700'},
       session_terms:{session_idle_seconds:'86400',sessions_per_wallet:'10',session_history_rows:'1000'}}};
 }

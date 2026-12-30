@@ -31,8 +31,8 @@ test('the dashboard is taken whole: a part that is missing is a fault, a number 
   value.rewards={...value.rewards,contract:'41'+'77'.repeat(20),accrued_all_sun:'1',taken_all_sun:'1',unshared_sun:'1',scheduled_sun:'10',schedule};
   value.rewards={...value.rewards,period_seconds:86400,snapshot_time_ms:1};
   told(data=>checkDashboard(data,config),value,['revision','minimum_price_sun_per_million_energy_day','rental_terms',
-    ...under('rental_terms',['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','fee_cover_permille','stake_headroom_permille']),
-    ...under('fill_cost',['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','cover_permille','first_cost_sun','next_cost_sun']),
+    ...under('rental_terms',['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','stake_headroom_permille']),
+    ...under('fill_cost',['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun']),
     'reward_policy',...under('reward_policy',['reward_holders_permille','reward_operator_permille']),
     'rewards','rewards.source_available','exit_schedule.steps','exit_schedule.waiting','exit_schedule.waiting.0.epoch','exit_schedule.waiting.0.missing_sun','tep.apy','tep.apy.status','tep.apy_days',...under('tep.apy_days.0',['date_ms','percent','growth_percent','rental_percent']),...under('tep.nav',['numerator_sun','denominator_units','one_tep_units','one_tep_sun'])],
     ['fill_cost','unstake_delay_days','exit_schedule','exit_schedule.waiting.0.ready_at_ms','tep.apy.percent','rewards.contract','rewards.period_seconds','rewards.snapshot_time_ms','rewards.schedule','rewards.accrued_all_sun','rewards.taken_all_sun','rewards.unshared_sun']);

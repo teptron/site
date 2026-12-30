@@ -15,7 +15,7 @@ export const ESTIMATE_CHANGED='The rate has changed. Nothing was signed: check t
 export const NO_ESTIMATE='Could not get a positive TEP estimate. Nothing was signed. Refresh the pool state.';
 export const ESTIMATE_UNKNOWN='The estimate is not known at the moment. Nothing was signed. Try again in a moment.';
 export const REVIEW_CLOSED='Confirmation cancelled. The operation was not sent.';
-const SHOWN=['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','min_part_energy','fee_cover_permille'];
+const SHOWN=['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds'];
 
 /// Whether the pool would make the same order of the same form now. The limit
 /// of stake follows the network's whole stake, which moves with every block:

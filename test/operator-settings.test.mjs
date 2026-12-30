@@ -9,10 +9,10 @@ import {checkDashboard} from '../public/data.mjs';
 import {WEB_ACTION_METHODS} from '../public/signing.mjs';
 import {OWNER,CONFIG,dashboard,authorizing,NONCE} from './operator-fixture.mjs';
 import {SAID} from './whole-fixture.mjs';
-const PRICE='minimum_price_sun_per_million_energy_day',ENERGY='min_order_energy',FIRST='first_fill_energy',COVER='fee_cover_permille',PART='min_part_energy';
-const ALL=[PRICE,ENERGY,'min_lease_seconds','max_active_orders','price_wait_seconds',PART,FIRST,'next_fill_energy',COVER,'stake_headroom_permille','reward_holders_permille',
+const PRICE='minimum_price_sun_per_million_energy_day',ENERGY='min_order_energy',FIRST='first_fill_energy',AMOUNT='discount_amount_permille',FULL='discount_full_amount_sun',TERM='discount_term_permille',DAYS='discount_full_term_seconds',PART='min_part_energy';
+const ALL=[PRICE,ENERGY,'min_lease_seconds','max_active_orders','price_wait_seconds',PART,FIRST,'next_fill_energy',AMOUNT,FULL,TERM,DAYS,'stake_headroom_permille','reward_holders_permille',
   'session_idle_seconds','sessions_per_wallet','session_history_rows'];
-const TERMS={recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',fee_cover_permille:'50',stake_headroom_permille:'10',price_wait_seconds:'86400',max_active_orders:'10000'};
+const TERMS={recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000',stake_headroom_permille:'10',price_wait_seconds:'86400',max_active_orders:'10000'};
 function ledger() {
   const data=new Map(),l=new IntentLedger({getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)});
   l.setScope(CONFIG);return l;
@@ -59,17 +59,17 @@ test('each setting is typed in its own unit and travels as the integer the opera
   assert.deepEqual(terms(PRICE,'0'),{setting:PRICE,value:'0'});
   assert.deepEqual(terms(ENERGY,'65000'),{setting:ENERGY,value:'65000'});
   assert.deepEqual(terms(FIRST,'97000'),{setting:FIRST,value:'97000'});
-  assert.deepEqual(terms(COVER,'5'),{setting:COVER,value:'50'});
-  assert.deepEqual(terms(COVER,'7.5'),{setting:COVER,value:'75'});
-  assert.deepEqual(terms(COVER,'0'),{setting:COVER,value:'0'});
-  assert.deepEqual(terms(COVER,'100'),{setting:COVER,value:'1000'});
+  assert.deepEqual(terms(TERM,'5'),{setting:TERM,value:'50'});
+  assert.deepEqual(terms(AMOUNT,'7.5'),{setting:AMOUNT,value:'75'});
+  assert.deepEqual(terms(AMOUNT,'0'),{setting:AMOUNT,value:'0'});
+  assert.deepEqual(terms(TERM,'50'),{setting:TERM,value:'500'});
   // The room in an order's stake limit: percent of the stake, up to ten times it.
   assert.deepEqual(terms('stake_headroom_permille','1'),{setting:'stake_headroom_permille',value:'10'});
   assert.deepEqual(terms('stake_headroom_permille','100'),{setting:'stake_headroom_permille',value:'1000'});
   assert.throws(()=>terms('stake_headroom_permille','1000.1'),/from 0 to 1000%/);
   for(const [id,text] of [[PRICE,''],[PRICE,'-1'],[PRICE,'1e3'],[PRICE,'1,5'],[PRICE,'0.0000001'],[PRICE,'18446744073710'],
     [ENERGY,'0'],[ENERGY,'1.5'],[ENERGY,'abc'],[ENERGY,'18446744073709551616'],[FIRST,'0'],[FIRST,'10000001'],[FIRST,'5k'],
-    [COVER,'100.1'],[COVER,'7.25'],[COVER,'-1'],[COVER,'']])
+    [TERM,'50.1'],[AMOUNT,'7.25'],[AMOUNT,'-1'],[TERM,''],[FULL,'0'],[DAYS,'31']])
     assert.throws(()=>terms(id,text),id+' '+text);
   // The holders' part of a payment may be nothing or all of it.
   assert.deepEqual(terms('reward_holders_permille','30'),{setting:'reward_holders_permille',value:'300'});
@@ -113,16 +113,18 @@ test('the value in force is shown the way it is typed',()=>{
   assert.equal(shown('price_wait_seconds'),'1 day');
   assert.equal(settingShown(panel('0',{...TERMS,price_wait_seconds:'0'}),settingById('price_wait_seconds')),'No wait');
   assert.equal(shown(FIRST),'97,000 Energy');
-  assert.equal(shown(COVER),'5% of the payment');
+  assert.deepEqual([shown(AMOUNT),shown(FULL),shown(TERM),shown(DAYS)],['1% of the price','1,000 TRX','1% of the price','30 days']);
   assert.equal(settingShown(panel('0'),settingById(PRICE)),'Not set');
-  assert.equal(settingShown(panel('0',{...TERMS,fee_cover_permille:'75'}),settingById(COVER)),'7.5% of the payment');
-  assert.equal(settingShown(panel('0',{...TERMS,fee_cover_permille:'0'}),settingById(COVER)),'Never');
+  assert.equal(settingShown(panel('0',{...TERMS,discount_term_permille:'75'}),settingById(TERM)),'7.5% of the price');
+  assert.equal(settingShown(panel('0',{...TERMS,discount_amount_permille:'0'}),settingById(AMOUNT)),'None');
   // The empty field of a setting shows the value in force as it would be typed, not an example.
   const hint=(id,p=panel())=>settingHint(p,settingById(id));
   assert.equal(hint(PRICE),'35');assert.equal(hint(PRICE,panel('45160000')),'45.16');assert.equal(hint(PRICE,panel('0')),'0');
   assert.equal(hint(ENERGY),'30000');assert.equal(hint(PART),'20000');assert.equal(hint(FIRST),'97000');
   assert.equal(hint('min_lease_seconds'),'1440');assert.equal(hint('max_active_orders'),'10000');
-  assert.equal(hint(COVER),'5');assert.equal(hint(COVER,panel('0',{...TERMS,fee_cover_permille:'75'})),'7.5');
+  assert.deepEqual([AMOUNT,FULL,TERM,DAYS].map(id=>hint(id)),['1','1000','1','30']);assert.equal(hint(TERM,panel('0',{...TERMS,discount_term_permille:'75'})),'7.5');
+  assert.deepEqual([[AMOUNT,'0.5'],[FULL,'1500.5'],[DAYS,'10']].map(([id,text])=>settingById(id).parse(text)),['5','1500500000','864000']);
+  for (const [id,text] of [[AMOUNT,'50.1'],[TERM,'0.05'],[FULL,'0'],[DAYS,'0'],[DAYS,'31'],[DAYS,'1.5']]) assert.throws(()=>settingById(id).parse(text),id+' '+text);
   const page=renderOperatorPage({owner:OWNER,isAdmin:true,route:'operator',operatorTab:'settings',operator:panel('45000000',{...TERMS,min_order_energy:'150000',min_part_energy:'50000'}),config:{...CONFIG},forms:forms(),operatorIntents:[]});
   assert.match(page,/<input id="setting-minimum_price_sun_per_million_energy_day"[^>]*value=""[^>]*placeholder="45"/);
   assert.match(page,/<input id="setting-min_order_energy"[^>]*placeholder="150000"/);
@@ -179,9 +181,9 @@ test('a value changed since the review was opened goes back to it with the value
 });
 
 test('a value already in force is not asked for again, and a wrong answer is not taken for success',async()=>{
-  const same=fixture();same.state.forms['operator-settings'][COVER]='5';
+  const same=fixture();same.state.forms['operator-settings'][TERM]='1';
   // What is wrong with a value names its row, so it is shown beside that field.
-  await assert.rejects(same.actions.prepare(COVER),error=>/already in force/.test(error.message)&&error.field===COVER);
+  await assert.rejects(same.actions.prepare(TERM),error=>/already in force/.test(error.message)&&error.field===TERM);
   assert.equal(same.state.confirm,undefined);
   await assert.rejects(same.actions.prepare(FIRST),error=>/enter the new value/.test(error.message)&&error.field===FIRST);
   await assert.rejects(same.actions.prepare('short_lease_floor_permille'),/Unknown setting/);
@@ -229,10 +231,10 @@ test('Settings is a tab of the operator page with a row and an Update for every 
   const html=renderOperatorPage(state);
   assert.match(html,/data-tab="settings" class="active">Settings/);
   assert.ok(html.includes('<thead><tr><th>Config Description</th><th>Value</th><th>New Value</th><th>Update</th></tr></thead>'));
-  assert.equal(html.match(/<tr><td>/g).length,14);
-  assert.equal(html.match(/data-form="operator-settings"/g).length,14);
+  assert.equal(html.match(/<tr><td>/g).length,17);
+  assert.equal(html.match(/data-form="operator-settings"/g).length,17);
   // Update asks for a signature and looks like every button that does.
-  assert.equal(html.match(/<button type="submit" class="button primary">Update<\/button>/g).length,14);
+  assert.equal(html.match(/<button type="submit" class="button primary">Update<\/button>/g).length,17);
   // The Energy of an execution is typed and sent as it is, within what the operator takes.
   assert.deepEqual(settingTerms(settingById('first_fill_energy'),'120000'),{setting:'first_fill_energy',value:'120000'});
   assert.throws(()=>settingTerms(settingById('next_fill_energy'),'0'),/from 1 to 10,000,000/);
@@ -246,13 +248,13 @@ test('Settings is a tab of the operator page with a row and an Update for every 
   assert.ok(html.includes('<strong>35 SUN per 1 Energy per day</strong>'));
   assert.ok(html.includes('<strong>30,000 Energy</strong>'));
   assert.ok(html.includes('<strong>97,000 Energy</strong>'));
-  assert.ok(html.includes('<strong>5% of the payment</strong>'));
+  assert.ok(html.includes('<strong>1% of the price</strong>'));
   assert.ok(html.includes('Shortest rental')&&html.includes('<strong>1 day</strong>'));
   assert.ok(html.includes('Open orders at once')&&html.includes('<strong>10,000 orders</strong>'));
   assert.ok(!html.includes('price of a day')&&!html.includes('short_lease'));
   assert.match(html,/name="min_order_energy" value="65000"/);
   // While something is being sent no row can be submitted.
-  assert.equal(renderOperatorPage({...state,busy:'x'}).match(/class="button primary" disabled>Update/g).length,14);
+  assert.equal(renderOperatorPage({...state,busy:'x'}).match(/class="button primary" disabled>Update/g).length,17);
   // The settings are on their own tab only: the state tab has no such form.
   const overview=renderOperatorPage({...state,operatorTab:'overview'});
   assert.ok(!overview.includes('operator-settings')&&!overview.includes('Minimum price'));

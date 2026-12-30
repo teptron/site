@@ -137,7 +137,10 @@
            "min_lease_seconds": "86400",
            "min_order_energy": "65000",
            "min_part_energy": "32000",
-           "fee_cover_permille": "50",
+           "discount_amount_permille": "10",
+           "discount_full_amount_sun": "1000000000",
+           "discount_term_permille": "10",
+           "discount_full_term_seconds": "2592000",
            "stake_headroom_permille": "10"
           },
           "fill_cost": {
@@ -145,8 +148,7 @@
            "next_cost_sun": "6800000",
            "first_fee_limit_sun": "10670000",
            "next_fee_limit_sun": "7480000",
-           "network_fee_sun": "640000",
-           "cover_permille": "50"
+           "network_fee_sun": "640000"
           },
           "unstake_delay_days": "14",
           "reward_policy": {
@@ -1065,11 +1067,14 @@
            "lease_seconds": "86400",
            "price_sun_per_million_energy_day": "60000000",
            "payment_budget_sun": "12000000",
-           "fee_budget_sun": "10710000",
+           "fee_budget_sun": "11310000",
            "max_fee_limit_sun": "10670000",
            "max_target_sun": "10662000000",
            "min_part_energy": "100000",
-           "fee_cover_permille": "50",
+           "discount_amount_permille": "10",
+           "discount_full_amount_sun": "1000000000",
+           "discount_term_permille": "10",
+           "discount_full_term_seconds": "2592000",
            "expires_at_ms": 1802591998000
           }
          }
@@ -1095,11 +1100,14 @@
             "lease_seconds": "86400",
             "price_sun_per_million_energy_day": "60000000",
             "payment_budget_sun": "12000000",
-            "fee_budget_sun": "10710000",
+            "fee_budget_sun": "11310000",
             "max_fee_limit_sun": "10670000",
             "max_target_sun": "10662000000",
             "min_part_energy": "100000",
-            "fee_cover_permille": "50",
+            "discount_amount_permille": "10",
+            "discount_full_amount_sun": "1000000000",
+            "discount_term_permille": "10",
+            "discount_full_term_seconds": "2592000",
             "expires_at_ms": "1802591998000",
             "signature_scheme": "tip191_utf8_v1"
            },
@@ -1256,7 +1264,10 @@
              "min_lease_seconds": "86400",
              "min_order_energy": "65000",
              "min_part_energy": "32000",
-             "fee_cover_permille": "50",
+             "discount_amount_permille": "10",
+             "discount_full_amount_sun": "1000000000",
+             "discount_term_permille": "10",
+             "discount_full_term_seconds": "2592000",
              "stake_headroom_permille": "10"
             },
             "fill_cost": {
@@ -1264,8 +1275,7 @@
              "next_cost_sun": "6800000",
              "first_fee_limit_sun": "10670000",
              "next_fee_limit_sun": "7480000",
-             "network_fee_sun": "640000",
-             "cover_permille": "50"
+             "network_fee_sun": "640000"
             },
             "unstake_delay_days": "14",
             "reward_policy": {
@@ -1428,7 +1438,7 @@
               "expiry": 1800086400,
               "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0",
               "paid_parts": 1,
-              "payment_sun": "12000000",
+              "payment_sun": "11994560",
               "status": "leased"
              }
             ],
@@ -1459,7 +1469,7 @@
               "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
               "time_ms": 1799913600000,
               "delta_sun": "10556000000",
-              "payment_sun": "12000000",
+              "payment_sun": "11994560",
               "effective_expiry": 1800086400,
               "status": "leased"
              }
@@ -1489,7 +1499,7 @@
               "delta_sun": "10556000000",
               "expiry": 1800086400,
               "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
-              "payment_sun": "12000000"
+              "payment_sun": "11994560"
              }
             ],
             "next_cursor": null,
@@ -1580,9 +1590,9 @@
              "deposits": {
               "41de90517ab1de90517ab1de90517ab1de90517ab1": {
                "balanceSun": "110000000",
-               "reserved_sun": "22710000",
+               "reserved_sun": "23310000",
                "withdrawing_sun": "0",
-               "available_sun": "87290000"
+               "available_sun": "86690000"
               }
              },
              "deposit_energy": {
@@ -1704,7 +1714,7 @@
               "at_ms": "1800000001000",
               "stage": "admission",
               "status": "active",
-              "message": "Order accepted; reserved 22.71 TRX — 12 TRX for Energy and 10.71 TRX for network fees.",
+              "message": "Order accepted; reserved 23.31 TRX — 12 TRX for Energy and 11.31 TRX for network fees.",
               "error": null,
               "txid": null,
               "block_number": null,
@@ -1729,13 +1739,13 @@
               "lease_seconds": 86400,
               "price_sun_per_million_energy_day": 60000000,
               "budget_sun": 12000000,
-              "fee_reserve_sun": 10710000,
+              "fee_reserve_sun": 11310000,
               "expires_at_ms": 1802591998000
              },
              "status": "active",
              "remaining_energy": 100000,
              "remaining_budget_sun": 12000000,
-             "remaining_fee_sun": 10710000,
+             "remaining_fee_sun": 11310000,
              "created_at_ms": 1800000001000
             }
            ]
@@ -1776,8 +1786,8 @@
             "deposits": {
              "41de90517ab1de90517ab1de90517ab1de90517ab1": {
               "balanceSun": "110000000",
-              "reserved_sun": 22710000,
-              "available_sun": 87290000
+              "reserved_sun": 23310000,
+              "available_sun": 86690000
              }
             }
            }
@@ -1802,13 +1812,13 @@
                 "lease_seconds": 86400,
                 "price_sun_per_million_energy_day": 60000000,
                 "budget_sun": 12000000,
-                "fee_reserve_sun": 10710000,
+                "fee_reserve_sun": 11310000,
                 "expires_at_ms": 1802591998000
                },
                "status": "active",
                "remaining_energy": 100000,
                "remaining_budget_sun": 12000000,
-               "remaining_fee_sun": 10710000,
+               "remaining_fee_sun": 11310000,
                "created_at_ms": 1800000001000
               }
              }
@@ -1950,11 +1960,14 @@
              "lease_seconds": "86400",
              "price_sun_per_million_energy_day": "60000000",
              "payment_budget_sun": "12000000",
-             "fee_budget_sun": "10710000",
+             "fee_budget_sun": "11310000",
              "max_fee_limit_sun": "10670000",
              "max_target_sun": "10662000000",
              "min_part_energy": "100000",
-             "fee_cover_permille": "50",
+             "discount_amount_permille": "10",
+             "discount_full_amount_sun": "1000000000",
+             "discount_term_permille": "10",
+             "discount_full_term_seconds": "2592000",
              "expires_at_ms": "1802591998000",
              "signature_scheme": "tip191_utf8_v1"
             },
@@ -1962,7 +1975,7 @@
             "signature_scheme": "tip191_utf8_v1",
             "signing_mode": "utf8",
             "receiver_defaulted": true,
-            "signing_message": "TEP standing energy order UTF-8 v2\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 10710000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\nfee_cover_permille: 50\nexpires_at_ms: 1802591998000"
+            "signing_message": "TEP standing energy order UTF-8 v3\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nexpires_at_ms: 1802591998000"
            }
           }
          },
@@ -1980,13 +1993,13 @@
              "lease_seconds": 86400,
              "price_sun_per_million_energy_day": 60000000,
              "budget_sun": 12000000,
-             "fee_reserve_sun": 10710000,
+             "fee_reserve_sun": 11310000,
              "expires_at_ms": 1802591998000
             },
             "status": "active",
             "remaining_energy": 100000,
             "remaining_budget_sun": 12000000,
-            "remaining_fee_sun": 10710000,
+            "remaining_fee_sun": 11310000,
             "created_at_ms": 1800000001000
            }
           }
@@ -2005,13 +2018,13 @@
              "lease_seconds": 86400,
              "price_sun_per_million_energy_day": 60000000,
              "budget_sun": 12000000,
-             "fee_reserve_sun": 10710000,
+             "fee_reserve_sun": 11310000,
              "expires_at_ms": 1802591998000
             },
             "status": "cancelled",
             "remaining_energy": 100000,
             "remaining_budget_sun": 12000000,
-            "remaining_fee_sun": 10710000,
+            "remaining_fee_sun": 11310000,
             "created_at_ms": 1800000001000
            }
           }
@@ -2077,7 +2090,7 @@
             },
             "signature_scheme": "tip191_utf8_v1",
             "signing_mode": "utf8",
-            "withdrawable_sun": "87290000",
+            "withdrawable_sun": "86690000",
             "network_fee_sun": "0",
             "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
            }
@@ -2471,7 +2484,28 @@
        "null"
       ]
      },
-     "fee_cover_permille": {
+     "discount_amount_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_term_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_term_seconds": {
       "type": [
        "string",
        "integer",
@@ -2520,13 +2554,6 @@
       ]
      },
      "network_fee_sun": {
-      "type": [
-       "string",
-       "integer",
-       "null"
-      ]
-     },
-     "cover_permille": {
       "type": [
        "string",
        "integer",
@@ -6580,7 +6607,28 @@
        "null"
       ]
      },
-     "fee_cover_permille": {
+     "discount_amount_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_term_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_term_seconds": {
       "type": [
        "string",
        "integer",
@@ -6678,7 +6726,7 @@
        },
        "payment_budget_sun": {
         "$ref": "#/components/schemas/Amount",
-        "description": "The most the Energy may cost"
+        "description": "The most the Energy may cost: at least its price and one SUN for each part after the first"
        },
        "fee_budget_sun": {
         "$ref": "#/components/schemas/Amount",
@@ -6696,9 +6744,21 @@
         "$ref": "#/components/schemas/Amount",
         "description": "The least that may be delivered at once; as much as `energy` for one delivery"
        },
-       "fee_cover_permille": {
+       "discount_amount_permille": {
         "$ref": "#/components/schemas/Amount",
-        "description": "`rental_terms.fee_cover_permille` of the dashboard"
+        "description": "`rental_terms.discount_amount_permille` of the dashboard"
+       },
+       "discount_full_amount_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "`rental_terms.discount_full_amount_sun` of the dashboard"
+       },
+       "discount_term_permille": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "`rental_terms.discount_term_permille` of the dashboard"
+       },
+       "discount_full_term_seconds": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "`rental_terms.discount_full_term_seconds` of the dashboard"
        },
        "expires_at_ms": {
         "type": "integer",
@@ -6726,7 +6786,10 @@
        "max_fee_limit_sun",
        "max_target_sun",
        "min_part_energy",
-       "fee_cover_permille",
+       "discount_amount_permille",
+       "discount_full_amount_sun",
+       "discount_term_permille",
+       "discount_full_term_seconds",
        "expires_at_ms",
        "signature_scheme"
       ],

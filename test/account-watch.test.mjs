@@ -223,7 +223,7 @@ test('an answer that is not whole changes nothing on the page, and is asked for 
     assert.match(p.html,worth(2),path);
   }
   // The dashboard the same.
-  for (const path of ['revision','tep.nav.numerator_sun','rental_terms.fee_cover_permille']) {
+  for (const path of ['revision','tep.nav.numerator_sun','rental_terms.discount_amount_permille']) {
     const whole=p.dashboard;
     p.dashboard=less({...whole,revision:15,tep:{...whole.tep,nav:nav('3000000')}},path);
     p.move(5000);await p.told('pool');

@@ -67,6 +67,21 @@ test('the OpenAPI names only what it has, and the example of each method is as i
   const {signature,...handed}=example('submit_wallet').asked.transaction,prepared=example('prepare_wallet').said;
   assert.deepEqual([handed,example('submit_wallet').asked.operation_id],[prepared.transaction,prepared.operation_id]);
   assert.equal(createHash('sha256').update(Buffer.from(handed.raw_data_hex,'hex')).digest('hex'),handed.txID);
+  // One order through all of them: signed, placed, held, told, delivered and paid less its discount.
+  const {signature_scheme,...terms}=example('prepare_order').asked,{grant}=example('prepare_order').said,placed=example('place_order');
+  for (const [key,value] of Object.entries(terms)) assert.equal(String(grant[key]),String(value),key);
+  assert.deepEqual(placed.asked.grant,grant);
+  const costs=Number(terms.payment_budget_sun),fees=Number(terms.fee_budget_sun),held=23310000;
+  assert.deepEqual([costs,fees,costs+fees],[12000000,11310000,held]);
+  for (const view of [placed.said,example('get_orders').said[0],example('get_events').said.events[0].data,example('cancel_order').said])
+    assert.deepEqual([view.spec.energy,view.spec.budget_sun,view.spec.fee_reserve_sun,view.remaining_budget_sun,view.remaining_fee_sun],[Number(terms.energy),costs,fees,costs,fees]);
+  const portfolio=example('get_portfolio').said,wallet=Object.values(portfolio.account.deposits)[0],short=Object.values(example('get_account').said.deposits)[0];
+  assert.equal(portfolio.orders[0].remaining_budget_sun,terms.payment_budget_sun);
+  for (const of of [wallet,short]) assert.deepEqual([Number(of.reserved_sun),Number(of.available_sun)],[held,Number(of.balanceSun)-held]);
+  assert.equal(example('prepare_deposit_withdrawal').said.withdrawable_sun,wallet.available_sun);
+  assert.equal(example('get_order_history').said.events[0].message,'Order accepted; reserved 23.31 TRX — 12 TRX for Energy and 11.31 TRX for network fees.');
+  // 12 of 1000 TRX and a day of thirty, each of one percent: 1,440 and 4,000 SUN off.
+  for (const row of [lease,example('get_active_delegation_parts').said.rows[0],example('get_delegation_history').said.rows[0]]) assert.equal(row.payment_sun,String(costs-1440-4000));
   // The proof of an action whole, or not at all.
   const cancel=METHODS.cancel_order.request(),proof=cancel.authorization,refused=(authorization,why)=>assert.throws(()=>fits(all.call_cancel_order,{...cancel,authorization},'cancel'),why);
   refused({},/lacks/);refused({...proof,more:1},/knows no more/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {RENT_DEFAULTS,NO_RENTAL_TERMS,editForm,orderEditable,rentDuration,rentQuote,rentalPayment,rentalTerms,chargedTime,rentStart,rentalFeeCaps,fillCost,feesBorne,feesEstimate,rentTerms,validatePreparedOrder} from '../public/forms.mjs';
+import {RENT_DEFAULTS,NO_RENTAL_TERMS,editForm,orderEditable,rentDuration,rentQuote,rentalPayment,rentalTerms,chargedTime,rentStart,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,rentTerms,validatePreparedOrder} from '../public/forms.mjs';
 import {renderApp,renderRentQuote,releaseChart,orderPayment,sliderDays,depositShortfall,rentShortfall,POOL_CALL} from '../public/views.mjs';
 import {ORDER_SIGNATURE_SCHEME,orderSigningMessage} from '../public/signing.mjs';
 import {checkCompletedBook} from '../public/data.mjs';
@@ -313,66 +313,65 @@ test('the reserve is counted for the parts the least part allows',()=>{
   for (const c of cases) {
     const typed=form({energy:c.energy,duration:c.lease_days,price:(Number(c.price)/1e6).toFixed(6),max_fills:String(c.max_fills)});
     const quote=rentQuote(typed,null,{recovery_seconds:c.recovery_seconds,min_lease_seconds:'1',min_order_energy:'1',min_part_energy:'1'});
-    const paid=fillCost({fill_cost:c.fill_cost}),fees=rentalFeeCaps(typed,BigInt(quote.max_fills),paid,quote.min_part_payment_sun);
+    const paid=fillCost({fill_cost:c.fill_cost}),fees=rentalFeeCaps(typed,BigInt(quote.max_fills),paid);
     assert.deepEqual({least:quote.min_part_energy,parts:quote.max_fills,payment:quote.payment_budget_sun,...fees,
-      borne:feesBorne(paid,quote.estimated_payment_sun,quote.max_fills)},
+      discount:discountOf(rentalDiscount({rental_terms:c.discount}),quote.estimated_payment_sun,quote.lease_seconds,quote.max_fills)},
     {least:c.min_part_energy,parts:c.parts,payment:c.payment_budget_sun,fee_budget_sun:c.fee_budget_sun,
-      max_fee_limit_sun:c.max_fee_limit_sun,borne:c.fees_borne_sun},c.name);
+      max_fee_limit_sun:c.max_fee_limit_sun,discount:c.discount_sun},c.name);
   }
+});
+test('the discount grows with the payment and with the period, and each part has its own',()=>{
+  const TRX=1000000,day=86400,off={discount_amount_permille:'10',discount_full_amount_sun:String(1000*TRX),discount_term_permille:'10',discount_full_term_seconds:String(30*day)};
+  // The payment of a part and its days, by hand: 1% whole at 1000 TRX and 1% whole at thirty days.
+  for (const [trx,days,parts,sun] of [[1000,30,1,20*TRX],[5000,30,1,100*TRX],[500,30,1,7500000],[1000,10,1,13333333],[66,1,1,65560],[0,30,1,0],
+    // The same 1000 TRX in ten parts: the share for the period stays, that for the amount is a tenth.
+    [1000,30,10,11*TRX]])
+    assert.equal(discountOf(off,String(trx*TRX),String(days*day),parts),String(sun),[trx,days,parts].join(' '));
+  assert.deepEqual(rentalDiscount({rental_terms:{...TERMS,...off}}),off);
+  for (const bad of [{discount_amount_permille:'491'},{discount_full_amount_sun:'0'},{discount_full_term_seconds:'0'},{discount_term_permille:undefined}])
+    assert.throws(()=>rentalDiscount({rental_terms:{...off,...bad}}),JSON.stringify(bad));
+  // The order is signed with the four numbers as the pool has them.
+  const terms=rentTerms(form(),{...dashboard,rental_terms:{...TERMS,...off}},config,owner);
+  for (const key of Object.keys(off)) assert.equal(terms[key],off[key],key);
 });
 test('the fee reserve left empty is what the executions cost, as the pool says it',()=>{
   // 97 000 and 68 000 Energy at 100 SUN and a tenth more; 640 bytes of Bandwidth each.
-  const COST={first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000',cover_permille:'0',first_cost_sun:'9700000',next_cost_sun:'6800000'};
+  const COST={first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000',first_cost_sun:'9700000',next_cost_sun:'6800000'};
   // Not known: before the dashboard has come, and while the network's prices are not.
   assert.equal(fillCost(null),null);assert.equal(fillCost({fill_cost:null}),null);
   assert.deepEqual(fillCost({fill_cost:cost()}),COST);
-  // The pool bears the network fees of an execution up to its part of what the execution pays: 5% here.
-  // The fees are the Energy without the margin and the Bandwidth: 9.7 + 0.64 TRX the first time, 6.8 + 0.64 after.
-  const SAYS={...COST,cover_permille:'50',first_cost_sun:'9700000',next_cost_sun:'6800000'};
-  const BEARS=fillCost({fill_cost:SAYS});
-  assert.equal(BEARS.cover_permille,'50');assert.equal(BEARS.first_cost_sun,'9700000');
-  assert.throws(()=>fillCost({fill_cost:{...SAYS,cover_permille:'1001'}}),/invalid cost/);
-  assert.throws(()=>fillCost({fill_cost:{...SAYS,first_cost_sun:'10670001'}}),/invalid cost/);
-  // A small order is relieved of 5% of its payment, a large one of all its fees.
-  assert.equal(feesBorne(BEARS,'100000000',1),'5000000');
-  assert.equal(feesBorne(BEARS,'206800000',1),'10340000');assert.equal(feesBorne(BEARS,'900000000',1),'10340000');
-  // Three even executions of 300 TRX: 100 TRX each, 5 TRX off each. Of 900 TRX: all the fees, 10.34 + 2 × 7.44.
-  assert.equal(feesBorne(BEARS,'300000000',3),'15000000');assert.equal(feesBorne(BEARS,'900000000',3),'25220000');
-  assert.equal(feesBorne(fillCost({fill_cost:COST}),'999999999999',1),'0');assert.equal(feesBorne(null,'999999999999',1),'0');
-  assert.equal(feesBorne(fillCost({fill_cost:{...SAYS,cover_permille:'0'}}),'999999999999',1),'0');
-  // The form says how much, under the reserve; a pool that bears nothing says nothing.
-  const page=cost=>renderApp(state({dashboard:{...dashboard,rental_terms:TERMS,fill_cost:cost},
+  assert.throws(()=>fillCost({fill_cost:{...COST,first_cost_sun:'10670001'}}),/invalid cost/);
+  // The form says the discount: of 150 TRX for a day 1% by 150 of 1000 TRX and 1% by one day of thirty.
+  const OFF={...TERMS,discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'};
+  const page=(cost,terms=OFF)=>renderApp(state({dashboard:{...dashboard,rental_terms:terms,fill_cost:cost},
     forms:{rent:form({energy:'300000',duration:'1',max_fills:'1',price:'500'}),mint:{},unmint:{},deposit:{},faucet:{}}}));
-  // 300 000 Energy for a day at 500 SUN is 150 TRX: 7.5 TRX of its fees.
-  // It stands in brackets beside the reserve the fees are debited from: 10.67 + 0.64 TRX for the one execution.
   // The fee reserve is in the reservation above; the details do not name it.
-  assert.ok(!page(SAYS).includes('Separate fee reserve')&&!page(SAYS).includes('data-fees-borne'));
-  assert.ok(page(SAYS).includes('Discount on fees')&&!page(SAYS).includes('orne by the pool'));
+  assert.ok(!page(COST).includes('Separate fee reserve'));
+  assert.ok(page(COST).includes('<span class="muted">Discount</span>')&&!page(COST).includes('Discount on fees'));
   // The quote says no more than that the unspent part comes back.
-  assert.ok(page(SAYS).includes('<p class="small muted">Unspent funds will be released.</p>'));
+  assert.ok(page(COST).includes('<p class="small muted">Unspent funds will be released.</p>'));
   for (const gone of ['pays less by what it costs','for the rounding of partial','is a limit, not an estimate','is held on the payment deposit'])
-    assert.ok(!page(SAYS).includes(gone),gone);
-  assert.ok(!page(COST).includes('data-fees-borne'));
-  // Two sums stand first: the cost expected — 150 TRX, 10.34 of fees, 7.5 of them borne — and the whole reserve, 150 + 11.31.
-  assert.equal(feesEstimate(BEARS,1),'10340000');assert.equal(feesEstimate(BEARS,3),'25220000');
+    assert.ok(!page(COST).includes(gone),gone);
+  // Two sums stand first: the cost expected — 150 TRX and 10.34 of fees less 0.275 — and the whole reserve, 150 + 11.31, the discount not taken off.
+  assert.equal(feesEstimate(COST,1),'10340000');assert.equal(feesEstimate(COST,3),'25220000');
   assert.equal(feesEstimate(null,1),null);
-  assert.ok(page(SAYS).includes('<div class="quote-box rent-quote"><div><span class="muted">Estimated total cost</span><strong data-rent-final>152.84 TRX</strong></div><div><span class="muted">Reservation required</span><strong data-rent-total>153.81 TRX</strong></div><details class="bill" id="rent-bill"><summary>Details</summary>'));
-  // The bill under them says each part: the rental, the fees expected, what the pool takes off.
-  const bill=page(SAYS).match(/<details class="bill" id="rent-bill">.*?<\/details>/s)[0];
+  assert.ok(page(COST).includes('<div class="quote-box rent-quote"><div><span class="muted">Estimated total cost</span><strong data-rent-final>160.065 TRX</strong></div><div><span class="muted">Reservation required</span><strong data-rent-total>161.31 TRX</strong></div><details class="bill" id="rent-bill"><summary>Details</summary>'));
+  // The bill under them says each part: the rental, the fees expected, the discount.
+  const bill=page(COST).match(/<details class="bill" id="rent-bill">.*?<\/details>/s)[0];
   // The details are the parts only, in order: the rental, the fees expected, the discount, and what comes back.
   const at=part=>{const i=bill.indexOf(part);assert.ok(i>=0,part);return i;};
-  const order=['data-rent-cap>150 TRX','data-fees-expected>10.34 TRX','data-fees-off>−7.5 TRX','Unspent funds will be released.'].map(at);
+  const order=['data-rent-cap>150 TRX','data-fees-expected>10.34 TRX','data-discount>−0.275 TRX','Unspent funds will be released.'].map(at);
   assert.deepEqual([...order].sort((a,b)=>a-b),order);
   assert.ok(!bill.includes('Estimated total cost')&&!bill.includes('Reservation required'),'the two sums above are not said again');
   // The mark beside the fees opens, under that line, who pays them and how they are made less.
   assert.ok(bill.includes('Network fees, expected <button type="button" class="hint-mark" data-action="hint" data-hint="rent-fees" aria-expanded="false" aria-controls="rent-fees-hint" aria-label="About the network fees">!</button></span><strong data-fees-expected>10.34 TRX</strong></div><p class="small muted hint" id="rent-fees-hint" hidden>The network fees are paid from your payment deposit.'));
-  const opened=renderRentQuote(state({hints:{'rent-fees':true},dashboard:{...dashboard,rental_terms:TERMS,fill_cost:SAYS}}));
+  const opened=renderRentQuote(state({hints:{'rent-fees':true},dashboard:{...dashboard,rental_terms:TERMS,fill_cost:COST}}));
   assert.ok(opened.includes('aria-expanded="true"')&&opened.includes('<p class="small muted hint" id="rent-fees-hint">The network fees are paid from your payment deposit. You can make them less: stake TRX for Energy on the deposit'));
-  // A pool that bears nothing: 150 TRX and 10.34 of fees. While the cost is not known the reserve of 30 TRX is what is expected.
-  assert.ok(page(COST).includes('data-rent-final>160.34 TRX')&&!page(COST).includes('data-fees-off'));
-  assert.ok(page(null).includes('data-rent-final>180 TRX')&&!page(null).includes('data-fees-off'));
+  // No discount: 150 TRX and 10.34 of fees. While the cost is not known the reserve of 30 TRX is what is expected.
+  assert.ok(page(COST,TERMS).includes('data-rent-final>160.34 TRX')&&!page(COST,TERMS).includes('data-discount'));
+  assert.ok(page(null).includes('data-rent-final>179.725 TRX')&&page(null,TERMS).includes('data-rent-final>180 TRX'));
   // The cost stands last in the form: after More options, above the button.
-  const formHtml=page(SAYS).match(/<form data-form="rent">.*?<\/form>/s)[0];
+  const formHtml=page(COST).match(/<form data-form="rent">.*?<\/form>/s)[0];
   assert.ok(formHtml.indexOf('id="rent-advanced"')<formHtml.indexOf('id="rent-quote"'));
   assert.match(formHtml,/<\/details><\/div><\/div><button class="button primary wide" type="submit"/);
   // Nothing typed yet: no sums are claimed.
@@ -382,14 +381,6 @@ test('the fee reserve left empty is what the executions cost, as the pool says i
   // One execution: its limit and its Bandwidth. Five: the first and four later ones.
   assert.deepEqual(rentalFeeCaps(form(),1n,COST),{fee_budget_sun:'11310000',max_fee_limit_sun:'10670000'});
   assert.deepEqual(rentalFeeCaps(form(),5n,COST),{fee_budget_sun:'43790000',max_fee_limit_sun:'10670000'});
-  // Less what the pool bears of the least part: 5% of its 100 TRX off each of three, all the fees off each of a
-  // large one — the margins of the limits stay. The share is rounded down, and is never the whole payment.
-  assert.equal(rentalFeeCaps(form(),1n,BEARS,'100000000').fee_budget_sun,String(11310000-5000000));
-  assert.equal(rentalFeeCaps(form(),3n,BEARS,'100000000').fee_budget_sun,String(11310000+2*8120000-3*5000000));
-  assert.equal(rentalFeeCaps(form(),3n,BEARS,'900000000').fee_budget_sun,String(970000+2*680000));
-  assert.equal(rentalFeeCaps(form(),1n,BEARS,'39').fee_budget_sun,'11309999');
-  assert.equal(rentalFeeCaps(form(),1n,BEARS,'19').fee_budget_sun,'11310000');
-  assert.equal(rentalFeeCaps(form(),1n,{...BEARS,cover_permille:'1000'},'5').fee_budget_sun,'11309996');
   // A limit typed by hand is the limit of every execution, the Bandwidth beside it.
   assert.deepEqual(rentalFeeCaps(form({max_fee_limit:'30'}),2n,COST),{fee_budget_sun:'61280000',max_fee_limit_sun:'30000000'});
   // A reserve typed by hand stays what was typed; the limit beside it is the usual one, within the reserve.

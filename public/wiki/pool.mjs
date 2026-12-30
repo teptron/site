@@ -53,6 +53,13 @@ export const HOLDERS={name:'holders',title:'For TEP holders',items:({dashboard:d
         'If a contract holds the TEP, it must accept TRX: one that refuses them cannot be paid.',
         'All of it is on the blockchain. The contract, your exit and the rentals with their ends can be read from any TRON node or explorer. The functions, in order: unmint, endLease, unstake, collectUnfrozen, settleEpochs, withdraw.']]];
   }};
+// The discount of the pool in words: nothing where there is none.
+function discountSaid(terms) {
+  const part=(share,of,until)=>BigInt(share)>0n?['up to '+live(amount(share,1,1)+'%')+' for '+of+', whole from '+live(until)]:[];
+  const parts=[...part(terms.discount_amount_permille,'the amount',amount(terms.discount_full_amount_sun,6,6)+' TRX'),
+    ...part(terms.discount_term_permille,'the period',timeSpan(terms.discount_full_term_seconds))];
+  return parts.length?['There is a discount: '+parts.join(', and ')+'. Below that it grows evenly. Each delivery has the discount of what it pays and of the time it has left: one large order gets more than many small ones, and one delivered whole more than one in parts.']:[];
+}
 export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>{
     const terms=d?.rental_terms, cost=d?.fill_cost, floor=d?.minimum_price_sun_per_million_energy_day;
     const recovery=timeSpan(terms?.recovery_seconds);
@@ -63,9 +70,10 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
         'Payment = Energy × price × days charged. The days charged are the rental period'+(recovery?' and '+live(recovery)+' more':' and the recovery time')+': used Energy takes that long to come back, and the stake behind it cannot be rented again sooner.',
         (minimum?'The lowest price the pool takes now: '+live(minimum)+' per 1 Energy per day. ':'The pool has no lowest price now. ')+
           (terms?'The smallest order: '+live(number(terms.min_order_energy)+' Energy')+'.':''),
+        ...(terms?discountSaid(terms):[]),
         'You pay only for what was delivered. What an order did not spend stays in your payment wallet.']],
       ['fees','What else do I pay?',[
-        'The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it. On a small order it can be more than the payment for the Energy.'+(terms&&BigInt(terms.fee_cover_permille)>0n?' The pool gives a discount on it: up to '+live(amount(terms.fee_cover_permille,1,1)+'%')+' of what the delivery pays.':''),
+        'The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it. On a small order it can be more than the payment for the Energy.',
         (cost?'At the network&rsquo;s prices now: up to '+live(amount(cost.first_fee_limit_sun,6,2)+' TRX')+' for the Energy of the first delivery of an order and up to '+live(amount(cost.next_fee_limit_sun,6,2)+' TRX')+' for that of each next one, and '+live(amount(cost.network_fee_sun,6,2)+' TRX')+' set aside for the Bandwidth of each. ':'')+
           'Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. You can delegate it from your own stake, or rent it here with the payment wallet&rsquo;s address as the receiver. It does not pay for the Bandwidth. For that the network first checks the wallet&rsquo;s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.']],
       ['locked','Can the Energy be taken back before the end?',[
@@ -81,7 +89,7 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
       ['parts','Can my order be filled in parts?',[
         'Only if you allow it. An order is delivered whole unless you set &ldquo;Max partial executions&rdquo; in it; then it may arrive in up to that many parts, as the pool has free stake.',
         'The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.',
-        'The number sets two things. The smallest part is your Energy divided by it'+(terms?', and cannot be under '+live(number(terms.min_part_energy)+' Energy'):'')+'; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee, less the discount on it.',
+        'The number sets two things. The smallest part is your Energy divided by it'+(terms?', and cannot be under '+live(number(terms.min_part_energy)+' Energy'):'')+'; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee.',
         'You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.']],
       ['cancel','Can I cancel an order?',[
         'Yes, at any time, and one that is partly delivered too.',

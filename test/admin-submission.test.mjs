@@ -21,7 +21,7 @@ const READ='get_action_submission';
 const NONCE='action/'+'ab'.repeat(32),OTHER_NONCE='action/'+'cd'.repeat(32);
 const PAIR={owner:OWNER,tag:'ab'.repeat(8)};
 const ENERGY='min_order_energy',PRICE='minimum_price_sun_per_million_energy_day';
-const TERMS={recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',fee_cover_permille:'50'};
+const TERMS={recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'};
 const REASON='The operator refused it: not now.';
 function panel() { const d=dashboard();d.limits={...d.limits,[PRICE]:'35000000',rental_terms:{...d.limits.rental_terms,...TERMS}};return d; }
 /// A job as the operator tells of it: admitted and not sent yet, or final.

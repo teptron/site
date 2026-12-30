@@ -50,9 +50,9 @@ export function checkDashboard(data,config) {
     if (!Number.isSafeInteger(p.from_time_ms)||!Number.isSafeInteger(p.to_time_ms)||p.to_time_ms<=p.from_time_ms) fail();
   }
   integers(data,['minimum_price_sun_per_million_energy_day']);
-  integers(data.rental_terms,['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','fee_cover_permille','stake_headroom_permille']);
+  integers(data.rental_terms,['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','stake_headroom_permille']);
   // What an execution costs; null while the node does not give the network's prices.
-  if (data.fill_cost!==null) integers(data.fill_cost,['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','cover_permille','first_cost_sun','next_cost_sun']);
+  if (data.fill_cost!==null) integers(data.fill_cost,['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun']);
   // How long the network keeps unstaked TRX; null where the node does not name it.
   if (data.unstake_delay_days!==null) integers(data,['unstake_delay_days']);
   // How the payments of renters are shared.

@@ -30,6 +30,23 @@ export function rentalTerms(dashboard) {
   if (recovery>DAY||lease<1n||energy<1n||part<1n) throw new Error('The pool returned invalid rental terms.');
   return {recovery_seconds:recovery.toString(),min_lease_seconds:lease.toString(),min_order_energy:energy.toString(),min_part_energy:part.toString()};
 }
+// The discount of the pool, as an order is signed with it: the most for the payment of a part, in
+// thousandths, the payment that has it whole, the most for the time of its lease and the time that has it whole.
+const DISCOUNT=['discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds'];
+export function rentalDiscount(dashboard) {
+  const [amount,fullAmount,term,fullTerm]=DISCOUNT.map(key=>uint(dashboard.rental_terms[key],'Discount'));
+  if (amount+term>500n||fullAmount<1n||fullTerm<1n) throw new Error('The pool returned invalid rental terms.');
+  return Object.fromEntries([amount,fullAmount,term,fullTerm].map((value,at)=>[DISCOUNT[at],value.toString()]));
+}
+// What an order that pays this much for so many seconds is paid less when it comes in this many even
+// parts, in SUN: each part has the discount of its own payment, rounded down. The two shares of the
+// payment are added; each grows evenly up to its most.
+export function discountOf(discount,paymentSun,leaseSeconds,fills=1) {
+  const [amount,fullAmount,term,fullTerm]=DISCOUNT.map(key=>uint(discount[key])),count=BigInt(fills),least=(a,b)=>a<b?a:b;
+  if (count<1n) return '0';
+  const part=uint(paymentSun)/count;
+  return (part*(amount*least(part,fullAmount)*fullTerm+term*least(uint(leaseSeconds),fullTerm)*fullAmount)/(1000n*fullAmount*fullTerm)*count).toString();
+}
 // The room the pool sets in an order's limit of stake, in thousandths.
 export function stakeHeadroom(dashboard) {
   const room=uint(dashboard.rental_terms.stake_headroom_permille,'Room in the stake limit');
@@ -124,9 +141,8 @@ export function rentQuote(form,floor=null,terms=NO_RENTAL_TERMS) {
     ...at('energy',()=>rentalPayment(energy,lease_seconds,price,fills,terms.recovery_seconds)),max_fills:Number(fills),
     // What the payment is reckoned for: the rental and the recovery time, in seconds.
     charged_seconds:chargedTime(lease_seconds,terms.recovery_seconds).toString(),
-    // The least one execution delivers, and leaves; and what a part of that size pays.
-    min_part_energy:least.toString(),
-    min_part_payment_sun:at('energy',()=>rentalPayment(least,lease_seconds,price,'1',terms.recovery_seconds)).estimated_payment_sun};
+    // The least one execution delivers, and leaves.
+    min_part_energy:least.toString()};
 }
 // What an execution of an order costs, as the dashboard gives it: the fee
 // limit of the first execution and of each later one — the Energy it takes at
@@ -137,26 +153,12 @@ export function fillCost(dashboard) {
   const given=dashboard.fill_cost;
   const first=uint(given.first_fee_limit_sun,'Cost of an execution'),next=uint(given.next_fee_limit_sun,'Cost of an execution'),
     network=uint(given.network_fee_sun,'Cost of an execution');
-  // The part of an execution's payment, in thousandths, up to which the pool bears its fees, and what
-  // the Energy of an execution costs without the margin.
-  const cover=uint(given.cover_permille,'Cost of an execution'),firstCost=uint(given.first_cost_sun,'Cost of an execution'),
+  // What the Energy of an execution costs without the margin.
+  const firstCost=uint(given.first_cost_sun,'Cost of an execution'),
     nextCost=uint(given.next_cost_sun,'Cost of an execution');
-  if (first<1n||next<1n||cover>1000n||firstCost>first||nextCost>next) throw new Error('The pool returned an invalid cost of an execution.');
+  if (first<1n||next<1n||firstCost>first||nextCost>next) throw new Error('The pool returned an invalid cost of an execution.');
   return {first_fee_limit_sun:first.toString(),next_fee_limit_sun:next.toString(),network_fee_sun:network.toString(),
-    cover_permille:cover.toString(),first_cost_sun:firstCost.toString(),next_cost_sun:nextCost.toString()};
-}
-// What the pool bears of the network fees of an order that pays this much in
-// this many even executions, in SUN. Each execution is paid less by its fees
-// — the Energy and the Bandwidth — up to the pool's part of what it pays, never all of it: a
-// small one is relieved of a part of them, a large one of all. The pool
-// reckons each execution the same way when it sends it.
-export function feesBorne(cost,paymentBudgetSun,fills) {
-  if (!cost) return '0';
-  const count=BigInt(fills),cover=uint(cost.cover_permille),network=uint(cost.network_fee_sun);
-  const firstCost=uint(cost.first_cost_sun),nextCost=uint(cost.next_cost_sun);
-  if (count<1n||cover===0n) return '0';
-  const least=(a,b)=>a<b?a:b,pays=uint(paymentBudgetSun)/count,part=pays>0n?least(pays*cover/1000n,pays-1n):0n;
-  return (least(firstCost+network,part)+(count-1n)*least(nextCost+network,part)).toString();
+    first_cost_sun:firstCost.toString(),next_cost_sun:nextCost.toString()};
 }
 // What the network fees of this many executions are expected to cost, in SUN: the Energy of
 // each without the margin of the limit, and its Bandwidth. null while the cost is not known.
@@ -171,10 +173,9 @@ const USUAL_FEE_LIMIT_SUN=30000000n;
 // The reserve for network fees and the limit per transaction. Typed, each is
 // what was typed. Left empty, the limit is what the first execution costs
 // and the reserve what all the executions the order permits cost, the
-// Bandwidth of each with it, less what the pool bears of the fees of the least
-// part (`partPaymentSun`: what such a part pays); while the cost is not known,
-// the limit is 30 TRX and the reserve that limit for each execution.
-export function rentalFeeCaps(form,fills=1n,cost=null,partPaymentSun='0') {
+// Bandwidth of each with it; while the cost is not known, the limit is 30 TRX
+// and the reserve that limit for each execution.
+export function rentalFeeCaps(form,fills=1n,cost=null) {
   const input=form.max_fee_limit?.trim();
   if (!String(form.fees??'').trim()) return at('max_fee_limit',()=>{
     const count=BigInt(fills);
@@ -183,14 +184,8 @@ export function rentalFeeCaps(form,fills=1n,cost=null,partPaymentSun='0') {
     if (cap>MAX_I64) throw new Error('The limit per transaction exceeds int64.');
     // A later execution is sent with its own, lower limit; a limit typed by hand bounds every one of them.
     const next=cost&&!input?uint(cost.next_fee_limit_sun):cap,later=next<cap?next:cap;
-    // One execution: its limit and Bandwidth, less its discount as the pool will reckon it.
-    const pays=uint(partPaymentSun),least=(a,b)=>a<b?a:b;
-    const kept=(limit,energyCost)=>{
-      const whole=limit+uint(cost.network_fee_sun),fees=least(uint(energyCost)+uint(cost.network_fee_sun),whole);
-      return whole-least(fees,pays>0n?least(pays*uint(cost.cover_permille)/1000n,pays-1n):0n);
-    };
-    const sum=cost?kept(cap,cost.first_cost_sun)+(count-1n)*kept(later,cost.next_cost_sun):cap*count,budget=sum>0n?sum:1n;
-    return {fee_budget_sun:safe(budget.toString(),'Fee reserve'),max_fee_limit_sun:cap.toString()};
+    const sum=cost?cap+(count-1n)*later+count*uint(cost.network_fee_sun):cap*count;
+    return {fee_budget_sun:safe(sum.toString(),'Fee reserve'),max_fee_limit_sun:cap.toString()};
   });
   const fee_budget_sun=at('fees',()=>safe(positive(parseUnits(form.fees,6,'Fee reserve'),'Fee reserve'),'Fee reserve'));
   return at('max_fee_limit',()=>{
@@ -203,7 +198,7 @@ export function rentalFeeCaps(form,fills=1n,cost=null,partPaymentSun='0') {
   });
 }
 export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>value) {
-  const quote=rentQuote(form,minimumPrice(dashboard),rentalTerms(dashboard)),fees=rentalFeeCaps(form,BigInt(quote.max_fills),fillCost(dashboard),quote.min_part_payment_sun),en=dashboard?.energy;
+  const quote=rentQuote(form,minimumPrice(dashboard),rentalTerms(dashboard)),fees=rentalFeeCaps(form,BigInt(quote.max_fills),fillCost(dashboard)),en=dashboard?.energy;
   if (!en || !Number.isSafeInteger(dashboard?.head?.time) || dashboard.head.time<=0)
     throw new Error('Wait for the current state of the pool first.');
   at('energy',()=>safe(uint(quote.payment_budget_sun)+uint(fees.fee_budget_sun),'Total order reserve'));
@@ -218,7 +213,7 @@ export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>val
   const result={signature_scheme:ORDER_SIGNATURE_SCHEME,energy:quote.energy,lease_seconds:quote.lease_seconds,
     price_sun_per_million_energy_day:quote.price_sun_per_million_energy_day,payment_budget_sun:quote.payment_budget_sun,
     ...fees,max_target_sun:stakeLimit(quote.energy,en.total_energy_limit,en.total_energy_weight,stakeHeadroom(dashboard)),
-    min_part_energy:quote.min_part_energy,fee_cover_permille:uint(dashboard.rental_terms.fee_cover_permille,'Discount on fees').toString(),
+    min_part_energy:quote.min_part_energy,...rentalDiscount(dashboard),
     expires_at_ms:Number(expires)};
   at('receiver',()=>{
     if (form.receiver?.trim()) result.receiver=canonAddress(form.receiver.trim());
@@ -280,7 +275,7 @@ export function validatePreparedOrder(prepared,terms,config,owner,orderId) {
   const named=terms?.replaces?typeof g?.order_id==='string'&&g.order_id.startsWith(orderId)&&REPLACEMENT_MARK.test(g.order_id.slice(orderId.length)):g?.order_id===orderId;
   if (!g || g.owner!==owner || g.pool!==config.pool || g.network_id!==config.network_id || !named)
     throw new Error('The prepared order does not match your address, network or pool.');
-  for (const key of ['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','fee_cover_permille','expires_at_ms']) {
+  for (const key of ['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy',...DISCOUNT,'expires_at_ms']) {
     if (String(g[key])!==String(terms[key])) throw new Error('The operator changed a term of the order: '+key);
   }
   if (String(g.resource)!=='1') throw new Error('The resource type was changed.');

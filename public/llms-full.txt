@@ -163,7 +163,7 @@ Read the terms before you sign, and make the text from them yourself: after the 
 Text of an order, values made up:
 
 ```text
-TEP standing energy order UTF-8 v2
+TEP standing energy order UTF-8 v3
 Authorize cumulative limits for Energy rental:
 signature_scheme: tip191_utf8_v1
 order_id: my-order-1
@@ -180,11 +180,14 @@ energy: 100000
 lease_seconds: 86400
 price_sun_per_million_energy_day: 60000000
 payment_budget_sun: 12000000
-fee_budget_sun: 10710000
+fee_budget_sun: 11310000
 max_fee_limit_sun: 10670000
 max_target_sun: 10662000000
 min_part_energy: 100000
-fee_cover_permille: 50
+discount_amount_permille: 10
+discount_full_amount_sun: 1000000000
+discount_term_permille: 10
+discount_full_term_seconds: 2592000
 expires_at_ms: 1802591998000
 ```
 
@@ -560,7 +563,10 @@ Answer, shortened, values made up:
       "min_lease_seconds": "86400",
       "min_order_energy": "65000",
       "min_part_energy": "32000",
-      "fee_cover_permille": "50",
+      "discount_amount_permille": "10",
+      "discount_full_amount_sun": "1000000000",
+      "discount_term_permille": "10",
+      "discount_full_term_seconds": "2592000",
       "stake_headroom_permille": "10"
     },
     "fill_cost": {
@@ -568,8 +574,7 @@ Answer, shortened, values made up:
       "next_cost_sun": "6800000",
       "first_fee_limit_sun": "10670000",
       "next_fee_limit_sun": "7480000",
-      "network_fee_sun": "640000",
-      "cover_permille": "50"
+      "network_fee_sun": "640000"
     },
     "unstake_delay_days": "14",
     "reward_policy": {"reward_holders_permille":"300","reward_operator_permille":"700"},
@@ -838,7 +843,7 @@ Answer, shortened, values made up:
         "expiry": 1800086400,
         "cycle_id": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7/f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d/0",
         "paid_parts": 1,
-        "payment_sun": "12000000",
+        "payment_sun": "11994560",
         "status": "leased"
       }
     ],
@@ -901,7 +906,7 @@ Answer, shortened, values made up:
         "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
         "time_ms": 1799913600000,
         "delta_sun": "10556000000",
-        "payment_sun": "12000000",
+        "payment_sun": "11994560",
         "effective_expiry": 1800086400,
         "status": "leased"
       }
@@ -965,7 +970,7 @@ Answer, shortened, values made up:
         "delta_sun": "10556000000",
         "expiry": 1800086400,
         "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
-        "payment_sun": "12000000"
+        "payment_sun": "11994560"
       }
     ],
     "next_cursor": null,
@@ -1151,9 +1156,9 @@ Answer, shortened, values made up:
       "deposits": {
         "41de90517ab1de90517ab1de90517ab1de90517ab1": {
           "balanceSun": "110000000",
-          "reserved_sun": "22710000",
+          "reserved_sun": "23310000",
           "withdrawing_sun": "0",
-          "available_sun": "87290000"
+          "available_sun": "86690000"
         }
       },
       "deposit_energy": {
@@ -1341,7 +1346,7 @@ Answer, shortened, values made up:
         "at_ms": "1800000001000",
         "stage": "admission",
         "status": "active",
-        "message": "Order accepted; reserved 22.71 TRX — 12 TRX for Energy and 10.71 TRX for network fees.",
+        "message": "Order accepted; reserved 23.31 TRX — 12 TRX for Energy and 11.31 TRX for network fees.",
         "error": null,
         "txid": null,
         "block_number": null,
@@ -1386,13 +1391,13 @@ Answer, shortened, values made up:
         "lease_seconds": 86400,
         "price_sun_per_million_energy_day": 60000000,
         "budget_sun": 12000000,
-        "fee_reserve_sun": 10710000,
+        "fee_reserve_sun": 11310000,
         "expires_at_ms": 1802591998000
       },
       "status": "active",
       "remaining_energy": 100000,
       "remaining_budget_sun": 12000000,
-      "remaining_fee_sun": 10710000,
+      "remaining_fee_sun": 11310000,
       "created_at_ms": 1800000001000
     }
   ]
@@ -1472,8 +1477,8 @@ Answer, shortened, values made up:
     "deposits": {
       "41de90517ab1de90517ab1de90517ab1de90517ab1": {
         "balanceSun": "110000000",
-        "reserved_sun": 22710000,
-        "available_sun": 87290000
+        "reserved_sun": 23310000,
+        "available_sun": 86690000
       }
     }
   }
@@ -1518,13 +1523,13 @@ Answer, shortened, values made up:
             "lease_seconds": 86400,
             "price_sun_per_million_energy_day": 60000000,
             "budget_sun": 12000000,
-            "fee_reserve_sun": 10710000,
+            "fee_reserve_sun": 11310000,
             "expires_at_ms": 1802591998000
           },
           "status": "active",
           "remaining_energy": 100000,
           "remaining_budget_sun": 12000000,
-          "remaining_fee_sun": 10710000,
+          "remaining_fee_sun": 11310000,
           "created_at_ms": 1800000001000
         }
       }
@@ -1798,12 +1803,15 @@ Needs a session.
 | `energy` | How much |
 | `lease_seconds` | For how long, up to 30 days |
 | `price_sun_per_million_energy_day` | Your price |
-| `payment_budget_sun` | The most the Energy may cost |
+| `payment_budget_sun` | The most the Energy may cost: at least its price and one SUN for each part after the first |
 | `fee_budget_sun` | The most the network fees may cost |
 | `max_fee_limit_sun` | The most one delivery may burn for Energy |
 | `max_target_sun` | The most stake of the pool the order may take |
 | `min_part_energy` | The least that may be delivered at once; as much as `energy` for one delivery |
-| `fee_cover_permille` | `rental_terms.fee_cover_permille` of the dashboard |
+| `discount_amount_permille` | `rental_terms.discount_amount_permille` of the dashboard |
+| `discount_full_amount_sun` | `rental_terms.discount_full_amount_sun` of the dashboard |
+| `discount_term_permille` | `rental_terms.discount_term_permille` of the dashboard |
+| `discount_full_term_seconds` | `rental_terms.discount_full_term_seconds` of the dashboard |
 | `expires_at_ms` | Until when the order waits, up to 30 days; a number |
 | `signature_scheme` | `tip191_utf8_v1` |
 | `receiver` | Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX |
@@ -1821,11 +1829,14 @@ POST /api/v1/rpc:
     "lease_seconds": "86400",
     "price_sun_per_million_energy_day": "60000000",
     "payment_budget_sun": "12000000",
-    "fee_budget_sun": "10710000",
+    "fee_budget_sun": "11310000",
     "max_fee_limit_sun": "10670000",
     "max_target_sun": "10662000000",
     "min_part_energy": "100000",
-    "fee_cover_permille": "50",
+    "discount_amount_permille": "10",
+    "discount_full_amount_sun": "1000000000",
+    "discount_term_permille": "10",
+    "discount_full_term_seconds": "2592000",
     "expires_at_ms": 1802591998000
   }
 }
@@ -1853,11 +1864,14 @@ Answer, shortened, values made up:
       "lease_seconds": "86400",
       "price_sun_per_million_energy_day": "60000000",
       "payment_budget_sun": "12000000",
-      "fee_budget_sun": "10710000",
+      "fee_budget_sun": "11310000",
       "max_fee_limit_sun": "10670000",
       "max_target_sun": "10662000000",
       "min_part_energy": "100000",
-      "fee_cover_permille": "50",
+      "discount_amount_permille": "10",
+      "discount_full_amount_sun": "1000000000",
+      "discount_term_permille": "10",
+      "discount_full_term_seconds": "2592000",
       "expires_at_ms": "1802591998000",
       "signature_scheme": "tip191_utf8_v1"
     },
@@ -1865,7 +1879,7 @@ Answer, shortened, values made up:
     "signature_scheme": "tip191_utf8_v1",
     "signing_mode": "utf8",
     "receiver_defaulted": true,
-    "signing_message": "TEP standing energy order UTF-8 v2\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 10710000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\nfee_cover_permille: 50\nexpires_at_ms: 1802591998000"
+    "signing_message": "TEP standing energy order UTF-8 v3\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nexpires_at_ms: 1802591998000"
   }
 }
 ```
@@ -1888,28 +1902,23 @@ const whole = object => Object.fromEntries(Object.entries(object)
   .filter(([, value]) => /^[0-9]+$/.test(value)).map(([name, value]) => [name, BigInt(value)]));
 const t = whole(dashboard.rental_terms), c = whole(dashboard.fill_cost), e = whole(dashboard.energy);
 
-const min = (...all) => all.reduce((a, b) => a < b ? a : b);
-const max = (a, b) => a > b ? a : b;
+const min = (a, b) => a < b ? a : b;
 const up = (a, b) => (a + b - 1n) / b;              // a / b, rounded up
 
 const parts = energy / least;                       // at most 255
 const pays = x => up(x * (lease_seconds + t.recovery_seconds) * price, 86400000000n);
 const payment_budget_sun = pays(energy) + parts - 1n;
 
-// The pool bears a part of the fees, never all of a payment.
-const cover = max(0n, min(pays(least) * c.cover_permille / 1000n, pays(least) - 1n));
-const fee = (limit, cost) => {
-  const all = limit + c.network_fee_sun;
-  return all - min(cost + c.network_fee_sun, all, cover);
-};
 const max_fee_limit_sun = c.first_fee_limit_sun;
 const later = min(c.next_fee_limit_sun, max_fee_limit_sun);
-const fee_budget_sun = max(1n, fee(max_fee_limit_sun, c.first_cost_sun) + (parts - 1n) * fee(later, c.next_cost_sun));
+const fee_budget_sun = max_fee_limit_sun + (parts - 1n) * later + parts * c.network_fee_sun;
 
 const stake = up(energy * e.total_energy_weight, e.total_energy_limit);
 const max_target_sun = (stake + up(stake * t.stake_headroom_permille, 1000n)) * 1000000n;
 const expires_at_ms = dashboard.head.time + 30 * 86400000;   // a number; or sooner
 ```
+
+Each delivery pays its price less the discount of `rental_terms`: `discount_amount_permille` thousandths of it, evenly less where the price is under `discount_full_amount_sun`, and `discount_term_permille` thousandths, evenly less where the time left is under `discount_full_term_seconds`; added, and rounded down.
 
 What is not spent is free again when the order ends. If the network’s prices rise above what you signed, the order waits.
 
@@ -1949,11 +1958,14 @@ POST /api/v1/rpc:
       "lease_seconds": "86400",
       "price_sun_per_million_energy_day": "60000000",
       "payment_budget_sun": "12000000",
-      "fee_budget_sun": "10710000",
+      "fee_budget_sun": "11310000",
       "max_fee_limit_sun": "10670000",
       "max_target_sun": "10662000000",
       "min_part_energy": "100000",
-      "fee_cover_permille": "50",
+      "discount_amount_permille": "10",
+      "discount_full_amount_sun": "1000000000",
+      "discount_term_permille": "10",
+      "discount_full_term_seconds": "2592000",
       "expires_at_ms": "1802591998000",
       "signature_scheme": "tip191_utf8_v1"
     },
@@ -1977,13 +1989,13 @@ Answer, shortened, values made up:
       "lease_seconds": 86400,
       "price_sun_per_million_energy_day": 60000000,
       "budget_sun": 12000000,
-      "fee_reserve_sun": 10710000,
+      "fee_reserve_sun": 11310000,
       "expires_at_ms": 1802591998000
     },
     "status": "active",
     "remaining_energy": 100000,
     "remaining_budget_sun": 12000000,
-    "remaining_fee_sun": 10710000,
+    "remaining_fee_sun": 11310000,
     "created_at_ms": 1800000001000
   }
 }
@@ -2035,13 +2047,13 @@ Answer, shortened, values made up:
       "lease_seconds": 86400,
       "price_sun_per_million_energy_day": 60000000,
       "budget_sun": 12000000,
-      "fee_reserve_sun": 10710000,
+      "fee_reserve_sun": 11310000,
       "expires_at_ms": 1802591998000
     },
     "status": "cancelled",
     "remaining_energy": 100000,
     "remaining_budget_sun": 12000000,
-    "remaining_fee_sun": 10710000,
+    "remaining_fee_sun": 11310000,
     "created_at_ms": 1800000001000
   }
 }
@@ -2183,7 +2195,7 @@ Answer, shortened, values made up:
     },
     "signature_scheme": "tip191_utf8_v1",
     "signing_mode": "utf8",
-    "withdrawable_sun": "87290000",
+    "withdrawable_sun": "86690000",
     "network_fee_sun": "0",
     "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
   }
@@ -2530,7 +2542,7 @@ Only if you allow it. An order is delivered whole unless you set “Max partial 
 
 The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.
 
-The number sets two things. The smallest part is your Energy divided by it; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee, less the discount on it.
+The number sets two things. The smallest part is your Energy divided by it; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee.
 
 You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.
 

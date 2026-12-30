@@ -111,7 +111,7 @@ export function checkOperatorDashboard(data,owner,config) {
   }
   quantities(data.limits,['max_fee_limit_sun','minimum_price_sun_per_million_energy_day'],'limits');
   quantities(data.limits.reward_policy,['reward_holders_permille','reward_operator_permille'],'reward_policy');
-  quantities(data.limits.rental_terms,['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','fee_cover_permille','stake_headroom_permille','price_wait_seconds','max_active_orders'],'rental_terms');
+  quantities(data.limits.rental_terms,['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','stake_headroom_permille','price_wait_seconds','max_active_orders'],'rental_terms');
   quantities(data.limits.session_terms,['session_idle_seconds','sessions_per_wallet','session_history_rows'],'session_terms');
   if(typeof data.rewards?.source_available!=='boolean'||typeof data.rewards.eligible!=='boolean')
     throw new Error('Could not confirm the availability of rewards.');

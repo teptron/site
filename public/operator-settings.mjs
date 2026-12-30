@@ -20,6 +20,10 @@ function grouped(value) { return BigInt(value).toLocaleString('en-US'); }
 function span(value) {const s=BigInt(value);return s%86400n===0n?grouped(s/86400n)+(s===86400n?' day':' days'):s%3600n===0n?grouped(s/3600n)+(s===3600n?' hour':' hours'):s%60n===0n?grouped(s/60n)+' min':grouped(s)+' s';}
 // id: the name the operator knows the setting by. read: its value in the
 // panel. parse: typed text → wire value. show: wire value → text.
+const DISCOUNT_EFFECT='New orders follow the new value. Orders already placed keep the one they were signed with.';
+const share=text=>{const value=parseUnits(text,1,'Part of the price');
+  if(BigInt(value)>500n)throw new Error('Part of the price: from 0 to 50%, both discounts together.');return value;};
+const shareShown=value=>value==='0'?'None':formatUnits(value,1,1)+'% of the price';
 export const SETTINGS=[
   // scale: the decimal places between what is typed and the integer kept; none where they are the same.
   {id:'minimum_price_sun_per_million_energy_day',label:'Minimum price',unit:'SUN',scale:6,
@@ -74,13 +78,24 @@ export const SETTINGS=[
     parse:text=>{const value=whole(text,'Energy of a later execution');if(value==='0'||BigInt(value)>10000000n)throw new Error('Energy of a later execution: from 1 to 10,000,000.');return value;},
     show:value=>grouped(value)+' Energy',
     effect:'New orders reserve for fees by the new value. An execution is not sent with a fee limit below this cost at the network\'s price of Energy: an order that reserved less waits.'},
-  {id:'fee_cover_permille',label:'Pool bears the network fees up to',unit:'% of the payment',scale:1,
-    note:'Each execution of an order is paid less by what it costs in the network, up to this part of its payment: a small one is relieved of a part of its fees, a large one of all. 0: never.',
-    read:panel=>panel.limits.rental_terms.fee_cover_permille,
-    parse:text=>{const value=parseUnits(text,1,'Part of the payment');
-      if(BigInt(value)>1000n)throw new Error('Part of the payment: from 0 to 100%.');return value;},
-    show:value=>value==='0'?'Never':formatUnits(value,1,1)+'% of the payment',
-    effect:'New orders follow the new value. Orders already placed keep the one they were signed with.'},
+  {id:'discount_amount_permille',label:'Discount for the amount, at most',unit:'% of the price',scale:1,
+    note:'What an execution is paid less for its size. It grows evenly from nothing to this part of the price, reached at the payment set below. The discount for the period is added to it. 0: none.',
+    read:panel=>panel.limits.rental_terms.discount_amount_permille,parse:share,show:shareShown,effect:DISCOUNT_EFFECT},
+  {id:'discount_full_amount_sun',label:'Payment with the full discount for the amount',unit:'TRX',scale:6,
+    note:'An execution that pays this much, or more, has the whole discount for the amount.',
+    read:panel=>panel.limits.rental_terms.discount_full_amount_sun,
+    parse:text=>{const value=parseUnits(text,6,'Payment');
+      if(BigInt(value)<1n||BigInt(value)>18446744073709551615n)throw new Error('Payment: the value must be greater than zero.');return value;},
+    show:value=>formatUnits(value,6,6)+' TRX',hint:value=>formatUnits(value,6,6).replaceAll(',',''),effect:DISCOUNT_EFFECT},
+  {id:'discount_term_permille',label:'Discount for the period, at most',unit:'% of the price',scale:1,
+    note:'What an execution is paid less for the time of its rental. It grows evenly from nothing to this part of the price, reached at the period set below. 0: none.',
+    read:panel=>panel.limits.rental_terms.discount_term_permille,parse:share,show:shareShown,effect:DISCOUNT_EFFECT},
+  {id:'discount_full_term_seconds',label:'Period with the full discount for the period',unit:'days',
+    note:'An execution rented for this long, or longer, has the whole discount for the period.',
+    read:panel=>panel.limits.rental_terms.discount_full_term_seconds,
+    parse:text=>{const days=whole(text,'Period');
+      if(BigInt(days)<1n||BigInt(days)>30n)throw new Error('Period: from 1 to 30 days.');return (BigInt(days)*86400n).toString();},
+    show:span,hint:value=>formatUnits((BigInt(value)*1000000n/86400n).toString(),6,6),effect:DISCOUNT_EFFECT},
   {id:'stake_headroom_permille',label:'Room in an order\'s stake limit',unit:'% of the stake',scale:1,
     note:'An order is signed with a limit of the pool\'s TRX its Energy may take: what it needs when signed and this much more. The need grows as the whole network stakes more; an order that has outgrown its limit is closed.',
     read:panel=>panel.limits.rental_terms.stake_headroom_permille,

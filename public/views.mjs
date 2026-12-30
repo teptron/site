@@ -5,7 +5,7 @@ import {renderTestTrxPage} from './faucet-view.mjs';
 import {pager} from './pages.mjs';
 import {renderOperatorPage} from './operator-view.mjs';
 import {canViewOperator} from './operator.mjs';
-import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,feesBorne,feesEstimate,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
+import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
 import {operationsCard,operationsGroup,orderWindowView} from './operations.mjs';
 import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
@@ -245,11 +245,11 @@ export function renderRentQuote(state,name='rent') {
     if (form.energy&&form.duration&&form.price) error=problem.message;
   }
   // The reserve follows the executions the order permits; without a valid order it is shown for one.
-  let borne='0',cover='0',expected=null;
+  let off='0',expected=null;
   try {
     const cost=fillCost(state.dashboard);
-    fees=rentalFeeCaps(form,quote?BigInt(quote.max_fills):1n,cost,quote?.min_part_payment_sun);
-    if (quote&&cost) { borne=feesBorne(cost,quote.estimated_payment_sun,quote.max_fills);cover=cost.cover_permille; }
+    fees=rentalFeeCaps(form,quote?BigInt(quote.max_fills):1n,cost);
+    if (quote&&state.dashboard) off=discountOf(rentalDiscount(state.dashboard),quote.estimated_payment_sun,quote.lease_seconds,quote.max_fills);
     // What the fees are expected to cost; while that is not known, the reserve for them.
     if (quote) expected=feesEstimate(cost,quote.max_fills)??fees.fee_budget_sun;
   } catch(problem) {
@@ -257,8 +257,8 @@ export function renderRentQuote(state,name='rent') {
     if (quote) error=error||problem.message;
   }
   const total=quote&&fees?(BigInt(quote.payment_budget_sun)+BigInt(fees.fee_budget_sun)).toString():null;
-  // The rental, the fees expected, less what the pool bears of them.
-  const final=quote&&fees&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)-BigInt(borne)).toString():null;
+  // The rental and the fees expected, less the discount.
+  const final=quote&&fees&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)-BigInt(off)).toString():null;
   const lacks=depositShortfall(state,name,total),short=lacks!==null&&lacks!=='0';
   const hinted=state.hints?.[name+'-fees']===true;
   const row=(label,value,mark='')=>'<div><span class="muted">'+label+'</span><strong'+(mark?' '+mark:'')+'>'+value+'</strong></div>';
@@ -276,7 +276,7 @@ export function renderRentQuote(state,name='rent') {
     // Who pays the fees, and how they are made less, is said under the line by the mark beside its name.
     row('Network fees, expected <button type="button" class="hint-mark" data-action="hint" data-hint="'+name+'-fees" aria-expanded="'+(hinted?'true':'false')+'" aria-controls="'+name+'-fees-hint" aria-label="About the network fees">!</button>',e(amount(expected,6,6))+' TRX','data-fees-expected')+
     '<p class="small muted hint" id="'+name+'-fees-hint"'+(hinted?'':' hidden')+'>The network fees are paid from your payment deposit. You can make them less: stake TRX for Energy on the deposit, and it pays for the executions with its own Energy first.</p>'+
-    (borne!=='0'&&fees?row('Discount on fees','−'+e(amount(borne,6,6))+' TRX','data-fees-off'):'')+
+    (off!=='0'&&fees?row('Discount','−'+e(amount(off,6,6))+' TRX','data-discount'):'')+
     '<p class="small muted">Unspent funds will be released.</p></details></div>'+
     // After a submission the same remark stands beside its field; it is not said twice.
     (error&&state.formError?.form!==name?'<p class="small danger-text" role="alert">'+e(error)+'</p>':'');
@@ -714,7 +714,7 @@ function dialog(state) {
       ['Total reserved on the deposit',amount(total,6,6)+' TRX'],
       ['Max partial executions',number((BigInt(g.energy)/BigInt(g.min_part_energy)).toString())],
       ['Smallest partial execution',number(g.min_part_energy)+' Energy'],
-      ['Discount on fees','up to '+amount(g.fee_cover_permille,1,1)+'% of the payment'],
+      ['Discount','up to '+amount(g.discount_amount_permille,1,1)+'% for the amount and '+amount(g.discount_term_permille,1,1)+'% for the period'],
       ['The order is valid until',dateTime(g.expires_at_ms)]].map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('');
   }
   else rows=(c.details||[]).map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('');
