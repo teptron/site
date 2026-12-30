@@ -7,8 +7,8 @@ export const POOL_CALLS=`function mint(uint256 minShares,uint8 r) external payab
 function mintFor(address owner,uint256 minShares,uint8 r) external payable returns(uint256)
 function unmint(uint128 shares,uint128 minAssets) external returns(uint256 id)
 function cancelUnmint(uint256 id,uint256 minShares) external
-function endLease(bytes32 id) public
-function endLeases(bytes32[] calldata ids) external
+function endLease(bytes32 lease) external
+function endLeases(bytes32[] calldata names) external
 function unstake() external returns(uint256 amount)
 function collectUnfrozen() external returns(uint256 amount)
 function settleEpochs(uint8 maxEpochs) external returns(uint256 processed)
@@ -26,8 +26,8 @@ function freeStake(uint8 r) public view virtual returns(uint256)
 function unstakeNeeded() public view returns(uint256)
 function unstakeInterval() public view virtual returns(uint256)
 function exitWindow() public view returns(uint256 blocks)
-function leases(bytes32 order) public view returns(address receiver,uint8 resource,uint128 amount,uint64 expiry)
-function paidParts(bytes32 order) public view returns(uint256)
+function leases(bytes32 lease) public view returns(address receiver,uint8 resource,uint128 amount,uint64 expiry)
+function paidParts(bytes32 lease) public view returns(uint256)
 function relatedDeposit(address owner) public view returns(address)`;
 export const REWARDS_CALLS=`function claim(address holder,uint256 accrued,uint256 accruedAll,uint256 amount,uint64 expiry,uint8 v,bytes32 r,bytes32 s) external
 function fund() external payable
@@ -81,7 +81,7 @@ export const CONTRACT={name:'contract',title:'The contract',wide:true,items:({co
     p('An exit is a few calls. Only the first is yours to make: the others may come from any address, and the TRX go only to the one that began the exit.'),
     table(['Call','What it does'],[
       ['`unmint(shares, minAssets)`','Takes your TEP and fixes the TRX owed for them. The answer, and the event `Unminted`, give the `id` of the exit'],
-      ['`endLease(order)`','Takes back stake whose rental is over, if the pool has too little free'],
+      ['`endLease(lease)`','Takes back stake whose rental is over, if the pool has too little free'],
       ['`unstake()`','Closes the open group of exits and starts the network’s unstaking for what they lack. It starts none before `nextUnstakeAt()`, nor for exits asked for in the last minutes, nor where the pool has the TRX already. Called at any time it also brings in what has been unstaked and marks the groups that are covered'],
       ['`collectUnfrozen()`','When the unstaking is over: brings the TRX into the contract and marks the closed groups that are covered'],
       ['`settleEpochs(maxEpochs)`','Marks as `ready` the closed groups the TRX in the contract cover, the oldest first, `maxEpochs` of them at most: 1 to 32. Closes the open group before that if the TRX are enough for every exit. Needed where the pool has the TRX already: no unstaking closes the group then'],
@@ -90,7 +90,7 @@ export const CONTRACT={name:'contract',title:'The contract',wide:true,items:({co
     p('`cancelUnmint(id, minShares)` turns an exit back into TEP at the rate of the moment. It is for its owner only, and only while the group is not closed. The unstaking closes it, or `settleEpochs` once the pool has the TRX for every exit.'),
     p('An exit may be owned by a contract. Its code runs when the TRX come, on the Energy of the one that called `withdraw`: set a fee limit when you pay out somebody else’s exit. A contract that refuses TRX cannot be paid.')]],
   ['rentals','Rentals',()=>[
-    p('`leases(order)` gives the receiver, the resource, the stake and the end of a rental; the event `LeaseSet` names its order. Until the end nobody can take it back or make it smaller. From the end on anyone can call `endLease`. A rental is at most 30 days.'),
+    p('`leases(lease)` gives the receiver, the resource, the stake and the end of a rental; its name is the first field of the event `LeaseSet`. Until the end nobody can take it back or make it smaller. From the end on anyone can call `endLease`; for one that is ended already it does nothing. A rental is made for at most 30 days.'),
     p('New rentals are paid through [orders](#/wiki/api/prepare_order), not by a call of your own.')]],
   ['calls','What anyone can call',()=>[
     code(POOL_CALLS,'Pool'),
