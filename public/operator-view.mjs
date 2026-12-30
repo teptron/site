@@ -8,6 +8,7 @@ import {operatorRewardsView} from './operator-rewards.mjs';
 import {operatorSessionsView} from './operator-sessions.mjs';
 import {operatorWitnessesView} from './operator-witnesses.mjs';
 import {operatorExitsView} from './operator-exits.mjs';
+import {operatorReleasesView} from './operator-releases.mjs';
 import {operatorVoteStatus,operatorVoteReason,operatorJobFinal} from './operator-vote.mjs';
 import {claimRuns} from './operator-claim.mjs';
 function empty(title,note) {
@@ -180,5 +181,5 @@ export function renderOperatorPage(state) {
     row('Bandwidth: limit / used',number(w.resources?.NetLimit)+' / '+number(w.resources?.NetUsed))+
     (w.error?'<p class="small danger-text">The balance or resources of the operator wallet are unavailable right now.</p>':'')+
     '<p class="small muted">It pays for the transactions of the operator. Its TRX and resources are not a free balance of the pool.</p></section></div>'+
-    rewards(d,state)+voting(d,state)+operatorExitsView(state)+tasks(d,state)+asOf;
+    rewards(d,state)+voting(d,state)+operatorReleasesView(state)+operatorExitsView(state)+tasks(d,state)+asOf;
 }

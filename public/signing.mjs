@@ -51,14 +51,16 @@ export function composeSignIn(scope,nowMs,random=bytes=>crypto.getRandomValues(b
   const signIn={owner:scope.owner,origin:scope.origin,network_id:scope.network_id,pool:scope.pool,nonce,issued_at_ms:nowMs,expires_at_ms:nowMs+SIGN_IN_GOOD_FOR_MS};
   return {...signIn,message:readableSigningText(loginSigningMessage(signIn))};
 }
-export const ORDER_MESSAGE_KEYS=['order_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','receiver','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','expires_at_ms'];
-const NUMERIC_KEYS=new Set(['operator_epoch','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','expires_at_ms']);
+export const ORDER_MESSAGE_KEYS=['order_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','receiver','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','release_budget_sun','expires_at_ms'];
+const NUMERIC_KEYS=new Set(['operator_epoch','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','release_budget_sun','expires_at_ms']);
 const HEX_KEYS=new Set(['network_id','pool','owner','deposit','deposit_root','operator','receiver']);
 export function orderSigningMessage(grant) {
   if (!grant||grant.signature_scheme!==ORDER_SIGNATURE_SCHEME) throw new Error('Unknown scheme of the rental permission.');
   const allowed=new Set([...ORDER_MESSAGE_KEYS,'signature_scheme']);
   if (Object.keys(grant).some(key=>!allowed.has(key))) throw new Error('The permission contains unknown fields.');
-  const lines=['TEP standing energy order UTF-8 v3','Authorize cumulative limits for Energy rental:','signature_scheme: '+ORDER_SIGNATURE_SCHEME];
+  const lines=['TEP standing energy order UTF-8 v4',
+    'Authorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:',
+    'signature_scheme: '+ORDER_SIGNATURE_SCHEME];
   for(const key of ORDER_MESSAGE_KEYS) {
     let value;
     if (key==='max_target_sun') {
@@ -107,7 +109,7 @@ export function validatePreparedWithdrawal(prepared,scope,now=Date.now()) {
   return message;
 }
 
-export const WEB_ACTION_METHODS=new Set(['cancel_order','request_test_trx','request_operator_vote','request_operator_claim_stake','set_operator_setting','request_operator_exclusion']);
+export const WEB_ACTION_METHODS=new Set(['cancel_order','request_test_trx','request_operator_vote','request_operator_claim_stake','set_operator_setting','request_operator_exclusion','request_operator_release']);
 export function canonicalSortedJson(value) {
   if(value===null||typeof value==='string'||typeof value==='boolean')return JSON.stringify(value);
   if(typeof value==='number'){

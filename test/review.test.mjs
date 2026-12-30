@@ -30,6 +30,7 @@ test('an order stands while the pool would make the same of the same form; a hea
     'the limit shown is past what it needs and the room':{energy:{total_energy_limit:'180000000000',total_energy_weight:'18500000000'}},
     'the fees':{fill_cost:{...pool().fill_cost,first_fee_limit_sun:'30000001'}},
     'a later execution\'s fees':{fill_cost:{...pool().fill_cost,next_fee_limit_sun:'21000000'}},
+    'what is held for the release':{fill_cost:{...pool().fill_cost,release_budget_sun:'2400001'}},
     'the time charged for':{rental_terms:{...pool().rental_terms,recovery_seconds:'0'}},
     'the least price':{minimum_price_sun_per_million_energy_day:'60000001'},
     'the least Energy':{rental_terms:{...pool().rental_terms,min_order_energy:'2000000'}},

@@ -75,7 +75,9 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
       ['fees','What else do I pay?',[
         'The network fee of each delivery. It is paid from your payment wallet, because the delivery is sent from it. On a small order it can be more than the payment for the Energy.',
         (cost?'At the network&rsquo;s prices now: up to '+live(amount(cost.first_fee_limit_sun,6,2)+' TRX')+' for the Energy of the first delivery of an order and up to '+live(amount(cost.next_fee_limit_sun,6,2)+' TRX')+' for that of each next one, and '+live(amount(cost.network_fee_sun,6,2)+' TRX')+' set aside for the Bandwidth of each. ':'')+
-          'Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. You can delegate it from your own stake, or rent it here with the payment wallet&rsquo;s address as the receiver. It does not pay for the Bandwidth. For that the network first checks the wallet&rsquo;s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.']],
+          'Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. You can delegate it from your own stake, or rent it here with the payment wallet&rsquo;s address as the receiver. It does not pay for the Bandwidth. For that the network first checks the wallet&rsquo;s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.',
+        'When the rental is over, one transaction gives the Energy back to the pool. It is sent from your payment wallet, once. An amount is held for it with each order'+(cost?': now up to '+live(amount(cost.release_budget_sun,6,2)+' TRX')+', of which about '+live(amount(cost.release_cost_sun,6,2)+' TRX')+' is expected to be spent':'')+'. What is not spent is free again.',
+        'If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.']],
       ['locked','Can the Energy be taken back before the end?',[
         'No. The contract refuses to reduce or shorten a rental until its end: neither the operator nor anyone else can take it back sooner.',
         'Payment and delivery are one transaction. Either both happen or neither: a payment is never taken for Energy that did not arrive.',
@@ -93,7 +95,7 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
         'You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.']],
       ['cancel','Can I cancel an order?',[
         'Yes, at any time, and one that is partly delivered too.',
-        'What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet.',
+        'What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet. Only the amount for the release of what was delivered is held until that rental is over. If nothing was delivered, it is free at once.',
         'A delivery already sent to the network cannot be called back: it may still arrive and be paid, or expire. What it holds stays reserved until that is known.',
         'An order that is not filled in time ends by itself in the same way. So does one whose Energy has come to need more stake than you signed for.']]];
   }};

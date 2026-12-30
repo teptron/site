@@ -32,7 +32,7 @@ test('the dashboard is taken whole: a part that is missing is a fault, a number 
   value.rewards={...value.rewards,period_seconds:86400,snapshot_time_ms:1};
   told(data=>checkDashboard(data,config),value,['revision','minimum_price_sun_per_million_energy_day','rental_terms',
     ...under('rental_terms',['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','stake_headroom_permille']),
-    ...under('fill_cost',['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun']),
+    ...under('fill_cost',['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun','release_cost_sun','release_budget_sun']),
     'reward_policy',...under('reward_policy',['reward_holders_permille','reward_operator_permille']),
     'rewards','rewards.source_available','exit_schedule.steps','exit_schedule.waiting','exit_schedule.waiting.0.epoch','exit_schedule.waiting.0.missing_sun','tep.apy','tep.apy.status','tep.apy_days',...under('tep.apy_days.0',['date_ms','percent','growth_percent','rental_percent']),...under('tep.nav',['numerator_sun','denominator_units','one_tep_units','one_tep_sun'])],
     ['fill_cost','unstake_delay_days','exit_schedule','exit_schedule.waiting.0.ready_at_ms','tep.apy.percent','rewards.contract','rewards.period_seconds','rewards.snapshot_time_ms','rewards.schedule','rewards.accrued_all_sun','rewards.taken_all_sun','rewards.unshared_sun']);
@@ -54,10 +54,10 @@ test('the dashboard is taken whole: a part that is missing is a fault, a number 
 test('the account is taken whole; without a deposit it has no Energy, and one the node did not tell has no numbers',()=>{
   const deposit='41'+'dd'.repeat(20);
   const value={owner:OWNER,wallet:wallet(),orders:[ownOrder('o-1')],operations:[],named_orders:[ownOrder('o-2')],named_operations:[],orders_next:'o-1',account:{balance:'0',related_deposit:deposit,
-    deposits:{[deposit]:{balanceSun:'1',available_sun:'1',reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:depositEnergy({withdrawal_fee_sun:'0'})}};
+    deposits:{[deposit]:{balanceSun:'1',available_sun:'1',reserved_sun:'0',release_reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:depositEnergy({withdrawal_fee_sun:'0'})}};
   const check=data=>checkPortfolio(data,OWNER);
-  const terms=['receiver','energy','remaining_energy','lease_seconds','price_sun_per_million_energy_day','remaining_budget_sun','remaining_fee_sun','expires_at_ms','status'];
-  const deposits=under('account.deposits.'+deposit,['balanceSun','available_sun','reserved_sun','withdrawing_sun','reconciliation_required']);
+  const terms=['receiver','energy','remaining_energy','lease_seconds','price_sun_per_million_energy_day','remaining_budget_sun','remaining_fee_sun','release_reserve_sun','expires_at_ms','status'];
+  const deposits=under('account.deposits.'+deposit,['balanceSun','available_sun','reserved_sun','release_reserved_sun','withdrawing_sun','reconciliation_required']);
   const of=under('account.deposit_energy',['energy_limit','energy_used','delegated_stake_sun','free_stake_sun','source']),own=under('wallet',['trx_balance_sun','energy_limit','energy_used','source']);
   told(check,value,['orders','operations','named_orders','named_operations','wallet','account.deposits',...own,...deposits,...of,...under('orders.0',terms),...under('named_orders.0',terms)],
     ['orders_next','account.related_deposit','account.deposit_energy','account.deposit_energy.withdrawal_fee_sun','orders.0.max_fills','orders.0.fills_used']);

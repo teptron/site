@@ -5,7 +5,7 @@ import {renderTestTrxPage} from './faucet-view.mjs';
 import {pager} from './pages.mjs';
 import {renderOperatorPage} from './operator-view.mjs';
 import {canViewOperator} from './operator.mjs';
-import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
+import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,releaseBudget,orderReserve,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
 import {operationsCard,operationsGroup,orderWindowView} from './operations.mjs';
 import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
@@ -237,6 +237,8 @@ function poolTerms(state) { try { return rentalTerms(state.dashboard); } catch {
 // ('rent') and, under an own order being changed, the form of the change
 // ('edit'). Each has its own fields; neither touches the other.
 function rentFormOf(state,name) { return state.forms?.[name]||RENT_DEFAULTS; }
+// Said before an order is signed, wherever its release is told of.
+const RELEASE_LOST='If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.';
 export function renderRentQuote(state,name='rent') {
   const form=rentFormOf(state,name);
   let quote,fees,error=null;
@@ -245,9 +247,9 @@ export function renderRentQuote(state,name='rent') {
     if (form.energy&&form.duration&&form.price) error=problem.message;
   }
   // The reserve follows the executions the order permits; without a valid order it is shown for one.
-  let off='0',expected=null;
+  let off='0',expected=null,cost=null;
   try {
-    const cost=fillCost(state.dashboard);
+    cost=fillCost(state.dashboard);
     fees=rentalFeeCaps(form,quote?BigInt(quote.max_fills):1n,cost);
     if (quote&&state.dashboard) off=discountOf(rentalDiscount(state.dashboard),quote.estimated_payment_sun,quote.lease_seconds,quote.max_fills);
     // What the fees are expected to cost; while that is not known, the reserve for them.
@@ -256,11 +258,16 @@ export function renderRentQuote(state,name='rent') {
     // The reserve has no field of its own: what is wrong with it is said here.
     if (quote) error=error||problem.message;
   }
-  const total=quote&&fees?(BigInt(quote.payment_budget_sun)+BigInt(fees.fee_budget_sun)).toString():null;
-  // The rental and the fees expected, less the discount.
-  const final=quote&&fees&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)-BigInt(off)).toString():null;
+  const total=quote&&fees?orderReserve({...quote,...fees,release_budget_sun:releaseBudget(cost)}):null;
+  // The rental, the fees and the release expected, less the discount.
+  const final=quote&&fees&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)+BigInt(cost?.release_cost_sun??0)-BigInt(off)).toString():null;
   const lacks=depositShortfall(state,name,total),short=lacks!==null&&lacks!=='0';
-  const hinted=state.hints?.[name+'-fees']===true;
+  // A line of the bill with a mark beside its name: the mark opens the note under the line.
+  const marked=(key,label,about,value,mark,note)=>{
+    const id=name+'-'+key,open=state.hints?.[id]===true;
+    return row(label+' <button type="button" class="hint-mark" data-action="hint" data-hint="'+id+'" aria-expanded="'+(open?'true':'false')+'" aria-controls="'+id+'-hint" aria-label="'+about+'">!</button>',value,mark)+
+      '<p class="small muted hint" id="'+id+'-hint"'+(open?'':' hidden')+'>'+note+'</p>';
+  };
   const row=(label,value,mark='')=>'<div><span class="muted">'+label+'</span><strong'+(mark?' '+mark:'')+'>'+value+'</strong></div>';
   // Two sums are said at once: what the order is expected to cost, and what the deposit must hold for it.
   return '<div class="quote-box rent-quote'+(short?' short':'')+'">'+
@@ -274,8 +281,11 @@ export function renderRentQuote(state,name='rent') {
     '<details class="bill" id="'+name+'-bill"><summary>Details</summary>'+
     row('Rental without network fees',e(amount(quote?.payment_budget_sun,6,6))+' TRX','data-rent-cap')+
     // Who pays the fees, and how they are made less, is said under the line by the mark beside its name.
-    row('Network fees, expected <button type="button" class="hint-mark" data-action="hint" data-hint="'+name+'-fees" aria-expanded="'+(hinted?'true':'false')+'" aria-controls="'+name+'-fees-hint" aria-label="About the network fees">!</button>',e(amount(expected,6,6))+' TRX','data-fees-expected')+
-    '<p class="small muted hint" id="'+name+'-fees-hint"'+(hinted?'':' hidden')+'>The network fees are paid from your payment deposit. You can make them less: stake TRX for Energy on the deposit, and it pays for the executions with its own Energy first.</p>'+
+    marked('fees','Network fees, expected','About the network fees',e(amount(expected,6,6))+' TRX','data-fees-expected',
+      'The network fees are paid from your payment deposit. You can make them less: stake TRX for Energy on the deposit, and it pays for the executions with its own Energy first.')+
+    // Nothing is held for the release while its cost is not known, and nothing is said of it.
+    (cost?marked('release','Release after the rental','About the release after the rental',e(amount(quote?cost.release_cost_sun:null,6,6))+' TRX','data-release-expected',
+      'One transaction after the rental ends, paid from your payment deposit. Up to '+e(amount(cost.release_budget_sun,6,6))+' TRX are held for it until then, and what is not spent is free again. '+RELEASE_LOST):'')+
     (off!=='0'&&fees?row('Discount','−'+e(amount(off,6,6))+' TRX','data-discount'):'')+
     '<p class="small muted">Unspent funds will be released.</p></details></div>'+
     // After a submission the same remark stands beside its field; it is not said twice.
@@ -311,8 +321,8 @@ export function sliderDays(typed,leastDays=1n) {
 export function rentShortfall(state,name='rent') {
   try {
     const form=rentFormOf(state,name),quote=rentQuote(form,minimumPrice(state.dashboard),poolTerms(state));
-    const fees=rentalFeeCaps(form,BigInt(quote.max_fills),fillCost(state.dashboard),quote.min_part_payment_sun);
-    const lacks=depositShortfall(state,name,(BigInt(quote.payment_budget_sun)+BigInt(fees.fee_budget_sun)).toString());
+    const cost=fillCost(state.dashboard),fees=rentalFeeCaps(form,BigInt(quote.max_fills),cost);
+    const lacks=depositShortfall(state,name,orderReserve({...quote,...fees,release_budget_sun:releaseBudget(cost)}));
     return lacks!==null&&lacks!=='0'?lacks:null;
   } catch { return null; }
 }
@@ -323,6 +333,8 @@ export function depositShortfall(state,name,totalSun) {
   if (name==='edit') {
     const order=ownOrder(state,state.editOrder);
     try { if (order) have+=BigInt(order.remaining_budget_sun||0)+BigInt(order.remaining_fee_sun||0); } catch {}
+    // What is held for the release comes back only while nothing of the order was delivered.
+    try { if (order&&order.remaining_energy===order.energy) have+=BigInt(order.release_reserve_sun||0); } catch {}
   }
   const need=BigInt(totalSun);
   return (need>have?need-have:0n).toString();
@@ -465,8 +477,8 @@ function energyPage(state) {
 }
 export function depositTotals(portfolio) {
   const rows=Object.values(portfolio?.account?.deposits || {});
-  if (!portfolio) return {available:null,reserved:null,withdrawing:null,balance:null,reconciliation:false};
-  return rows.reduce((a,d)=>({available:(BigInt(a.available)+BigInt(d.available_sun)).toString(),reserved:(BigInt(a.reserved)+BigInt(d.reserved_sun)).toString(),withdrawing:(BigInt(a.withdrawing)+BigInt(d.withdrawing_sun)).toString(),balance:(BigInt(a.balance)+BigInt(d.balanceSun)).toString(),reconciliation:a.reconciliation||!!d.reconciliation_required}),{available:'0',reserved:'0',withdrawing:'0',balance:'0',reconciliation:false});
+  if (!portfolio) return {available:null,reserved:null,releases:null,withdrawing:null,balance:null,reconciliation:false};
+  return rows.reduce((a,d)=>({available:(BigInt(a.available)+BigInt(d.available_sun)).toString(),reserved:(BigInt(a.reserved)+BigInt(d.reserved_sun)).toString(),releases:(BigInt(a.releases)+BigInt(d.release_reserved_sun)).toString(),withdrawing:(BigInt(a.withdrawing)+BigInt(d.withdrawing_sun)).toString(),balance:(BigInt(a.balance)+BigInt(d.balanceSun)).toString(),reconciliation:a.reconciliation||!!d.reconciliation_required}),{available:'0',reserved:'0',releases:'0',withdrawing:'0',balance:'0',reconciliation:false});
 }
 /// What a withdrawal's transfer costs now, as the operator read it from the node; null while unknown.
 export function withdrawalFee(portfolio) {
@@ -476,7 +488,7 @@ export function withdrawalFee(portfolio) {
 function withdrawalFeeNote(fee) {
   if (fee===null) return 'Up to 1 TRX stays on the payment wallet for the network fee of the transfer.';
   if (fee==='0') return 'No network fee: the payment wallet has free Bandwidth for the transfer.';
-  return 'Network fee of the transfer: '+e(amount(fee))+' TRX.';
+  return 'Network fee of the transfer: up to '+e(amount(fee))+' TRX.';
 }
 // A lease is shown as what the receiver gets — Energy or Bandwidth at the
 // network's current ratio — not as the stake behind it. Without a ratio the
@@ -560,7 +572,8 @@ function accountForm(state,d) {
     '<button class="button primary" type="submit"'+off+'>Deposit</button></form>';
   if (name==='withdraw') return '<form class="account-form" data-form="withdraw">'+limitedField(state,'withdraw','Withdraw to my address','TRX')+overNote(state,'withdraw')+
     '<p class="small muted">Available to withdraw: '+e(amount(withdrawableDeposit(d.available,withdrawalFee(state.portfolio))))+' TRX</p>'+
-    // The fee is the operator's answer of the moment: nothing while the payment wallet's Bandwidth covers the transfer.
+    // The fee is the operator's answer of the moment: the whole of it while the payment wallet holds TRX for
+    // something or another withdrawal is on its way, else what its free Bandwidth does not cover.
     '<p class="small muted">'+withdrawalFeeNote(withdrawalFee(state.portfolio))+'</p>'+
     '<button class="button primary" type="submit"'+off+'>Withdraw</button></form>';
   // Both forms take Energy, as the wallet shows it; the page delegates the TRX of stake that gives it.
@@ -616,6 +629,7 @@ function accountPage(state) {
     '<section class="card account-info account-payment"><div class="section-heading"><div><h2>Payment wallet balance</h2></div></div>'+
     '<div class="account-row">'+figure('',amount(d.available),'TRX',e(amount(d.reserved))+' reserved · '+e(amount(d.withdrawing))+' being withdrawn')+
       '<div class="account-actions">'+accountAction(state,'deposit')+accountAction(state,'withdraw')+'</div>'+
+      (d.releases!==null&&d.releases!=='0'?'<p class="small muted row-note" data-release-held>'+e(amount(d.releases,6,6))+' TRX of the reserved is held to release your rentals when they are over.</p>':'')+
       // What the balance is for, and that it is the owner's to take back, is said under its row.
       '<p class="small muted row-note">This TRX pays for your rental orders. What is not reserved for an order can be withdrawn to your wallet.</p>'+
       (deposit?depositAddress(tronAddress(deposit)):'')+'</div>'+
@@ -705,17 +719,19 @@ function dialog(state) {
   const g=c.prepared?.grant;
   let rows='';
   if (g) {
-    const total=(BigInt(g.payment_budget_sun)+BigInt(g.fee_budget_sun)).toString();
+    const release=String(g.release_budget_sun)!=='0'?amount(g.release_budget_sun,6,6)+' TRX':null;
     rows=[...(c.replaces?[['Takes the place of order',orderReference(c.replaces)]]:[]),['Energy',number(g.energy)],['Recipient',tronAddress(g.receiver)],['Rental period',duration(g.lease_seconds)],
       ['Price per 1 Energy per day',amount(g.price_sun_per_million_energy_day,6,6)+' SUN'],
       ['Rental without network fees',amount(g.payment_budget_sun,6,6)+' TRX'],
       ['Total fee reserve',amount(g.fee_budget_sun,6,6)+' TRX'],
       ['Energy fee limit / transaction',amount(g.max_fee_limit_sun,6,6)+' TRX'],
-      ['Total reserved on the deposit',amount(total,6,6)+' TRX'],
+      ...(release?[['Reserved for the release',release]]:[]),
+      ['Total reserved on the deposit',amount(orderReserve(g),6,6)+' TRX'],
       ['Max partial executions',number((BigInt(g.energy)/BigInt(g.min_part_energy)).toString())],
       ['Smallest partial execution',number(g.min_part_energy)+' Energy'],
       ['Discount','up to '+amount(g.discount_amount_permille,1,1)+'% for the amount and '+amount(g.discount_term_permille,1,1)+'% for the period'],
-      ['The order is valid until',dateTime(g.expires_at_ms)]].map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('');
+      ['The order is valid until',dateTime(g.expires_at_ms)]].map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('')+
+      (release?'<p class="small muted">When the rental is over, one transaction from your payment deposit releases it, for '+e(release)+' at the most. What is not spent is free again. '+RELEASE_LOST+'</p>':'');
   }
   else rows=(c.details||[]).map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('');
   // The transaction's own fee limit is not a row here: the wallet shows the network fee when

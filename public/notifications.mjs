@@ -18,7 +18,7 @@ const IN_PROGRESS={scope:'mine',limit:100,statuses:['pending']};
 const ENDED={scope:'mine',limit:50,statuses:['failed','success','cancelled'],sort:'ended'};
 const step=(op,key)=>op.steps?.find(s=>s.key===key)||null;
 const time=(...values)=>values.find(v=>Number.isSafeInteger(v))??null;
-const FAILED_NAME={mint:'TEP purchase',redeem:'TEP redeem',rent:'Order',deposit:'Deposit',withdraw:'Withdrawal',energy:'Deposit Energy',faucet:'Test TRX'};
+const FAILED_NAME={mint:'TEP purchase',redeem:'TEP redeem',rent:'Order',release:'Release of a rental',deposit:'Deposit',withdraw:'Withdrawal',energy:'Deposit Energy',faucet:'Test TRX'};
 
 /// The events of one operation, each {id, op, list, at, text, tone}.
 export function operationEvents(op) {

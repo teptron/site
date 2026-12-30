@@ -52,7 +52,7 @@ export function checkDashboard(data,config) {
   integers(data,['minimum_price_sun_per_million_energy_day']);
   integers(data.rental_terms,['recovery_seconds','min_lease_seconds','min_order_energy','min_part_energy','first_fill_energy','next_fill_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','stake_headroom_permille']);
   // What an execution costs; null while the node does not give the network's prices.
-  if (data.fill_cost!==null) integers(data.fill_cost,['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun']);
+  if (data.fill_cost!==null) integers(data.fill_cost,['energy_fee_sun','first_fee_limit_sun','next_fee_limit_sun','network_fee_sun','first_cost_sun','next_cost_sun','release_cost_sun','release_budget_sun']);
   // How long the network keeps unstaked TRX; null where the node does not name it.
   if (data.unstake_delay_days!==null) integers(data,['unstake_delay_days']);
   // How the payments of renters are shared.
@@ -132,7 +132,7 @@ export function checkCompletedBook(data,open=false) {
 // told of an open one alone, null of any other.
 function ownOrder(row) {
   if (!row||typeof row.id!=='string'||typeof row.status!=='string'||!row.status||typeof row.receiver!=='string'||!Number.isSafeInteger(row.expires_at_ms)) fail();
-  integers(row,['energy','remaining_energy','lease_seconds','price_sun_per_million_energy_day','remaining_budget_sun','remaining_fee_sun','paid_sun']);
+  integers(row,['energy','remaining_energy','lease_seconds','price_sun_per_million_energy_day','remaining_budget_sun','remaining_fee_sun','release_reserve_sun','paid_sun']);
   if (row.min_part_energy!==null) integers(row,['min_part_energy']);
   for (const key of ['max_fills','fills_used']) if (row[key]!==null&&(!Number.isSafeInteger(row[key])||row[key]<0)) fail();
 }
@@ -149,7 +149,7 @@ export function checkPortfolio(data,owner) {
   // Null: the pool names no deposit yet.
   if (data.account.related_deposit!==null&&typeof data.account.related_deposit!=='string') fail();
   for (const deposit of Object.values(data.account.deposits)) {
-    integers(deposit,['balanceSun','available_sun','reserved_sun','withdrawing_sun']);
+    integers(deposit,['balanceSun','available_sun','reserved_sun','release_reserved_sun','withdrawing_sun']);
     flags(deposit,['reconciliation_required']);
   }
   // The Energy of the deposit is read from the node as the answer is made: where the node

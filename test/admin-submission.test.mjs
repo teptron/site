@@ -1,5 +1,6 @@
 // Nothing exists before the signed action — for what an administrator signs.
-// A setting (the minimum price among them), a vote, Claim & Stake, an exclusion: each is
+// A setting (the minimum price among them), a vote, Claim & Stake, an exclusion, the release
+// of rentals: each is
 // sent once, and what became of it is never guessed from an error. The operator is asked
 // what stands of this very admission (get_action_submission: taken | open | closed, with
 // the nonce it computes itself); only an exact answer lets the page forget a row or tell
@@ -15,6 +16,7 @@ import {createOperatorSettingActions,SETTING_METHOD} from '../public/operator-se
 import {createOperatorVoteActions,hasPendingOperatorVote,refreshOperatorVotes,OPERATOR_VOTE_TERMINAL} from '../public/operator-vote.mjs';
 import {hasPendingOperatorClaim,createOperatorClaimActions,refreshOperatorClaims} from '../public/operator-claim.mjs';
 import {createOperatorExclusionActions,EXCLUSION_METHOD} from '../public/operator-rewards.mjs';
+import {createOperatorReleaseActions,RELEASE_METHOD} from '../public/operator-releases.mjs';
 import {OWNER,SR,CONFIG,dashboard,job} from './operator-fixture.mjs';
 
 const READ='get_action_submission';
@@ -24,6 +26,8 @@ const ENERGY='min_order_energy',PRICE='minimum_price_sun_per_million_energy_day'
 const TERMS={recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'30000',min_part_energy:'20000',first_fill_energy:'97000',next_fill_energy:'68000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'};
 const REASON='The operator refused it: not now.';
 function panel() { const d=dashboard();d.limits={...d.limits,[PRICE]:'35000000',rental_terms:{...d.limits.rental_terms,...TERMS}};return d; }
+const RENTAL='5a'.repeat(32);
+const releases=()=>({schema:1,total:1,rows:[{rental:RENTAL,owner:'41'+'77'.repeat(20),receiver:'41'+'77'.repeat(20),energy:'65000',stake_sun:'1',ended_at_ms:1798000000000,reason:'failed',fee_sun:'0',requested:false}]});
 /// A job as the operator tells of it: admitted and not sent yet, or final.
 const jobAt=(id,final=false)=>job(id,final?'solid':'prepared');
 // The reading that follows an exclusion's job is to come with the fix (the operator has it).
@@ -46,7 +50,10 @@ const ACTIONS=[
   {name:'Claim & Stake',kind:'operator_claim_stake',method:'request_operator_claim_stake',jobRead:'get_operator_claim_stake',follow:refreshOperatorClaims,create:createOperatorClaimActions,
     fill:()=>{},prepare:a=>a.prepare(),params:{fee_limit_sun:'30000000'},took:id=>jobAt(id)},
   {name:'an exclusion',kind:'operator_exclusion',method:EXCLUSION_METHOD,jobRead:'get_operator_exclusion',follow:refreshExclusions,create:createOperatorExclusionActions,
-    fill:()=>{},prepare:a=>a.prepare('41'+'88'.repeat(20),true),params:{account:'41'+'88'.repeat(20),excluded:true},took:id=>jobAt(id)}
+    fill:()=>{},prepare:a=>a.prepare('41'+'88'.repeat(20),true),params:{account:'41'+'88'.repeat(20),excluded:true},took:id=>jobAt(id)},
+  {name:'the release of rentals',kind:'operator_release',method:RELEASE_METHOD,create:createOperatorReleaseActions,
+    fill:state=>{state.releaseTicks=new Set([RENTAL]);},prepare:a=>a.prepare(),params:{rentals:[RENTAL]},took:(id,params)=>({requested:params.rentals.length}),
+    done:'The request was accepted. The operator releases the rentals.'}
 ];
 const refusal=()=>new ApiError(REASON,{code:'request_rejected',status:200});
 const lost=()=>new ApiError('No answer.',{code:'network',unknown:true});
@@ -66,6 +73,7 @@ function fixture(action,{store=new Map(),send,standing,job,chosen=PAIR,shown=pan
   const api={chosen,rpc:async(method,params,options)=>{
     calls.push({method,params,options});
     if(method==='get_operator_dashboard')return shown();
+    if(method==='get_operator_releases'){shown();return releases();}
     if(method==='get_operator_rewards')return {schema:1,contract:'41'+'33'.repeat(20),excluded:[],holders:[],source_available:true};
     if(method===READ){
       if(!standing)throw new Error('the operator was not to be asked');
@@ -125,13 +133,13 @@ function followed(f,id,name) {
   assert.equal(row.operationId||row.id,id,name);
   assert.ok(!OPERATOR_VOTE_TERMINAL.has(row.status),name);
 }
-/// A setting the operator took: nothing waits, nothing is told as refused.
-function settingTaken(f,name) {
+/// A setting the operator took, or a request that is no job: nothing waits, nothing is told as refused.
+function settingTaken(f,name,said='The setting is changed.') {
   assert.ok(f.rows().every(row=>row.status!=='rejected'&&row.stage!=='submitting'),name);
   assert.equal(f.l.unresolved(OWNER).length,0,name);
   assert.equal(f.state.confirm,null,name);
   assert.deepEqual(f.said(),[],name);
-  assert.deepEqual(f.toasts,[{text:'The setting is changed.',type:'success'}],name);
+  assert.deepEqual(f.toasts,[{text:said,type:'success'}],name);
 }
 
 for(const action of ACTIONS){
@@ -192,7 +200,7 @@ for(const action of ACTIONS){
       // No refusal is told anywhere: not in the window, not in a notice.
       assert.equal(f.state.confirm,null,name);assert.equal(confirmation.error??null,null,name);assert.equal(confirmation.refused,undefined,name);
       assert.deepEqual(f.said(),[],name);
-      if(!action.jobRead){settingTaken(f,name);continue;}
+      if(!action.jobRead){settingTaken(f,name,action.done);continue;}
       // The job it left is read by its id and the row says the job's own state.
       assert.deepEqual(f.jobsRead().map(call=>call.params),[{request_id:id}],name);
       followed(f,id,name);

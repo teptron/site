@@ -151,10 +151,11 @@ const PROVEN_ACTIONS=Object.freeze({
   operator_vote:{method:'request_operator_vote',job:true},
   operator_claim_stake:{method:'request_operator_claim_stake',job:true},
   operator_exclusion:{method:'request_operator_exclusion',job:true},
+  operator_release:{method:'request_operator_release',job:false},
   operator_setting:{method:'set_operator_setting',job:false}});
 /// The row of an action the operator is known to have taken, before anything is read of
 /// what it made of it: a job stands as the operator leaves it at admission (`prepared`),
-/// to be followed by its own reading; a setting is done.
+/// to be followed by its own reading; a setting, or a request to release rentals, is done.
 function admitted(ledger,row) {
   return ledger.update(row.id,{operationId:row.operationId||row.id,stage:'observed',status:PROVEN_ACTIONS[row.kind]?.job?'prepared':'solid',admitted:true});
 }

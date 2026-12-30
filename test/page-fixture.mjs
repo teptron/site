@@ -27,9 +27,9 @@ export const dashboard=(over={})=>({network_id:NET,pool:POOL,head:{number:100,ti
   fill_cost:cost({first_fee_limit_sun:'30000000',next_fee_limit_sun:'20000000',network_fee_sun:'400000'}),...over});
 /// An own order still open.
 export const openOrder=id=>({id,status:'active',energy:'1000000',remaining_energy:'1000000',lease_seconds:'259200',price_sun_per_million_energy_day:'60000000',
-  remaining_budget_sun:'240000000',remaining_fee_sun:'50000000',max_fills:2,min_part_energy:'500000',paid_sun:'0',fills_used:0,expires_at_ms:NOW+86400000,receiver:OWNER});
+  remaining_budget_sun:'240000000',remaining_fee_sun:'50000000',release_reserve_sun:'2400000',max_fills:2,min_part_energy:'500000',paid_sun:'0',fills_used:0,expires_at_ms:NOW+86400000,receiver:OWNER});
 const portfolio=orders=>({owner:OWNER,orders,operations:[],named_orders:[],named_operations:[],orders_next:null,wallet:wallet({trx_balance_sun:'900000000000'}),
-  account:{balance:'5000000000000000000000',related_deposit:DEPOSIT,deposits:{[DEPOSIT]:{balanceSun:'900000000000',available_sun:'900000000000',reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:depositEnergy()}});
+  account:{balance:'5000000000000000000000',related_deposit:DEPOSIT,deposits:{[DEPOSIT]:{balanceSun:'900000000000',available_sun:'900000000000',reserved_sun:'0',release_reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:depositEnergy()}});
 
 /// The page opened by a visitor signed in already.
 /// `rows`: what the browser keeps of what was handed in before — the page is opened as after a
@@ -148,6 +148,8 @@ export async function openPage({hash='',rows=[],network={},admin=false,answers={
     async submit(name,fields,data={}) { const form={...node(),dataset:{form:name,...data},fields};form.closest=()=>form;fire('submit',{target:form});await settle(); },
     /// A field of a form typed in.
     async type(form,name,value) { const field={...node(),name,value,form:{...node(),dataset:{form}}};fire('input',{target:field});await settle(); },
+    /// A box ticked, or its tick taken away.
+    async change(data,checked) { fire('change',{target:{...node(),dataset:data,checked}});await settle(); },
     async go(to) { location.hash=to;fire('hashchange',{});await settle(); },
     async key(key) { fire('keydown',{key,target:node()});await settle(); },
     async tick() { for (const work of timers) work();await settle(); },

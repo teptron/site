@@ -142,7 +142,7 @@ test('stopped on the way and run again, the program goes on with the same transa
 });
 
 test('the terms of an order are reckoned in the wiki as the form of the site reckons them',()=>{
-  const names=['payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','expires_at_ms'];
+  const names=['payment_budget_sun','fee_budget_sun','max_fee_limit_sun','release_budget_sun','max_target_sun','expires_at_ms'];
   const end='\nreturn {'+names.join(',')+'};',chosen=/^const (?:energy|price|least) = .*\n/gm;
   assert.equal(ORDER_TERMS.match(chosen).length,3);
   const reckon=new Function('energy','lease_seconds','price','least','dashboard',ORDER_TERMS.replace(chosen,'')+end),copied=new Function('dashboard',ORDER_TERMS+end);
@@ -151,7 +151,7 @@ test('the terms of an order are reckoned in the wiki as the form of the site rec
   const given=EXAMPLES.dashboard,cost=given.fill_cost;
   const swapped={...cost,first_cost_sun:cost.next_cost_sun,next_cost_sun:cost.first_cost_sun,first_fee_limit_sun:cost.next_fee_limit_sun,next_fee_limit_sun:cost.first_fee_limit_sun};
   const seen=new Set();
-  for (const fill_cost of [cost,swapped,{...cost,network_fee_sun:'0'}])
+  for (const fill_cost of [cost,swapped,{...cost,network_fee_sun:'0',release_budget_sun:cost.release_cost_sun}])
     for (const [energy,fills] of [['100000','1'],['100000','2'],['65000','1'],['7654321','200']])
       for (const price of ['1','60','123.456789']) {
         const dashboard={...given,fill_cost,minimum_price_sun_per_million_energy_day:'0'};

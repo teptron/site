@@ -20,7 +20,7 @@ test('the two halves of the account stand equally tall on a wide screen and one 
 
 const owner='41'+'11'.repeat(20),pool='41'+'22'.repeat(20),network='ab'.repeat(32),deposit='41'+'33'.repeat(20);
 const energy=(patch={})=>({energy_limit:'150000',energy_used:'30000',delegated_stake_sun:'2000000000',free_stake_sun:'500000000',withdrawal_fee_sun:null,source:'live_node',...patch});
-const account=more=>({balance:'0',related_deposit:deposit,deposits:{[deposit]:{balanceSun:'9000000',available_sun:'9000000',reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},...more});
+const account=more=>({balance:'0',related_deposit:deposit,deposits:{[deposit]:{balanceSun:'9000000',available_sun:'9000000',reserved_sun:'0',release_reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},...more});
 const portfolio=(more={deposit_energy:energy()})=>({owner,orders:[],operations:[],named_orders:[],named_operations:[],orders_next:null,wallet:wallet(),account:account(more)});
 // 1 TRX of stake gives 15 Energy a day at this rate.
 const dashboard={...SAID,head:{number:100,time:1794828000000},solid:{number:80,time:1794827940000},
@@ -377,8 +377,17 @@ assert.doesNotMatch(html,/<span class="eyebrow">[^<]*<\/span>\s*<h[123]/,route);
   assert.ok(!nav(renderApp(state())).includes('Admin'));
   assert.ok(css.includes('.navigation a.admin-tab{')&&css.includes('.navigation a.admin-tab.active{'));
 });
+test('the fee of a withdrawal is said as the operator tells it: the most it may be, or none',()=>{
+  const said=fee=>renderApp(state({accountForm:'withdraw',portfolio:portfolio({deposit_energy:energy({withdrawal_fee_sun:fee})})}));
+  assert.ok(said('280000').includes('Network fee of the transfer: up to 0.28 TRX.'));
+  assert.ok(said('0').includes('No network fee: the payment wallet has free Bandwidth for the transfer.'));
+});
 test('the balance says what it pays for and that it can be withdrawn',()=>{
   const html=renderApp(state());
+  // What part of the reserved TRX is held for releases is said where there is any.
+  assert.ok(!html.includes('data-release-held'));
+  const holds=structuredClone(state());Object.assign(holds.portfolio.account.deposits[deposit],{reserved_sun:'7000000',release_reserved_sun:'4800000',available_sun:'2000000'});
+  assert.ok(renderApp(holds).includes('<p class="small muted row-note" data-release-held>4.8 TRX of the reserved is held to release your rentals when they are over.</p>'));
   const at=html.indexOf('This TRX pays for your rental orders. What is not reserved for an order can be withdrawn to your wallet.');
   assert.ok(at>0);
   assert.ok(at<html.indexOf('This Energy is used only for your own rental orders'));

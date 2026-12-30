@@ -22,7 +22,7 @@ export function canViewOperator(state) {
 export const ADMIN_LISTS=['users','usersDone','service','serviceDone'];
 // All that is on the page by the role: the panels and the lists with the histories opened in them.
 function dropOperatorData(state) {
-  state.operator=null;state.operatorRewards=null;state.operatorSessions=null;state.operatorSessionsFailed=false;state.operatorWitnesses=null;state.operatorExits=null;state.operatorWitnessesFailed=false;state.operatorWitnessesLoading=false;
+  state.operator=null;state.operatorRewards=null;state.operatorSessions=null;state.operatorSessionsFailed=false;state.operatorWitnesses=null;state.operatorExits=null;state.operatorReleases=null;state.releaseTicks=null;state.operatorWitnessesFailed=false;state.operatorWitnessesLoading=false;
   for(const key of ADMIN_LISTS){
     state.ops?.lists.delete(key);
     for(const slot of [...(state.ops?.expanded.keys()||[])])if(slot.startsWith(key+'|'))state.ops.expanded.delete(slot);
@@ -36,7 +36,7 @@ function dropOperatorData(state) {
 export function clearOperatorRole(state) {
   if(state.isAdmin===true)state.roleTerm=(state.roleTerm||0)+1;
   state.isAdmin=false;state.operatorError=null;dropOperatorData(state);
-  if(['operator-vote','operator-claim-stake','operator-setting','operator-exclusion'].includes(state.confirm?.kind))state.confirm=null;
+  if(['operator-vote','operator-claim-stake','operator-setting','operator-exclusion','operator-release'].includes(state.confirm?.kind))state.confirm=null;
 }
 /// A call refused for lack of the administrator's right takes the role from the page —
 /// if the page is still of the owner and the visit (`authEpoch`) the call was made for.

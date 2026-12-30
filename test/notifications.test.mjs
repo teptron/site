@@ -68,6 +68,8 @@ test('a rental known only from its payments tells that they are final, never tha
 test('failures, what is ready to claim and test TRX received are told; addresses in them as T…',()=>{
   const failed=operationEvents({id:'w1',type:'withdraw',status:'failed',started_at_ms:100,summary:{},steps:[{key:'transaction',state:'failed',at_ms:200,error:'Refused for '+owner}],actions:[]});
   assert.equal(failed[0].text,'Withdrawal failed: Refused for '+owner);assert.equal(failed[0].tone,'bad');
+  const release=operationEvents({id:'r1',type:'release',status:'failed',started_at_ms:100,summary:{order:'ab'.repeat(32),fee_sun:'412345'},steps:[{key:'transfer',state:'failed',final:true,at_ms:200,error:'Refused'}],actions:[]});
+  assert.equal(release[0].text,'Release of a rental failed: Refused');
   const payout=operationEvents({id:'x1',type:'redeem',status:'pending',started_at_ms:100,summary:{assets_sun:'3000000'},steps:[{key:'unstake',state:'solid',at_ms:400}],actions:[{type:'withdraw',id:'e1'}]});
   assert.equal(payout[0].text,'3 TRX ready to collect from the redeem');
   // A failed execution in a block that may still be replaced is not told;

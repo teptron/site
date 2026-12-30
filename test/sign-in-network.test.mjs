@@ -287,8 +287,8 @@ test('the page: one check for the sign-in and every action; what was signed is s
   const require=app.slice(app.indexOf('async function requireWallet()'),app.indexOf('function newIntent('));
   assert.ok(require.includes(check));
   // Every module that signs an action is handed the same check, and none checks by itself.
-  assert.equal(app.match(/,verifyNetwork\}\);/g).length,6);
-  for (const file of ['action-auth','faucet-actions','operator-claim','operator-rewards','operator-settings','operator-vote']) {
+  assert.equal(app.match(/,verifyNetwork\}\);/g).length,7);
+  for (const file of ['action-auth','faucet-actions','operator-claim','operator-releases','operator-rewards','operator-settings','operator-vote']) {
     const source=readFileSync(new URL('../public/'+file+'.mjs',import.meta.url),'utf8');
     assert.match(source,/verifyNetwork=expected=>wallet\.verifyNetwork\(expected\)\}\)/,file);
     assert.equal(source.match(/wallet\.verifyNetwork/g).length,1,file);

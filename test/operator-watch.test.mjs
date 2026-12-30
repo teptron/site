@@ -16,7 +16,7 @@ const row=(id,more={})=>({id,type:'service',owner:OWNER,status:'pending',started
 const rowsPage=(params,rows=[],next=null)=>({schema:1,scope:params.scope,rows,total:rows.length+(next?1:0),limit:params.limit,next});
 const board=(more={})=>({...panel.dashboard(),owner:OWNER,network_id:NET,pool:POOL,...more});
 const rewards=(more={})=>({schema:1,contract:HEX,excluded:[],holders:[],income_sun:'1000000',accrued_all_sun:'0',taken_all_sun:'0',unshared_sun:'0',more:false,source_available:true,...more});
-const ANSWERS={get_operator_dashboard:()=>board(),get_operator_exits:()=>({schema:1,total:0,limit:20,next:null,rows:[]}),get_operator_rewards:()=>rewards(),
+const ANSWERS={get_operator_dashboard:()=>board(),get_operator_exits:()=>({schema:1,total:0,limit:20,next:null,rows:[]}),get_operator_rewards:()=>rewards(),get_operator_releases:()=>({schema:1,total:0,rows:[]}),
   get_operator_sessions:call=>({schema:1,ended:call.params.ended,total:0,next:null,rows:[]})};
 async function page(t,options={}) {
   const p=await openPage({hash:'#/operator',admin:true,...options,answers:{...ANSWERS,...options.answers}});
@@ -160,7 +160,7 @@ test('a refusal of a list on the page: the operator\'s section closes, and nothi
 test('what leaves together: a turn with no link, and all read anew by a link — each panel its own reads and no other panel\'s',async t=>{
   const OWN=['get_portfolio','get_tep_status','get_active_delegations'],BELL=['mine 100 pending','mine 50 failed,success,cancelled ended'],BOOK=['get_book','get_completed_book'];
   const two=scope=>[scope+' 20 pending',scope+' 20 failed,success,cancelled ended'];
-  const PANELS={overview:['get_operator_dashboard','get_operator_exits'],settings:['get_operator_dashboard'],users:two('users'),service:two('operator'),rewards:['get_operator_rewards'],
+  const PANELS={overview:['get_operator_dashboard','get_operator_exits','get_operator_releases'],settings:['get_operator_dashboard'],users:two('users'),service:two('operator'),rewards:['get_operator_rewards'],
     sessions:['get_operator_sessions open','get_operator_sessions ended']};
   const say=({method,params:q})=>method==='get_operation_list'?[q.scope,q.limit,q.statuses?.join(),q.sort].filter(Boolean).join(' '):method==='get_operator_sessions'?method+(q.ended?' ended':' open'):method;
   const asked=async(p,work)=>{ const from=p.sent.length;await work();return p.sent.slice(from).map(calls=>calls.map(say)); };

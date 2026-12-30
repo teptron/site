@@ -63,7 +63,7 @@ test('on Nile there is no Test TRX page, by link or by address, and the wallet o
 test('the Energy tab is three boxes: the rental with the payment balance, the pool, the orders',()=>{
   const owner='41'+'33'.repeat(20);
   // 7.9999 TRX free is shown here as 7 whole TRX.
-  const portfolio={orders:[],account:{deposits:{d:{balanceSun:'9999900',reserved_sun:'2000000',available_sun:'7999900',withdrawing_sun:'0'}}}};
+  const portfolio={orders:[],account:{deposits:{d:{balanceSun:'9999900',reserved_sun:'2000000',release_reserved_sun:'0',available_sun:'7999900',withdrawing_sun:'0'}}}};
   const html=renderApp(state(nile,{owner,portfolio,dashboard:{...SAID,energy:{available_energy:'1000',delegated_energy_estimate:'250',total_energy_estimate:'1250'},open_orders:0,
     release_schedule:{expired_pending_release_sun:'0',points:[{from_time_ms:1795000000000,release_energy_estimate:'70'},{from_time_ms:1795086400000,release_energy_estimate:'9'}]}}}));
   const main=html.slice(html.indexOf('<main'),html.indexOf('</main>'));

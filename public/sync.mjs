@@ -35,7 +35,7 @@ export function createSyncWord(state) {
 export const inStep=state=>state?.sync?.state==='ready';
 // The actions of the page that change something, or make a change ready to
 // sign (forms are all of them). Opening a form or a history is not one.
-export const CHANGING=new Set(['confirm-action','cancel-order','withdraw','cancel-unmint','exclusion']);
+export const CHANGING=new Set(['confirm-action','cancel-order','withdraw','cancel-unmint','exclusion','release-rentals']);
 const PAUSED='form[data-form] [type="submit"],'+[...CHANGING].map(action=>'[data-action="'+action+'"]').join(',');
 // After the page is drawn: what changes something is not offered while out of step.
 export function pause(root,state) {

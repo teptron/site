@@ -7,7 +7,7 @@ import {depositShortfall} from '../public/views.mjs';
 const owner='41'+'11'.repeat(20);
 function memory() { const items=new Map();return {getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,String(v))}; }
 const portfolio=(more={})=>({owner,orders:[],operations:[],named_orders:[],named_operations:[],orders_next:null,wallet:walletOf(),
-  account:{balance:'0',related_deposit:null,deposits:{d:{balanceSun:'0',available_sun:'1000',reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:null},...more});
+  account:{balance:'0',related_deposit:null,deposits:{d:{balanceSun:'0',available_sun:'1000',reserved_sun:'0',release_reserved_sun:'0',withdrawing_sun:'0',reconciliation_required:false}},deposit_energy:null},...more});
 const order=(id,patch={})=>orderOf(id,{status:'active',remaining_budget_sun:'500',remaining_fee_sun:'20',fills_used:3,max_fills:7,min_part_energy:'10',paid_sun:'0',...patch});
 
 test('what the ledger waits for is asked by name twenty at a time, the blocking first, the rest in turns',()=>{

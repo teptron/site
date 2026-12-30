@@ -113,6 +113,20 @@ test('what is not known is drawn as not known, and hostile text is escaped',()=>
   assert.throws(()=>checkOperationPage({schema:1,scope:'users',rows:[],total:0},{scope:'mine'}));
   assert.throws(()=>checkOperationPage(page([{id:'',type:'mint',status:'pending',steps:[]}]),{scope:'mine'}));
 });
+test('the release of a rental is an operation of its own: its type, the rental it is of, its one step',()=>{
+  const release={id:tx(5),type:'release',owner:'41'+'11'.repeat(20),started_at_ms:1795000000000,status:'success',summary:{order:'0a4de4'.repeat(10)+'0a4d',fee_sun:'1870000'},steps:[step('transfer','Release of the rental','solid')],actions:[]};
+  assert.equal(describeOperation(release),'Rental 0a4de40a · Network fee 1.87 TRX');
+  // One that failed took its fee as well; one that never got into a block took none; on its way, none is known yet.
+  const told=(status,fee_sun)=>describeOperation({...release,status,summary:{...release.summary,fee_sun}});
+  assert.equal(told('failed','412345'),'Rental 0a4de40a · Network fee 0.412345 TRX');
+  assert.equal(told('failed','0'),'Rental 0a4de40a · Network fee 0 TRX');
+  assert.equal(told('pending',null),'Rental 0a4de40a');
+  const s=state('account');
+  s.ops.lists.set('historyDone',{statuses:new Set(),types:new Set(),stack:[null],asked:0,limit:50,loading:false,error:null,data:page([release,{...release,id:tx(6),status:'failed',summary:{...release.summary,fee_sun:'412345'},steps:[step('transfer','Release of the rental','failed',{final:true})]}])});
+  const html=operationsCard(s,'history');
+  assert.ok(html.includes('<td>Release of a rental</td><td><strong>Rental 0a4de40a · Network fee 1.87 TRX</strong></td>')&&html.includes('<strong>Rental 0a4de40a · Network fee 0.412345 TRX</strong>')&&html.includes('<span>Release of the rental</span>'));
+  assert.ok(html.includes('value="release"')&&html.includes('<span>Release of a rental</span></label>'));
+});
 test('filters and paging ask the operator again; an opened row brings its whole history',async()=>{
   const s=state('account'),calls=[];
   const full={...leaving(),history:[{step:'request',status:'done',text:'TRX contribution: included in block 20',at_ms:1795000000000,txid:tx(1),block:20},
@@ -129,7 +143,7 @@ test('filters and paging ask the operator again; an opened row brings its whole 
   // The one choice of types is asked of both tables.
   await actions.filter('history','type','rent',false);
   // No test TRX outside the private network: the type is neither offered nor asked for.
-  assert.deepEqual([calls[2].types,calls[3].types],[['mint','redeem','rewards','deposit','withdraw','energy'],['mint','redeem','rewards','deposit','withdraw','energy']]);
+  assert.deepEqual([calls[2].types,calls[3].types],[['mint','redeem','rewards','release','deposit','withdraw','energy'],['mint','redeem','rewards','release','deposit','withdraw','energy']]);
   assert.deepEqual([calls[2].statuses,calls[3].sort],[['pending'],'ended']);
   // Next asks after the page's next; Next again after that one's; Back the one before; no offset ever.
   await actions.page('historyDone',1);
@@ -301,7 +315,7 @@ test('the operator sees users and his own work in the same rows, each under its 
   assert.deepEqual(visibleLists(s),[]);
 });
 test('the Test TRX filter of Activity is offered only on the private network that hands them out',async()=>{
-  const filters=config=>{const s=state('account');s.config={...s.config,...config};s.ops.lists.set('history',{statuses:new Set(['failed','pending','success','cancelled']),types:new Set(['mint','redeem','rewards','rent','deposit','withdraw','energy','faucet']),stack:[null],asked:0,limit:100,loading:false,error:null,data:page([])});return {s,html:operationsCard(s,'history')};};
+  const filters=config=>{const s=state('account');s.config={...s.config,...config};s.ops.lists.set('history',{statuses:new Set(['failed','pending','success','cancelled']),types:new Set(['mint','redeem','rewards','rent','release','deposit','withdraw','energy','faucet']),stack:[null],asked:0,limit:100,loading:false,error:null,data:page([])});return {s,html:operationsCard(s,'history')};};
   const stand=filters({network:'private',test_only:true}),nile=filters({network:'nile',test_only:false}),main=filters({network:'mainnet'});
   assert.ok(stand.html.includes('value="faucet"')&&stand.html.includes('Test TRX'));
   for(const other of [nile,main]){
@@ -310,7 +324,7 @@ assert.ok(!other.html.includes('value="faucet"')&&!other.html.includes('Test TRX
 assert.ok(other.html.includes('Nothing in progress.'));
   }
   // Unchecking a type asks for the others only, never for test TRX where they are not given.
-  for(const [{s},want] of [[stand,['mint','redeem','rewards','deposit','withdraw','energy','faucet']],[nile,['mint','redeem','rewards','deposit','withdraw','energy']]]){
+  for(const [{s},want] of [[stand,['mint','redeem','rewards','release','deposit','withdraw','energy','faucet']],[nile,['mint','redeem','rewards','release','deposit','withdraw','energy']]]){
 const calls=[],api={rpc:async(method,params)=>{calls.push(params);return page([]);}};
 const actions=createOperationActions({state:s,api,getEpoch:()=>0,render:()=>{}});
 await actions.filter('history','type','rent',false);

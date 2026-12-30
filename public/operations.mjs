@@ -12,9 +12,9 @@ import {hasTestFaucet} from './network.mjs';
 import {clearOperatorRole,isOperatorPermissionError} from './operator.mjs';
 
 export const OP_STATUSES=[['failed','Error'],['pending','In progress'],['success','Successful'],['cancelled','Cancelled']];
-export const OP_TYPES=[['mint','TEP purchase'],['redeem','TEP redeem'],['rewards','Rewards claim'],['rent','Energy rental'],['deposit','Deposit'],['withdraw','Withdrawal'],['energy','Deposit Energy'],['faucet','Test TRX'],['service','Service']];
-// What the owner starts himself, in the order the choice of types shows it.
-const OWN_TYPES=['mint','redeem','rewards','rent','deposit','withdraw','energy','faucet'];
+export const OP_TYPES=[['mint','TEP purchase'],['redeem','TEP redeem'],['rewards','Rewards claim'],['rent','Energy rental'],['release','Release of a rental'],['deposit','Deposit'],['withdraw','Withdrawal'],['energy','Deposit Energy'],['faucet','Test TRX'],['service','Service']];
+// What the owner starts himself, and the releases his deposit pays for, in the order the choice of types shows it.
+const OWN_TYPES=['mint','redeem','rewards','rent','release','deposit','withdraw','energy','faucet'];
 const TYPE_NAME=Object.fromEntries(OP_TYPES);
 // Where each table is shown and what it asks for.
 export const OP_LISTS={
@@ -44,7 +44,7 @@ export const OP_LISTS={
 };
 const SERVICE={claim_voting_rewards:'Reward claim and stake',vote_for_srs:'Voting',end_leases:'Energy release',collect_unfrozen:'TRX withdrawal after unstaking',settle_epochs:'Processing of redeem requests',unstake:'Unstake',withdraw:'Redeem request payout',set_excluded:'Rewards exclusion'};
 // Why the operator made a service call, in the words of its plan.
-const REASON={manual_vote:'by an administrator',manual_claim_stake:'by an administrator',manual_exclusion:'by an administrator',
+const REASON={manual_vote:'by an administrator',manual_claim_stake:'by an administrator',manual_exclusion:'by an administrator',manual_release:'by an administrator',
   hourly_claim_stake:'on schedule',hourly_vote:'on schedule',undelegate_count:'enough ended rentals',undelegate_energy:'enough ended Energy',
   undelegate_max_age:'an ended rental waited long',funded_order_capacity:'orders wait for Energy',exit_liquidity:'redeem requests wait for TRX',
   unstake_schedule:'redeem requests wait for TRX',mature_principal:'unstaked TRX is ready',fundable_exit_epoch:'TRX is ready for redeem requests',
@@ -213,6 +213,9 @@ export function describeOperation(op) {
     case 'rent':if(s.chain_only===true)return chainRent(s);
       return (s.delivered_energy!=null?number(s.delivered_energy)+' / ':'')+number(s.energy)+' Energy · '+duration(s.lease_seconds)+
       (s.price_sun_per_million_energy_day!=null?' · '+amount(s.price_sun_per_million_energy_day,6,6)+' SUN':'');
+    // The rental is named as its own row is: by the first digits of its id.
+    // The fee it took from the deposit, failed or not; none is told while it is in no block.
+    case 'release':return 'Rental '+String(s.order??'').slice(0,8)+(s.fee_sun!=null?' · Network fee '+amount(s.fee_sun,6,6)+' TRX':'');
     // The wallet's own stake lent to its deposit for Energy, or taken back.
     case 'energy':return (s.direction==='to_wallet'?'−':'+')+amount(s.stake_sun)+' TRX of stake '+(s.direction==='to_wallet'?'back from the payment wallet':'delegated to the payment wallet');
     case 'faucet':return '+'+amount(s.amount_sun)+' test TRX';

@@ -2,7 +2,7 @@
 // signs in, what each method takes and gives. The server's code is what this is written from, and
 // it is held to the methods, the addresses and the refusals the server has by tests kept beside it.
 import {formatUnits,tronAddress} from '../format.mjs';
-import {discountOf} from '../forms.mjs';
+import {discountOf,orderReserve} from '../forms.mjs';
 import {ORDER_SIGNATURE_SCHEME as SCHEME,loginSigningMessage,orderSigningMessage,withdrawalSigningMessage,webActionSigningMessage} from '../signing.mjs';
 import {p,code,list,steps,table,json} from './text.mjs';
 // Every address, id and hash of the examples is made up.
@@ -15,10 +15,10 @@ const signIn=()=>{
   return {...said,message:loginSigningMessage(said)};
 };
 const TERMS={energy:'100000',lease_seconds:'86400',price_sun_per_million_energy_day:'60000000',payment_budget_sun:'12000000',fee_budget_sun:'11310000',max_fee_limit_sun:'10670000',
-  max_target_sun:'10662000000',min_part_energy:'100000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000',expires_at_ms:NOW+2592000000-2000};
+  max_target_sun:'10662000000',min_part_energy:'100000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000',release_budget_sun:'2400000',expires_at_ms:NOW+2592000000-2000};
 // What follows from the terms: what the order holds of the payment wallet, what is free there beside
-// it, and what its one delivery pays.
-const BALANCE='110000000',HELD=String(BigInt(TERMS.payment_budget_sun)+BigInt(TERMS.fee_budget_sun)),LEFT=String(BigInt(BALANCE)-BigInt(HELD)),
+// it, and what its one delivery pays; and what a transfer costs whole.
+const BALANCE='110000000',TRANSFER_FEE='280000',HELD=orderReserve(TERMS),LEFT=String(BigInt(BALANCE)-BigInt(HELD)),
   PAID=String(BigInt(TERMS.payment_budget_sun)-BigInt(discountOf(TERMS,TERMS.payment_budget_sun,TERMS.lease_seconds))),trx=sun=>formatUnits(sun,6,6)+' TRX';
 const GRANT={order_id:'my-order-1',network_id:NET,pool:POOL,owner:OWNER,deposit:DEPOSIT,deposit_root:'02'+HEX32,operator:OPERATOR,operator_epoch:'1',receiver:OWNER,resource:'1',...TERMS,expires_at_ms:String(TERMS.expires_at_ms),signature_scheme:SCHEME};
 const WITHDRAWAL={request_id:'my-withdrawal-1',network_id:NET,pool:POOL,owner:OWNER,deposit:DEPOSIT,amount_sun:'5000000',ref_block_bytes:'f06d',ref_block_hash:'b10c'.repeat(4),timestamp_ms:NOW,expiration_ms:NOW+300000};
@@ -31,7 +31,7 @@ export const EXAMPLES={
   dashboard:{pool:POOL,network_id:NET,head:HEAD,solid:SOLID,energy:{available_energy:'8878793',delegated_energy_estimate:'1000000',total_energy_limit:'180000000000',total_energy_weight:'19000000000'},
     open_orders:3,minimum_price_sun_per_million_energy_day:'60000000',
     rental_terms:{recovery_seconds:'86400',min_lease_seconds:'86400',min_order_energy:'65000',min_part_energy:'32000',discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000',stake_headroom_permille:'10'},
-    fill_cost:{first_cost_sun:'9700000',next_cost_sun:'6800000',first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000'},
+    fill_cost:{first_cost_sun:'9700000',next_cost_sun:'6800000',first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000',release_cost_sun:'2180000',release_budget_sun:'2400000'},
     unstake_delay_days:'14',reward_policy:{reward_holders_permille:'300',reward_operator_permille:'700'},rewards:{contract:REWARDS,period_seconds:86400,accrued_all_sun:'120000000'},
     tep:{total_supply:'1000000000000000000000',total_assets_sun:'1050000000',nav:{numerator_sun:'1050000001',denominator_units:'1000000001000000000000',one_tep_sun:'1049999'},
           apy:{status:'available',percent:'14.20',growth_percent:'4.20',rental_percent:'10.00',window_ms:640800000},
@@ -41,7 +41,7 @@ export const EXAMPLES={
   info:{ok:true,result:{network_id:NET,pool:POOL,network:'nile',test_only:true,origin:'https://pool.example',rpc:'/api/v1/rpc',events:'/api/v1/events',docs:['/llms.txt','/llms-full.txt','/openapi.json'],max_bulk:50,max_request_bytes:32768,
     getters:['/api/v1/book','/api/v1/dashboard','/api/v1/describe','/api/v1/pool','/api/v1/resources']}},
   order:{grant:GRANT,payload:ORDER,signature_scheme:SCHEME,signing_mode:'utf8',receiver_defaulted:true,signing_message:orderSigningMessage(GRANT)},
-  withdrawal:{withdrawal:WITHDRAWAL,signature_scheme:SCHEME,signing_mode:'utf8',withdrawable_sun:LEFT,network_fee_sun:'0',signing_message:withdrawalSigningMessage(WITHDRAWAL)},
+  withdrawal:{withdrawal:WITHDRAWAL,signature_scheme:SCHEME,signing_mode:'utf8',withdrawable_sun:String(BigInt(LEFT)-BigInt(TRANSFER_FEE)),network_fee_sun:TRANSFER_FEE,signing_message:withdrawalSigningMessage(WITHDRAWAL)},
 };
 /// The mint of the examples, whole: its id and its bytes are of what it says.
 const MINT={txID:'bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb840',
@@ -49,7 +49,7 @@ const MINT={txID:'bc1e2c1e586486d7c290d0b8c89509abd5677b24f9eeefb9f903cbfed53cb8
   raw_data:{contract:[{parameter:{value:{data:'fb2f1ffb'+'0'.repeat(127)+'1',owner_address:OWNER,contract_address:POOL,call_value:10000000},type_url:'type.googleapis.com/protocol.TriggerSmartContract'},type:'TriggerSmartContract'}],
     ref_block_bytes:'f06d',ref_block_hash:'b10c'.repeat(4),expiration:NOW+60000,fee_limit:100000000,timestamp:NOW}};
 const OPERATION={id:'my-mint-1',owner:OWNER,kind:'mint',txid:MINT.txID,status:'submitted',block:null,indexed:false,solid:false,error:null};
-const ORDER_VIEW={spec:{id:'my-order-1',owner:OWNER,receiver:OWNER,energy:100000,lease_seconds:86400,price_sun_per_million_energy_day:60000000,budget_sun:Number(TERMS.payment_budget_sun),fee_reserve_sun:Number(TERMS.fee_budget_sun),expires_at_ms:TERMS.expires_at_ms},
+const ORDER_VIEW={spec:{id:'my-order-1',owner:OWNER,receiver:OWNER,energy:100000,lease_seconds:86400,price_sun_per_million_energy_day:60000000,budget_sun:Number(TERMS.payment_budget_sun),fee_reserve_sun:Number(TERMS.fee_budget_sun),release_reserve_sun:Number(TERMS.release_budget_sun),expires_at_ms:TERMS.expires_at_ms},
   status:'active',remaining_energy:100000,remaining_budget_sun:Number(TERMS.payment_budget_sun),remaining_fee_sun:Number(TERMS.fee_budget_sun),created_at_ms:NOW+1000};
 const CLAIM={txID:TX,raw_data_hex:'0a02f06d2208b10cb10cb10cb10c40…',raw_data:{expiration:NOW+60000,timestamp:NOW,'…':'…'}},CYCLE=POOL+'/'+TX+'/0';
 /// The methods as data, for the files made for programs (tools/api-files.mjs).
@@ -230,6 +230,7 @@ const payment_budget_sun = pays(energy) + parts - 1n;
 const max_fee_limit_sun = c.first_fee_limit_sun;
 const later = min(c.next_fee_limit_sun, max_fee_limit_sun);
 const fee_budget_sun = max_fee_limit_sun + (parts - 1n) * later + parts * c.network_fee_sun;
+const release_budget_sun = c.release_budget_sun;     // held for the release, as the pool says it
 
 const stake = up(energy * e.total_energy_weight, e.total_energy_limit);
 const max_target_sun = (stake + up(stake * t.stake_headroom_permille, 1000n)) * 1000000n;
@@ -370,7 +371,7 @@ const publicReads=[
   method('get_time','The clock to sign by',{session:false,answer:{now_ms:NOW}}),
   method('get_dashboard','The pool at a glance',{session:false,get:'/api/v1/dashboard',
     answer:()=>EXAMPLES.dashboard,
-    after:['`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#/wiki/api/prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#/wiki/contract/read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.',
+    after:['`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#/wiki/api/prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. In it `release_cost_sun` is what the release of a rental that is over is expected to cost, and `release_budget_sun` what an order holds for it. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#/wiki/contract/read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.',
       '`…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.',
           '`tep.apy_days` is the same by UTC date, from seven days back to seven ahead. The days ahead are what is expected: the rewards already scheduled and the growth of the last day. A day that cannot be told is left out.']}),
   method('get_pool','The contract’s own state',{session:false,get:'/api/v1/pool',
@@ -407,24 +408,25 @@ const account=[
   method('session_info','Whose the session is and until when',{answer:{authenticated:true,owner:OWNER,expires_at_ms:NOW+86400000}}),
   method('logout','Close the session',{answer:{authenticated:false}}),
   method('get_portfolio','Your orders, payment wallet and actions under way',{params:[['named','Orders and operations to tell of whatever became of them: `{"orders": [id…], "operations": [id…]}`, up to 20 of each','object?']],
-    answer:{owner:OWNER,head:HEAD,solid:SOLID,account:{owner:OWNER,balance:'9523809523809523809',related_deposit:DEPOSIT,deposits:{[DEPOSIT]:{balanceSun:BALANCE,reserved_sun:HELD,withdrawing_sun:'0',available_sun:LEFT}},
-      deposit_energy:{energy_limit:'0',energy_used:'0',delegated_stake_sun:'0',free_stake_sun:'0',withdrawal_fee_sun:'0',source:'live_node'}},wallet:{trx_balance_sun:'900000000',energy_limit:'0',energy_used:'0',source:'live_node'},
-      orders:[{id:'my-order-1',status:'active',energy:'100000',remaining_energy:'100000',remaining_budget_sun:TERMS.payment_budget_sun,paid_sun:'0',fills_used:0,max_fills:1,expires_at_ms:TERMS.expires_at_ms}],orders_next:null,operations:[]},
-    after:['`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what no order holds. `orders` are the open ones, up to 50: for more, [get_orders](#/wiki/api/get_orders).']}),
+    answer:{owner:OWNER,head:HEAD,solid:SOLID,account:{owner:OWNER,balance:'9523809523809523809',related_deposit:DEPOSIT,deposits:{[DEPOSIT]:{balanceSun:BALANCE,reserved_sun:HELD,release_reserved_sun:TERMS.release_budget_sun,withdrawing_sun:'0',available_sun:LEFT}},
+      deposit_energy:{energy_limit:'0',energy_used:'0',delegated_stake_sun:'0',free_stake_sun:'0',withdrawal_fee_sun:TRANSFER_FEE,source:'live_node'}},wallet:{trx_balance_sun:'900000000',energy_limit:'0',energy_used:'0',source:'live_node'},
+      orders:[{id:'my-order-1',status:'active',energy:'100000',remaining_energy:'100000',remaining_budget_sun:TERMS.payment_budget_sun,remaining_fee_sun:TERMS.fee_budget_sun,release_reserve_sun:TERMS.release_budget_sun,paid_sun:'0',fills_used:0,max_fills:1,expires_at_ms:TERMS.expires_at_ms}],orders_next:null,operations:[]},
+    after:['`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what is not held, `release_reserved_sun` the part of `reserved_sun` held for releases: of orders that wait and of rentals that run. `release_reserve_sun` of an order is its own part of that, until something of it is delivered. `orders` are the open ones, up to 50: for more, [get_orders](#/wiki/api/get_orders).']}),
   method('get_tep_status','Your TEP, exits and rewards',{
     answer:{owner:OWNER,head:HEAD,balance:'9523809523809523809',estimated_value_sun:'9999999',exit_tickets:[{id:'12',assets_sun:'5000000',stage:'unstaking',can_cancel:false,can_withdraw:false}],rewards:{contract:REWARDS,accrued_sun:'340000',taken_sun:'0',available_sun:'340000',excluded:false}},
     after:['An exit goes through the stages `waiting_resource`, `unstaking`, `ready`. `rewards.available_sun` can be taken now.']}),
-  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history','text?'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these','list?'],['statuses','`pending` `success` `failed` `cancelled`: some of these','list?'],['sort','`started` or `ended`','text?'],['limit','1 to 100, else 50','integer?'],['after','`next` of the page before','object?']],
-    call:{statuses:['pending'],limit:50},
-    answer:{schema:1,scope:'mine',total:1,limit:50,next:null,rows:[{id:MINT.txID,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:MINT.txID,block:null,error:null}]}]},
-    after:['An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#/wiki/api/prepare_order).','With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.']}),
+  method('get_operation_list','What you have done, and how it goes',{params:[['id','One operation, by its name, with its history','text?'],['types','`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent` `release`: some of these','list?'],['statuses','`pending` `success` `failed` `cancelled`: some of these','list?'],['sort','`started` or `ended`','text?'],['limit','1 to 100, else 50','integer?'],['after','`next` of the page before','object?']],
+    call:{limit:50},
+    answer:{schema:1,scope:'mine',total:2,limit:50,next:null,rows:[{id:MINT.txID,type:'mint',owner:OWNER,started_at_ms:NOW,status:'pending',summary:{assets_sun:'10000000',shares:null},steps:[{key:'request',label:'TRX contribution',state:'pending',at_ms:NOW,txid:MINT.txID,block:null,error:null}]},
+      {id:TX,type:'release',owner:OWNER,started_at_ms:NOW-600000,status:'success',summary:{order:ORDER,fee_sun:'1870000'},steps:[{key:'transfer',label:'Release of the rental',state:'solid',at_ms:NOW-597000,txid:TX,block:49999800,error:null}]}]},
+    after:['An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#/wiki/api/prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet.','With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.']}),
   method('get_order_history','What happened to an order',{params:[['id','The order','text']],call:{id:'my-order-1'},
-    answer:{order_id:'my-order-1',status:'active',terminal:false,events:[{id:'book:41',at_ms:String(NOW+1000),stage:'admission',status:'active',message:'Order accepted; reserved '+trx(HELD)+' — '+trx(TERMS.payment_budget_sun)+' for Energy and '+trx(TERMS.fee_budget_sun)+' for network fees.',error:null,txid:null,block_number:null,solid:false}]}}),
+    answer:{order_id:'my-order-1',status:'active',terminal:false,events:[{id:'book:41',at_ms:String(NOW+1000),stage:'admission',status:'active',message:'Order accepted; reserved '+trx(BigInt(TERMS.payment_budget_sun)+BigInt(TERMS.fee_budget_sun)+BigInt(TERMS.release_budget_sun))+' — '+trx(TERMS.payment_budget_sun)+' for Energy, '+trx(TERMS.fee_budget_sun)+' for network fees and '+trx(TERMS.release_budget_sun)+' for the release after the rental.',error:null,txid:null,block_number:null,solid:false}]}}),
   method('get_orders','All your orders',{params:[['open_only','`true`: only those still open','boolean?'],['limit','1 to 100, else 50','integer?'],['after','`spec.id` of the last order you have','text?']],call:{open_only:true,limit:50},answer:[ORDER_VIEW],
     after:['The `result` is the list itself, not an object. The orders come in the order of their ids; a page that is full may have a next one. `status`: `active`; `filled`, `cancelled`, `expired`, `aborted` are the ends; `reconciliation` while a delivery is being made sure of. Amounts here are JSON numbers.']}),
   method('get_operations','The records of your transactions',{params:[['limit','1 to 100, else 50','integer?'],['before','`next_before` of the page before','integer?']],call:{limit:50},answer:{operations:[OPERATION],next_before:null},
     after:['`status` goes `submitted`, `included` in a block, `solid`. `rejected` and `expired` are ends too, and `failed` is one once `solid` is true: before that its block may be replaced. `unknown` and `reorged` are no ends: it is still followed.']}),
-  method('get_account','Your TEP and payment wallet, short',{answer:{owner:OWNER,balance:'9523809523809523809',exit_tickets:{},deposits:{[DEPOSIT]:{balanceSun:BALANCE,reserved_sun:Number(HELD),available_sun:Number(LEFT)}}},after:['[get_portfolio](#/wiki/api/get_portfolio) tells the same and more.']}),
+  method('get_account','Your TEP and payment wallet, short',{answer:{owner:OWNER,balance:'9523809523809523809',exit_tickets:{},deposits:{[DEPOSIT]:{balanceSun:BALANCE,reserved_sun:Number(HELD),release_reserved_sun:Number(TERMS.release_budget_sun),available_sun:Number(LEFT)}}},after:['[get_portfolio](#/wiki/api/get_portfolio) tells the same and more.']}),
   method('get_events','What was noted of your orders',{params:[['after','`sequence` of the last one you have','integer?']],call:{after:0},answer:{events:[{sequence:41,kind:'order',data:ORDER_VIEW}]},
     after:['For new programs [changes](#/wiki/api/changes) serves better.']}),
 ];
@@ -453,26 +455,28 @@ const rent=[
   method('prepare_order','Get the terms of an order to sign',{params:[
       ['energy','How much','amount'],['lease_seconds','For how long, up to 30 days','amount'],['price_sun_per_million_energy_day','Your price','amount'],['payment_budget_sun','The most the Energy may cost: at least its price and one SUN for each part after the first','amount'],['fee_budget_sun','The most the network fees may cost','amount'],
       ['max_fee_limit_sun','The most one delivery may burn for Energy','amount'],['max_target_sun','The most stake of the pool the order may take','amount'],['min_part_energy','The least that may be delivered at once; as much as `energy` for one delivery','amount'],
-      ['discount_amount_permille','`rental_terms.discount_amount_permille` of the dashboard','amount'],['discount_full_amount_sun','`rental_terms.discount_full_amount_sun` of the dashboard','amount'],['discount_term_permille','`rental_terms.discount_term_permille` of the dashboard','amount'],['discount_full_term_seconds','`rental_terms.discount_full_term_seconds` of the dashboard','amount'],['expires_at_ms','Until when the order waits, up to 30 days; a number','integer'],['signature_scheme','`'+SCHEME+'`','text'],
+      ['discount_amount_permille','`rental_terms.discount_amount_permille` of the dashboard','amount'],['discount_full_amount_sun','`rental_terms.discount_full_amount_sun` of the dashboard','amount'],['discount_term_permille','`rental_terms.discount_term_permille` of the dashboard','amount'],['discount_full_term_seconds','`rental_terms.discount_full_term_seconds` of the dashboard','amount'],
+      ['release_budget_sun','What is held for the release of the rental: exactly `fill_cost.release_budget_sun` of the dashboard. While `fill_cost` is null no order is taken','amount'],['expires_at_ms','Until when the order waits, up to 30 days; a number','integer'],['signature_scheme','`'+SCHEME+'`','text'],
       ['receiver','Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX','address?'],['replaces','An open order of yours this one takes the place of','text?']],
     id:'my-order-1',call:{signature_scheme:SCHEME,...TERMS},answer:()=>EXAMPLES.order,
-    after:['The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#/wiki/api/prepare_wallet) with `deposit`. The order holds `payment_budget_sun` and `fee_budget_sun` there until it ends.',
+    after:['The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#/wiki/api/prepare_wallet) with `deposit`. The order holds `payment_budget_sun`, `fee_budget_sun` and `release_budget_sun` there.',
+      'When the rental is over, one transaction from your payment wallet gives the Energy back to the pool. `release_budget_sun` is held for it until then, also after the order has ended. Its fee is taken from that and the rest is free again. If the transaction fails, for example because somebody else released the rental first, its fee, never more than is held, is still paid by you; nothing more is taken from you for the release. An order that ends with nothing delivered frees the amount at once.',
       'Reckon the terms from [get_dashboard](#/wiki/api/get_dashboard), in whole numbers of any size. You choose `energy`, `lease_seconds`, `price` in SUN for a million Energy a day, and `least`, the smallest part: `energy` for one delivery, and never under the smaller of `rental_terms.min_part_energy` and `energy`. While `fill_cost` is null the costs are not known: wait and read the dashboard again.',
       code(ORDER_TERMS,'The terms, in JavaScript with BigInt'),
       'Each delivery pays its price less the discount of `rental_terms`: `discount_amount_permille` thousandths of it, evenly less where the price is under `discount_full_amount_sun`, and `discount_term_permille` thousandths, evenly less where the time left is under `discount_full_term_seconds`; added, and rounded down.',
-      'What is not spent is free again when the order ends. If the network’s prices rise above what you signed, the order waits.',
+      'What the payment and the network fees did not take is free again when the order ends. If the network’s prices rise above what you signed, the order waits.',
       'With `replaces` the answer’s `order_id` is your id with an ending: use it as it is, and name the same order in [place_order](#/wiki/api/place_order). Refused as under the minimum of the pool, or as `insufficient unreserved deposit`: nothing was placed.']}),
   method('place_order','Place the signed order',{params:[['grant','The terms as you got them','object'],['grant_authorization','Your signature of `signing_message`','text'],['replaces','As in the preparation','text?']],id:'my-order-1-place',
     call:{grant:GRANT,grant_authorization:SIGNATURE},answer:ORDER_VIEW,
     after:['The order waits in the book and is delivered as the pool has free stake. Delivered in parts, they all end with the first, and what has not come by the middle of the period is given up. Follow it by [get_portfolio](#/wiki/api/get_portfolio). Amounts here are JSON numbers.']}),
   method('cancel_order','Cancel what is not delivered',{signed:true,params:[['id','The order','text']],id:'my-cancel-1',call:{id:'my-order-1'},more:()=>({authorization:{...action().authorization,signature:SIGNATURE}}),answer:{...ORDER_VIEW,status:'cancelled'},
-    after:['What was delivered stays until its end. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.']}),
+    after:['What was delivered stays until its end, and so does what is held for its release. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.']}),
   method('get_cancel_submission','Whether a cancellation was taken',{params:[['request_id','The `id` of the cancellation','text']],call:{request_id:'my-cancel-1'},answer:{request_id:'my-cancel-1',state:'admitted',order_id:'my-order-1',done:true},
     after:['`none`: it was not. `admitted` without `done`: send the very same request again and it is finished.']}),
   method('prepare_web_action','Get the text of an action to sign',{params:[['method','`cancel_order`','text'],['request_id','The `id` you will send it under','text'],['params','Its parameters','object']],call:{method:'cancel_order',request_id:'my-cancel-1',params:{id:'my-order-1'}},answer:action,
     after:['Then [sign and send it](#/wiki/api/sign-action).']}),
   method('prepare_deposit_withdrawal','Take TRX back from the payment wallet',{params:[['amount_sun','How much; at most `withdrawable_sun`','amount']],id:'my-withdrawal-1',call:{amount_sun:'5000000'},answer:()=>EXAMPLES.withdrawal,
-    after:['The TRX go to your own address only. What orders hold cannot be taken. Sign `signing_message` within five minutes.']}),
+    after:['The TRX go to your own address only. What orders and releases hold cannot be taken. `network_fee_sun` is what is kept for the fee of the transfer: the whole of it while anything is held in the wallet or another withdrawal is on its way, else only what its free Bandwidth does not cover. Sign `signing_message` within five minutes.']}),
   method('submit_deposit_withdrawal','Hand in the signed withdrawal',{params:[['withdrawal','The terms as you got them','object'],['authorization','Your signature of `signing_message`','text']],id:'my-withdrawal-1-submit',call:{withdrawal:WITHDRAWAL,authorization:SIGNATURE},
     answer:{...OPERATION,id:'my-withdrawal-1',kind:'deposit_withdraw',txid:TX},after:['Sent again as it was, it gives the same record: the TRX are sent once.']}),
 ];

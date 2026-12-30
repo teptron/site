@@ -30,6 +30,7 @@ import {OPERATOR_TABS} from './operator-view.mjs';
 import {loadOperatorSessions,createSessionsWatch} from './operator-sessions.mjs';
 import {createEvents} from './events.mjs';
 import {refreshOperatorExits,turnOperatorExits} from './operator-exits.mjs';
+import {createOperatorReleaseActions,refreshOperatorReleases,tickRelease} from './operator-releases.mjs';
 import {loadOperatorWitnesses,showMoreWitnesses,chooseWitness,witnessesWanted} from './operator-witnesses.mjs';
 import {initOperations,createOperationActions,operationOrder,closeOrderHistories} from './operations.mjs';
 import {networkOf,hasTestFaucet} from './network.mjs';
@@ -93,6 +94,7 @@ const authorizeAction=createWebActionAuthorizer({state,api,wallet,ledger,getEpoc
 const operatorVoteActions=createOperatorVoteActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,canonicalAddress,refresh,render,toast,verifyNetwork});
 const operatorClaimActions=createOperatorClaimActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
 const operatorSettingActions=createOperatorSettingActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
+const operatorReleaseActions=createOperatorReleaseActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
 const operatorExclusionActions=createOperatorExclusionActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,canonicalAddress,refresh,render,toast,verifyNetwork});
 // The pages of operations are held and told of their changes, those of the tables and of the bell alike.
 const lists=heldLists({state,api,getEpoch:()=>authEpoch});
@@ -400,15 +402,15 @@ async function readWaiting() {
 // The operator's panels, each read when it is told of (operator-watch.mjs). True when it was
 // read for the role as it still is.
 async function readBoard() {
-  // The page of the exit requests that is shown is asked for with the board.
-  const board=refreshOperator({state,api,getEpoch:adminEpoch,force:true}),page=refreshOperatorExits({state,api,getEpoch:adminEpoch});
+  // The page of the exit requests that is shown, and the rentals to release, are asked for with the board.
+  const board=refreshOperator({state,api,getEpoch:adminEpoch,force:true}),page=refreshOperatorExits({state,api,getEpoch:adminEpoch}),waiting=refreshOperatorReleases({state,api,getEpoch:adminEpoch});
   const done=await board;
   // The SRs to choose among come with the form; the board does not wait for them.
   if (witnessesWanted(state)) loadOperatorWitnesses({state,api,getEpoch:adminEpoch}).then(render);
   render();
-  const exits=await page;
+  const [exits,releases]=await Promise.all([page,waiting]);
   render();
-  return done.updated===true&&exits.failed!==true;
+  return done.updated===true&&exits.failed!==true&&releases.failed!==true;
 }
 async function readTables() {
   const tables=await operationActions.refreshVisible();
@@ -562,6 +564,7 @@ async function confirmAction() {
   if (confirmation.kind==='operator-claim-stake') return operatorClaimActions.confirm(confirmation);
   if (confirmation.kind==='operator-setting') return operatorSettingActions.confirm(confirmation);
   if (confirmation.kind==='operator-exclusion') return operatorExclusionActions.confirm(confirmation);
+  if (confirmation.kind==='operator-release') return operatorReleaseActions.confirm(confirmation);
   const epoch=authEpoch;
   await working('Checking the wallet and the network…',async()=>{
     await requireWallet();
@@ -818,6 +821,7 @@ document.addEventListener('click',event=>{
   if (action==='sessions-refresh') return sessionsWatch.opened().then(render);
   if (action==='sessions-more') return loadOperatorSessions({state,api,getEpoch:adminEpoch,more:target.dataset.list==='ended'?'ended':'open',then:render}).then(render);
   if (action==='exits-page') return turnOperatorExits({state,api,getEpoch:adminEpoch},Number(target.dataset.step)).then(render);
+  if (action==='release-rentals'&&canViewOperator(state)) return operatorReleaseActions.prepare();
   if (action==='witnesses-load'){
     // The card says it is reading while the operator is asked.
     const read=loadOperatorWitnesses({state,api,getEpoch:adminEpoch}).then(render);
@@ -899,6 +903,7 @@ document.addEventListener('change',event=>{
     if (event.target.dataset.opFilter) return Promise.resolve(operationActions.filter(list,event.target.dataset.opFilter,event.target.value,event.target.checked)).then(panels.turned);
     if (event.target.dataset.opLimit!==undefined) return Promise.resolve(operationActions.limit(list,event.target.value)).then(panels.turned);
   }
+  if (event.target.dataset?.release) { tickRelease(state,event.target.dataset.release,event.target.checked);render();return; }
   const form=formOf(event.target);
   if (form&&event.target.name) {
     if(form.dataset.form==='operator-vote'&&event.target.dataset.voteIndex!==undefined){

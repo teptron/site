@@ -61,7 +61,7 @@ export function llms() {
     ['- Begin with `GET /api/v1`: the network, the pool, the limits. `test_only` is true on a test network, where nothing has a value.',
       '- Reading the pool needs no session. Your own data and actions need one: the wallet signs a text, there is nothing to register.',
       '- Amounts are whole numbers, TRX in SUN: 1 TRX = 1,000,000 SUN. Send them as decimal texts; answers give some as texts and some as numbers. Addresses are hex and begin with `41`.',
-      '- Before renting read the lowest price and the smallest order from `/api/v1/dashboard`. The network fee of a delivery comes on top, and on a small order it can be more than the rent. Energy on your payment wallet makes that fee smaller: lend it Energy of your own stake (`prepare_wallet` with `delegate_energy`), or rent Energy to it, by an order with its address as `receiver`. The address is `result.account.related_deposit` in the answer of `get_portfolio`; while it is null, wait and read again. An order without `receiver` brings the Energy to you, not to the payment wallet.',
+      '- Before renting read the lowest price and the smallest order from `/api/v1/dashboard`. The network fee of a delivery comes on top, and on a small order it can be more than the rent. One transaction that releases the rental when it is over is paid from your payment wallet too: `fill_cost.release_budget_sun` is held for it. Energy on your payment wallet makes these fees smaller: lend it Energy of your own stake (`prepare_wallet` with `delegate_energy`), or rent Energy to it, by an order with its address as `receiver`. The address is `result.account.related_deposit` in the answer of `get_portfolio`; while it is null, wait and read again. An order without `receiver` brings the Energy to you, not to the payment wallet.',
       '- When an answer is lost, ask what became of the action. Never send a new one in its place.',
       '- Name your program in `User-Agent`, and send no `Origin`.'].join('\n'),
     '## Documentation',
@@ -101,12 +101,12 @@ function params(name) {
 /// place's name: programs that write a client of the file make a class of each.
 function looks(value,name,schemas) {
   const may=schema=>({anyOf:[schema,{type:'null'}]});
-  if (Array.isArray(value)) return may({type:'array',items:value.length?bareLooks(value[0],name,schemas):{type:'object',additionalProperties:true}});
+  if (Array.isArray(value)) return may({type:'array',items:value.length?bareLooks(allOf(value),name,schemas):{type:'object',additionalProperties:true}});
   if (value&&typeof value==='object') return may(bareLooks(value,name,schemas));
   return bareLooks(value,name,schemas);
 }
 function bareLooks(value,name,schemas) {
-  if (Array.isArray(value)) return {type:'array',items:value.length?bareLooks(value[0],name,schemas):{type:'object',additionalProperties:true}};
+  if (Array.isArray(value)) return {type:'array',items:value.length?bareLooks(allOf(value),name,schemas):{type:'object',additionalProperties:true}};
   if (value&&typeof value==='object') {
     const entries=Object.entries(value).filter(([key])=>key!=='…'),keys=entries.map(([key])=>key);
     if (keys.join()==='number,hash,time') return ref('Block');
@@ -118,6 +118,12 @@ function bareLooks(value,name,schemas) {
   if (typeof value==='boolean') return {type:['boolean','null']};
   if (typeof value==='number'||/^[0-9]{1,39}$/.test(value??'')) return {type:['string','integer','null']};
   return {type:value===null?['string','integer','object','null']:['string','null']};
+}
+/// The rows of a list as one that has the fields of all, each as the first row that tells it has it.
+function allOf(rows) {
+  const plainObject=one=>!!one&&typeof one==='object'&&!Array.isArray(one);
+  if (!rows.length) return null;
+  return rows.every(plainObject)?Object.fromEntries([...new Set(rows.flatMap(Object.keys))].map(key=>[key,allOf(rows.map(row=>row[key]).filter(one=>one!==undefined&&one!==null))])):rows[0];
 }
 const LOOSE='Made from an example: take the fields you need, pass over others';
 export function openapi() {

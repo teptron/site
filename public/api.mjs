@@ -358,8 +358,8 @@ export function operationRecord(op) {
 /// Whether the operator itself does not know yet what became of the recorded operation.
 export function operationWaits(op) { return OPERATION_WAITS.has(op?.status); }
 /// Intents that are not a wallet's own transaction handed in with submit_wallet.
-const NOT_WALLET=new Set(['order','cancel_order','deposit_withdraw','test_trx','operator_vote','operator_claim_stake',
-  'operator_setting','operator_exclusion']);
+const NOT_WALLET=new Set(['order','cancel_order','deposit_withdraw','lease_release','test_trx','operator_vote','operator_claim_stake',
+  'operator_setting','operator_exclusion','operator_release']);
 /// Whether the row is of a wallet's transaction: it names the operation and its transaction.
 export function walletIntent(row) {
   return !!row&&!NOT_WALLET.has(row.kind)&&typeof row.operationId==='string'&&!!row.operationId&&typeof row.txid==='string'&&!!row.txid;
@@ -433,7 +433,7 @@ export class IntentLedger {
     if(intent.admitted===true)clean.admitted=true;
     if(clean.kind==='operator_vote'&&typeof intent.reasonCode==='string'&&Object.hasOwn(OPERATOR_VOTE_REASONS,intent.reasonCode))clean.reasonCode=intent.reasonCode;
     const action=intent.actionRequest,proof=action?.authorization;
-    const expectedMethod={cancel_order:'cancel_order',test_trx:'request_test_trx',operator_vote:'request_operator_vote',operator_claim_stake:'request_operator_claim_stake',operator_setting:'set_operator_setting',operator_exclusion:'request_operator_exclusion'}[clean.kind];
+    const expectedMethod={cancel_order:'cancel_order',test_trx:'request_test_trx',operator_vote:'request_operator_vote',operator_claim_stake:'request_operator_claim_stake',operator_setting:'set_operator_setting',operator_exclusion:'request_operator_exclusion',operator_release:'request_operator_release'}[clean.kind];
     if(action&&action.method===expectedMethod&&action.id===clean.id&&proof?.owner===clean.owner&&
       Object.keys(action).sort().join(',')==='authorization,id,method,params'&&
       Object.keys(proof).sort().join(',')==='expires_at_ms,issued_at_ms,nonce,origin,owner,signature,signature_scheme'&&

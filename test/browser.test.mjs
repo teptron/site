@@ -249,11 +249,14 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
   for (const mark of ['now <strong class="wiki-live">1.5 TRX</strong>','<strong class="wiki-live">1.18% a year</strong>, 0.18% from TEP growth and 1.00% from rentals, over the last 2 days',
     'They are in your wallet with the same transaction: yours to hold, send or return.','Leaving the pool usually takes 14 days, the unstaking time of the network, and longer',
     'the rental period and <strong class="wiki-live">1 day</strong> more','<strong class="wiki-live">60 SUN</strong> per 1 Energy per day','<strong class="wiki-live">30,000 Energy</strong>',
-    'up to <strong class="wiki-live">10.34 TRX</strong> for the Energy of the first delivery','up to <strong class="wiki-live">7.25 TRX</strong> for that of each next one','<strong class="wiki-live">0.64 TRX</strong> set aside for the Bandwidth of each']) assert.ok(open.includes(mark),mark);
+    'up to <strong class="wiki-live">10.34 TRX</strong> for the Energy of the first delivery','up to <strong class="wiki-live">7.25 TRX</strong> for that of each next one','<strong class="wiki-live">0.64 TRX</strong> set aside for the Bandwidth of each',
+    'An amount is held for it with each order: now up to <strong class="wiki-live">2.4 TRX</strong>, of which about <strong class="wiki-live">2.18 TRX</strong> is expected to be spent.']) assert.ok(open.includes(mark),mark);
   // What the contract does not promise is said, and nothing more is promised than it holds.
   // Leaving without the site: every step is open to any address, and the days are the network's.
   for (const mark of ['Every step of an exit is a function of the contract that any address can call.','the stake your exit needs cannot be delegated to new rentals',
     'after the network&rsquo;s <strong class="wiki-live">14 days</strong> anyone can collect the TRX','The functions, in order: unmint, endLease, unstake, collectUnfrozen, settleEpochs, withdraw.']) assert.ok(open.includes(mark),mark);
+  // Who pays for the release of a rental, and what one that somebody else was quicker with costs.
+  for (const mark of ['When the rental is over, one transaction gives the Energy back to the pool. It is sent from your payment wallet, once.','If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.']) assert.ok(open.includes(mark),mark);
   // Parts are the renter's own choice and a limit, not a plan; an order can be cancelled, partly delivered too.
   for (const mark of ['Only if you allow it. An order is delivered whole unless you set &ldquo;Max partial executions&rdquo; in it','an order that allows 10 parts may well arrive in one',
     'The smallest part is your Energy divided by it, and cannot be under <strong class="wiki-live">30,000 Energy</strong>; a delivery never leaves less than that either, so the last of the order comes whole.','the fee reserve of the order grows with it',
@@ -283,7 +286,7 @@ test('the wiki is two lists of questions, for holders of TEP and for renters; a 
   assert.ok(none.includes('The operator sets the part.')&&none.includes('counted to the holders of TEP, by the balances'));
   // Before the pool has answered, or while a cost is not known, the answer stands without the number.
   const bare=renderApp({...viewState('wiki'),owner,dashboard:null,wiki:all}),unpriced=renderApp({...viewState('wiki'),owner,dashboard:{...board,fill_cost:null},wiki:all});
-  assert.ok(!unpriced.includes('prices now: up to')&&!unpriced.includes('undefined')&&!unpriced.includes('NaN'));
+  assert.ok(!unpriced.includes('prices now: up to')&&!unpriced.includes('now up to')&&!unpriced.includes('undefined')&&!unpriced.includes('NaN'));
   assert.ok(bare.includes('the rental period and the recovery time')&&bare.includes('The pool has no lowest price now.')&&!bare.includes('undefined')&&!bare.includes('NaN'));
 });
 test('the account and stake pages keep their actions as buttons in a row; one opens its form under the row',()=>{

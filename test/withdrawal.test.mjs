@@ -66,11 +66,11 @@ test('"Maximum" fills in exactly what can be withdrawn',()=>{
 });
 
 test('with the operator\'s fee the form offers down to zero',()=>{
-  // Free Bandwidth: nothing is kept, the whole free balance can leave.
+  // Nothing held and free Bandwidth: nothing is kept, the whole free balance can leave.
   assert.equal(withdrawableDeposit('732000','0'),'732000');
   assert.equal(withdrawMaxInput('732000','0'),'0.732');
   assert.deepEqual(withdrawInput({amount:'0.732'},'732000','0'),{amount_sun:'732000'});
-  // No Bandwidth: the bytes burnt are kept, and only they.
+  // The fee in full, while something is held or without Bandwidth: the bytes burnt are kept, and only they.
   assert.equal(withdrawableDeposit('732000','280000'),'452000');
   assert.throws(()=>withdrawInput({amount:'0.452001'},'732000','280000'));
   assert.equal(withdrawableDeposit('200000','280000'),'0');
@@ -82,8 +82,8 @@ test('with the operator\'s fee the form offers down to zero',()=>{
 });
 
 test('money on its way out is shown and is not offered a second time',()=>{
-  const totals=depositTotals({account:{deposits:{d:{balanceSun:'10000000',reserved_sun:'2000000',withdrawing_sun:'3000000',available_sun:'5000000'}}}});
-  assert.equal(totals.withdrawing,'3000000');
+  const totals=depositTotals({account:{deposits:{d:{balanceSun:'10000000',reserved_sun:'2000000',release_reserved_sun:'1500000',withdrawing_sun:'3000000',available_sun:'5000000'}}}});
+  assert.equal(totals.withdrawing,'3000000');assert.equal(totals.releases,'1500000');
   assert.equal(withdrawableDeposit(totals.available),'4000000');
   assert.throws(()=>withdrawInput({amount:'4.5'},totals.available));
 });

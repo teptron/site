@@ -147,7 +147,9 @@ export function rentQuote(form,floor=null,terms=NO_RENTAL_TERMS) {
 // What an execution of an order costs, as the dashboard gives it: the fee
 // limit of the first execution and of each later one — the Energy it takes at
 // the network's price now and the pool's margin — and what the pool keeps
-// aside for the Bandwidth of each. Null while it is not known.
+// aside for the Bandwidth of each; and what the one transaction that releases the
+// rental when it is over is expected to cost and what is held for it at the most.
+// Null while it is not known.
 export function fillCost(dashboard) {
   if (!dashboard||dashboard.fill_cost===null) return null;
   const given=dashboard.fill_cost;
@@ -156,9 +158,18 @@ export function fillCost(dashboard) {
   // What the Energy of an execution costs without the margin.
   const firstCost=uint(given.first_cost_sun,'Cost of an execution'),
     nextCost=uint(given.next_cost_sun,'Cost of an execution');
-  if (first<1n||next<1n||firstCost>first||nextCost>next) throw new Error('The pool returned an invalid cost of an execution.');
+  const release=uint(given.release_cost_sun,'Cost of the release'),held=uint(given.release_budget_sun,'Cost of the release');
+  if (first<1n||next<1n||firstCost>first||nextCost>next||release>held) throw new Error('The pool returned an invalid cost of an execution.');
   return {first_fee_limit_sun:first.toString(),next_fee_limit_sun:next.toString(),network_fee_sun:network.toString(),
-    first_cost_sun:firstCost.toString(),next_cost_sun:nextCost.toString()};
+    first_cost_sun:firstCost.toString(),next_cost_sun:nextCost.toString(),
+    release_cost_sun:release.toString(),release_budget_sun:held.toString()};
+}
+// What an order holds for its release, however many parts it comes in: they all end together.
+// Nothing while the cost is not known: no order is taken then.
+export function releaseBudget(cost) { return cost?cost.release_budget_sun:'0'; }
+// All an order holds on the deposit, in SUN: the payment, the network fees of its executions, its release.
+export function orderReserve(terms) {
+  return (uint(terms.payment_budget_sun)+uint(terms.fee_budget_sun)+uint(terms.release_budget_sun)).toString();
 }
 // What the network fees of this many executions are expected to cost, in SUN: the Energy of
 // each without the margin of the limit, and its Bandwidth. null while the cost is not known.
@@ -198,10 +209,11 @@ export function rentalFeeCaps(form,fills=1n,cost=null) {
   });
 }
 export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>value) {
-  const quote=rentQuote(form,minimumPrice(dashboard),rentalTerms(dashboard)),fees=rentalFeeCaps(form,BigInt(quote.max_fills),fillCost(dashboard)),en=dashboard?.energy;
+  const quote=rentQuote(form,minimumPrice(dashboard),rentalTerms(dashboard)),cost=fillCost(dashboard),fees=rentalFeeCaps(form,BigInt(quote.max_fills),cost),en=dashboard?.energy;
+  const release_budget_sun=releaseBudget(cost);
   if (!en || !Number.isSafeInteger(dashboard?.head?.time) || dashboard.head.time<=0)
     throw new Error('Wait for the current state of the pool first.');
-  at('energy',()=>safe(uint(quote.payment_budget_sun)+uint(fees.fee_budget_sun),'Total order reserve'));
+  at('energy',()=>safe(orderReserve({...quote,...fees,release_budget_sun}),'Total order reserve'));
   const expires=at('order_validity_hours',()=>{
     // Left empty, the order waits as long as an order may: thirty days.
     const validity=uint(positive(String(form.order_validity_hours??'').trim()||'720','Order validity'));
@@ -213,7 +225,7 @@ export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>val
   const result={signature_scheme:ORDER_SIGNATURE_SCHEME,energy:quote.energy,lease_seconds:quote.lease_seconds,
     price_sun_per_million_energy_day:quote.price_sun_per_million_energy_day,payment_budget_sun:quote.payment_budget_sun,
     ...fees,max_target_sun:stakeLimit(quote.energy,en.total_energy_limit,en.total_energy_weight,stakeHeadroom(dashboard)),
-    min_part_energy:quote.min_part_energy,...rentalDiscount(dashboard),
+    min_part_energy:quote.min_part_energy,...rentalDiscount(dashboard),release_budget_sun,
     expires_at_ms:Number(expires)};
   at('receiver',()=>{
     if (form.receiver?.trim()) result.receiver=canonAddress(form.receiver.trim());
@@ -275,7 +287,7 @@ export function validatePreparedOrder(prepared,terms,config,owner,orderId) {
   const named=terms?.replaces?typeof g?.order_id==='string'&&g.order_id.startsWith(orderId)&&REPLACEMENT_MARK.test(g.order_id.slice(orderId.length)):g?.order_id===orderId;
   if (!g || g.owner!==owner || g.pool!==config.pool || g.network_id!==config.network_id || !named)
     throw new Error('The prepared order does not match your address, network or pool.');
-  for (const key of ['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy',...DISCOUNT,'expires_at_ms']) {
+  for (const key of ['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy',...DISCOUNT,'release_budget_sun','expires_at_ms']) {
     if (String(g[key])!==String(terms[key])) throw new Error('The operator changed a term of the order: '+key);
   }
   if (String(g.resource)!=='1') throw new Error('The resource type was changed.');
@@ -287,8 +299,9 @@ export function validatePreparedOrder(prepared,terms,config,owner,orderId) {
 /// costs now (`deposit_energy.withdrawal_fee_sun`, null when the node did not answer).
 export const WITHDRAW_FEE_RESERVE_SUN=1000000n;
 /// How much of the free deposit balance can be taken back; null while unknown.
-/// `fee` is what the transfer costs now: nothing while the deposit's Bandwidth
-/// covers it, so the whole balance can leave.
+/// `fee` is what the operator keeps for the transfer now: the whole of it while the deposit holds
+/// TRX for something or another withdrawal is on its way; else only what its free Bandwidth does
+/// not cover, so that the whole balance can leave.
 export function withdrawableDeposit(available,fee=null) {
   if (available===null||available===undefined||available==='') return null;
   const free=uint(available),cost=fee===null||fee===undefined||fee===''?WITHDRAW_FEE_RESERVE_SUN:uint(fee);

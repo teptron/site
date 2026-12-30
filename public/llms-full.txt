@@ -163,8 +163,8 @@ Read the terms before you sign, and make the text from them yourself: after the 
 Text of an order, values made up:
 
 ```text
-TEP standing energy order UTF-8 v3
-Authorize cumulative limits for Energy rental:
+TEP standing energy order UTF-8 v4
+Authorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:
 signature_scheme: tip191_utf8_v1
 order_id: my-order-1
 network_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
@@ -188,6 +188,7 @@ discount_amount_permille: 10
 discount_full_amount_sun: 1000000000
 discount_term_permille: 10
 discount_full_term_seconds: 2592000
+release_budget_sun: 2400000
 expires_at_ms: 1802591998000
 ```
 
@@ -574,7 +575,9 @@ Answer, shortened, values made up:
       "next_cost_sun": "6800000",
       "first_fee_limit_sun": "10670000",
       "next_fee_limit_sun": "7480000",
-      "network_fee_sun": "640000"
+      "network_fee_sun": "640000",
+      "release_cost_sun": "2180000",
+      "release_budget_sun": "2400000"
     },
     "unstake_delay_days": "14",
     "reward_policy": {"reward_holders_permille":"300","reward_operator_permille":"700"},
@@ -612,7 +615,7 @@ Answer, shortened, values made up:
 }
 ```
 
-`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#what-can-be-read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.
+`energy` is what the pool can rent out and the network’s rate of Energy to stake. `rental_terms` and `fill_cost` are what [an order](#prepare_order) is reckoned from; `fill_cost` is null while the costs are not known. In it `release_cost_sun` is what the release of a rental that is over is expected to cost, and `release_budget_sun` what an order holds for it. `tep.nav` is the rate of TEP: `numerator_sun` for `denominator_units`, rounded down. Voting rewards the pool has not collected yet are not in it; [the contract](#what-can-be-read) counts them. `exit_schedule` and `release_schedule` tell when stake comes free.
 
 `…_permille` is a share in thousandths. The yield, `tep.apy`, is an estimate for a year, without compounding: `growth_percent` from the growth of the rate of TEP, `rental_percent` from the rental rewards, `percent` both together, by the last seven days. Until there is a day of history `status` is `insufficient_history` and the percents are null.
 
@@ -1156,9 +1159,10 @@ Answer, shortened, values made up:
       "deposits": {
         "41de90517ab1de90517ab1de90517ab1de90517ab1": {
           "balanceSun": "110000000",
-          "reserved_sun": "23310000",
+          "reserved_sun": "25710000",
+          "release_reserved_sun": "2400000",
           "withdrawing_sun": "0",
-          "available_sun": "86690000"
+          "available_sun": "84290000"
         }
       },
       "deposit_energy": {
@@ -1166,7 +1170,7 @@ Answer, shortened, values made up:
         "energy_used": "0",
         "delegated_stake_sun": "0",
         "free_stake_sun": "0",
-        "withdrawal_fee_sun": "0",
+        "withdrawal_fee_sun": "280000",
         "source": "live_node"
       }
     },
@@ -1183,6 +1187,8 @@ Answer, shortened, values made up:
         "energy": "100000",
         "remaining_energy": "100000",
         "remaining_budget_sun": "12000000",
+        "remaining_fee_sun": "11310000",
+        "release_reserve_sun": "2400000",
         "paid_sun": "0",
         "fills_used": 0,
         "max_fills": 1,
@@ -1195,7 +1201,7 @@ Answer, shortened, values made up:
 }
 ```
 
-`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what no order holds. `orders` are the open ones, up to 50: for more, [get_orders](#get_orders).
+`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what is not held, `release_reserved_sun` the part of `reserved_sun` held for releases: of orders that wait and of rentals that run. `release_reserve_sun` of an order is its own part of that, until something of it is delivered. `orders` are the open ones, up to 50: for more, [get_orders](#get_orders).
 
 ### get_tep_status
 
@@ -1257,7 +1263,7 @@ Needs a session.
 | Parameter | What it is |
 | --- | --- |
 | `id` | One operation, by its name, with its history |
-| `types` | `mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these |
+| `types` | `mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent` `release`: some of these |
 | `statuses` | `pending` `success` `failed` `cancelled`: some of these |
 | `sort` | `started` or `ended` |
 | `limit` | 1 to 100, else 50 |
@@ -1266,11 +1272,7 @@ Needs a session.
 POST /api/v1/rpc:
 
 ```json
-{
-  "id": "q-1",
-  "method": "get_operation_list",
-  "params": {"statuses":["pending"],"limit":50}
-}
+{"id":"q-1","method":"get_operation_list","params":{"limit":50}}
 ```
 
 Answer, shortened, values made up:
@@ -1282,7 +1284,7 @@ Answer, shortened, values made up:
   "result": {
     "schema": 1,
     "scope": "mine",
-    "total": 1,
+    "total": 2,
     "limit": 50,
     "next": null,
     "rows": [
@@ -1304,13 +1306,35 @@ Answer, shortened, values made up:
             "error": null
           }
         ]
+      },
+      {
+        "id": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+        "type": "release",
+        "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+        "started_at_ms": 1799999400000,
+        "status": "success",
+        "summary": {
+          "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+          "fee_sun": "1870000"
+        },
+        "steps": [
+          {
+            "key": "transfer",
+            "label": "Release of the rental",
+            "state": "solid",
+            "at_ms": 1799999403000,
+            "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+            "block": 49999800,
+            "error": null
+          }
+        ]
       }
     ]
   }
 }
 ```
 
-An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#prepare_order).
+An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet.
 
 With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.
 
@@ -1346,7 +1370,7 @@ Answer, shortened, values made up:
         "at_ms": "1800000001000",
         "stage": "admission",
         "status": "active",
-        "message": "Order accepted; reserved 23.31 TRX — 12 TRX for Energy and 11.31 TRX for network fees.",
+        "message": "Order accepted; reserved 25.71 TRX — 12 TRX for Energy, 11.31 TRX for network fees and 2.4 TRX for the release after the rental.",
         "error": null,
         "txid": null,
         "block_number": null,
@@ -1392,6 +1416,7 @@ Answer, shortened, values made up:
         "price_sun_per_million_energy_day": 60000000,
         "budget_sun": 12000000,
         "fee_reserve_sun": 11310000,
+        "release_reserve_sun": 2400000,
         "expires_at_ms": 1802591998000
       },
       "status": "active",
@@ -1477,8 +1502,9 @@ Answer, shortened, values made up:
     "deposits": {
       "41de90517ab1de90517ab1de90517ab1de90517ab1": {
         "balanceSun": "110000000",
-        "reserved_sun": 23310000,
-        "available_sun": 86690000
+        "reserved_sun": 25710000,
+        "release_reserved_sun": 2400000,
+        "available_sun": 84290000
       }
     }
   }
@@ -1524,6 +1550,7 @@ Answer, shortened, values made up:
             "price_sun_per_million_energy_day": 60000000,
             "budget_sun": 12000000,
             "fee_reserve_sun": 11310000,
+            "release_reserve_sun": 2400000,
             "expires_at_ms": 1802591998000
           },
           "status": "active",
@@ -1812,6 +1839,7 @@ Needs a session.
 | `discount_full_amount_sun` | `rental_terms.discount_full_amount_sun` of the dashboard |
 | `discount_term_permille` | `rental_terms.discount_term_permille` of the dashboard |
 | `discount_full_term_seconds` | `rental_terms.discount_full_term_seconds` of the dashboard |
+| `release_budget_sun` | What is held for the release of the rental: exactly `fill_cost.release_budget_sun` of the dashboard. While `fill_cost` is null no order is taken |
 | `expires_at_ms` | Until when the order waits, up to 30 days; a number |
 | `signature_scheme` | `tip191_utf8_v1` |
 | `receiver` | Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX |
@@ -1837,6 +1865,7 @@ POST /api/v1/rpc:
     "discount_full_amount_sun": "1000000000",
     "discount_term_permille": "10",
     "discount_full_term_seconds": "2592000",
+    "release_budget_sun": "2400000",
     "expires_at_ms": 1802591998000
   }
 }
@@ -1872,6 +1901,7 @@ Answer, shortened, values made up:
       "discount_full_amount_sun": "1000000000",
       "discount_term_permille": "10",
       "discount_full_term_seconds": "2592000",
+      "release_budget_sun": "2400000",
       "expires_at_ms": "1802591998000",
       "signature_scheme": "tip191_utf8_v1"
     },
@@ -1879,12 +1909,14 @@ Answer, shortened, values made up:
     "signature_scheme": "tip191_utf8_v1",
     "signing_mode": "utf8",
     "receiver_defaulted": true,
-    "signing_message": "TEP standing energy order UTF-8 v3\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nexpires_at_ms: 1802591998000"
+    "signing_message": "TEP standing energy order UTF-8 v4\nAuthorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nrelease_budget_sun: 2400000\nexpires_at_ms: 1802591998000"
   }
 }
 ```
 
-The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#prepare_wallet) with `deposit`. The order holds `payment_budget_sun` and `fee_budget_sun` there until it ends.
+The TRX are taken from your payment wallet: top it up first, by [prepare_wallet](#prepare_wallet) with `deposit`. The order holds `payment_budget_sun`, `fee_budget_sun` and `release_budget_sun` there.
+
+When the rental is over, one transaction from your payment wallet gives the Energy back to the pool. `release_budget_sun` is held for it until then, also after the order has ended. Its fee is taken from that and the rest is free again. If the transaction fails, for example because somebody else released the rental first, its fee, never more than is held, is still paid by you; nothing more is taken from you for the release. An order that ends with nothing delivered frees the amount at once.
 
 Reckon the terms from [get_dashboard](#get_dashboard), in whole numbers of any size. You choose `energy`, `lease_seconds`, `price` in SUN for a million Energy a day, and `least`, the smallest part: `energy` for one delivery, and never under the smaller of `rental_terms.min_part_energy` and `energy`. While `fill_cost` is null the costs are not known: wait and read the dashboard again.
 
@@ -1912,6 +1944,7 @@ const payment_budget_sun = pays(energy) + parts - 1n;
 const max_fee_limit_sun = c.first_fee_limit_sun;
 const later = min(c.next_fee_limit_sun, max_fee_limit_sun);
 const fee_budget_sun = max_fee_limit_sun + (parts - 1n) * later + parts * c.network_fee_sun;
+const release_budget_sun = c.release_budget_sun;     // held for the release, as the pool says it
 
 const stake = up(energy * e.total_energy_weight, e.total_energy_limit);
 const max_target_sun = (stake + up(stake * t.stake_headroom_permille, 1000n)) * 1000000n;
@@ -1920,7 +1953,7 @@ const expires_at_ms = dashboard.head.time + 30 * 86400000;   // a number; or soo
 
 Each delivery pays its price less the discount of `rental_terms`: `discount_amount_permille` thousandths of it, evenly less where the price is under `discount_full_amount_sun`, and `discount_term_permille` thousandths, evenly less where the time left is under `discount_full_term_seconds`; added, and rounded down.
 
-What is not spent is free again when the order ends. If the network’s prices rise above what you signed, the order waits.
+What the payment and the network fees did not take is free again when the order ends. If the network’s prices rise above what you signed, the order waits.
 
 With `replaces` the answer’s `order_id` is your id with an ending: use it as it is, and name the same order in [place_order](#place_order). Refused as under the minimum of the pool, or as `insufficient unreserved deposit`: nothing was placed.
 
@@ -1966,6 +1999,7 @@ POST /api/v1/rpc:
       "discount_full_amount_sun": "1000000000",
       "discount_term_permille": "10",
       "discount_full_term_seconds": "2592000",
+      "release_budget_sun": "2400000",
       "expires_at_ms": "1802591998000",
       "signature_scheme": "tip191_utf8_v1"
     },
@@ -1990,6 +2024,7 @@ Answer, shortened, values made up:
       "price_sun_per_million_energy_day": 60000000,
       "budget_sun": 12000000,
       "fee_reserve_sun": 11310000,
+      "release_reserve_sun": 2400000,
       "expires_at_ms": 1802591998000
     },
     "status": "active",
@@ -2048,6 +2083,7 @@ Answer, shortened, values made up:
       "price_sun_per_million_energy_day": 60000000,
       "budget_sun": 12000000,
       "fee_reserve_sun": 11310000,
+      "release_reserve_sun": 2400000,
       "expires_at_ms": 1802591998000
     },
     "status": "cancelled",
@@ -2059,7 +2095,7 @@ Answer, shortened, values made up:
 }
 ```
 
-What was delivered stays until its end. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.
+What was delivered stays until its end, and so does what is held for its release. A delivery already on its way may still arrive, or expire; until that is known what it holds stays reserved, and the status is `active` with `cancel_requested`, or `reconciliation`. `replaced_by` names the order that took the place of this one.
 
 ### get_cancel_submission
 
@@ -2195,14 +2231,14 @@ Answer, shortened, values made up:
     },
     "signature_scheme": "tip191_utf8_v1",
     "signing_mode": "utf8",
-    "withdrawable_sun": "86690000",
-    "network_fee_sun": "0",
+    "withdrawable_sun": "84010000",
+    "network_fee_sun": "280000",
     "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
   }
 }
 ```
 
-The TRX go to your own address only. What orders hold cannot be taken. Sign `signing_message` within five minutes.
+The TRX go to your own address only. What orders and releases hold cannot be taken. `network_fee_sun` is what is kept for the fee of the transfer: the whole of it while anything is held in the wallet or another withdrawal is on its way, else only what its free Bandwidth does not cover. Sign `signing_message` within five minutes.
 
 ### submit_deposit_withdrawal
 
@@ -2516,6 +2552,10 @@ The network fee of each delivery. It is paid from your payment wallet, because t
 
 Energy and Bandwidth are paid apart. Energy delegated to the payment wallet pays for the Energy first; TRX is burnt only for what it does not cover. You can delegate it from your own stake, or rent it here with the payment wallet’s address as the receiver. It does not pay for the Bandwidth. For that the network first checks the wallet’s staked or delegated Bandwidth, then its free allowance. If neither covers the transaction, the wallet pays for Bandwidth in TRX.
 
+When the rental is over, one transaction gives the Energy back to the pool. It is sent from your payment wallet, once. An amount is held for it with each order. What is not spent is free again.
+
+If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.
+
 ### Can the Energy be taken back before the end?
 
 No. The contract refuses to reduce or shorten a rental until its end: neither the operator nor anyone else can take it back sooner.
@@ -2550,7 +2590,7 @@ You pay for each part as it arrives. All parts end together with the first: a la
 
 Yes, at any time, and one that is partly delivered too.
 
-What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet.
+What was delivered stays with you until its end. What the order had not spent is free again; it never left your payment wallet. Only the amount for the release of what was delivered is held until that rental is over. If nothing was delivered, it is free at once.
 
 A delivery already sent to the network cannot be called back: it may still arrive and be paid, or expire. What it holds stays reserved until that is known.
 

@@ -1,5 +1,5 @@
 {
-  "digest": "ec1ea947394cf616f57fcbd3d204017d250be89304824ed902c7b60056358d03",
+  "digest": "3d8ec23a2000b8a252a10b3a65afd081da3c4e9f79b474100950611f350d4b03",
   "grant": {
     "deposit": "41c89c9d59fab821ac426eca46f8fda371611bb799",
     "deposit_root": "0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12",
@@ -23,9 +23,10 @@
     "pool": "411111111111111111111111111111111111111111",
     "price_sun_per_million_energy_day": 1000000,
     "receiver": "414444444444444444444444444444444444444444",
+    "release_budget_sun": 2400000,
     "resource": 1,
     "signature_scheme": "tip191_utf8_v1"
   },
-  "payload": "b6beb185755c94a352b71e448acab417d158addc30383fab2b37b458645b462f",
-  "signing_message": "TEP standing energy order UTF-8 v3\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: order-1\nnetwork_id: 2222222222222222222222222222222222222222222222222222222222222222\npool: 411111111111111111111111111111111111111111\nowner: 4199c851eaa3c3976914d63b822c67e201ec0bfbb8\ndeposit: 41c89c9d59fab821ac426eca46f8fda371611bb799\ndeposit_root: 0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12\noperator: 414a62316623ad457f02cdc5d997ded67a383ec569\noperator_epoch: 1\nreceiver: 414444444444444444444444444444444444444444\nresource: 1\nenergy: 2000000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 1000000\npayment_budget_sun: 2000000\nfee_budget_sun: 300000000\nmax_fee_limit_sun: 100000000\nmax_target_sun: 100000000\nmin_part_energy: 500000\ndiscount_amount_permille: 30\ndiscount_full_amount_sun: 2000000\ndiscount_term_permille: 20\ndiscount_full_term_seconds: 86400\nexpires_at_ms: 1700003600000"
+  "payload": "5b0e68d3b65ac577044778e32024973181230c392d19d55c1d0ea10c9b51cbe6",
+  "signing_message": "TEP standing energy order UTF-8 v4\nAuthorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:\nsignature_scheme: tip191_utf8_v1\norder_id: order-1\nnetwork_id: 2222222222222222222222222222222222222222222222222222222222222222\npool: 411111111111111111111111111111111111111111\nowner: 4199c851eaa3c3976914d63b822c67e201ec0bfbb8\ndeposit: 41c89c9d59fab821ac426eca46f8fda371611bb799\ndeposit_root: 0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12\noperator: 414a62316623ad457f02cdc5d997ded67a383ec569\noperator_epoch: 1\nreceiver: 414444444444444444444444444444444444444444\nresource: 1\nenergy: 2000000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 1000000\npayment_budget_sun: 2000000\nfee_budget_sun: 300000000\nmax_fee_limit_sun: 100000000\nmax_target_sun: 100000000\nmin_part_energy: 500000\ndiscount_amount_permille: 30\ndiscount_full_amount_sun: 2000000\ndiscount_term_permille: 20\ndiscount_full_term_seconds: 86400\nrelease_budget_sun: 2400000\nexpires_at_ms: 1700003600000"
 }

@@ -313,7 +313,7 @@ test('the reserve is counted for the parts the least part allows',()=>{
   for (const c of cases) {
     const typed=form({energy:c.energy,duration:c.lease_days,price:(Number(c.price)/1e6).toFixed(6),max_fills:String(c.max_fills)});
     const quote=rentQuote(typed,null,{recovery_seconds:c.recovery_seconds,min_lease_seconds:'1',min_order_energy:'1',min_part_energy:'1'});
-    const paid=fillCost({fill_cost:c.fill_cost}),fees=rentalFeeCaps(typed,BigInt(quote.max_fills),paid);
+    const paid=fillCost({fill_cost:{...c.fill_cost,release_cost_sun:'0',release_budget_sun:'0'}}),fees=rentalFeeCaps(typed,BigInt(quote.max_fills),paid);
     assert.deepEqual({least:quote.min_part_energy,parts:quote.max_fills,payment:quote.payment_budget_sun,...fees,
       discount:discountOf(rentalDiscount({rental_terms:c.discount}),quote.estimated_payment_sun,quote.lease_seconds,quote.max_fills)},
     {least:c.min_part_energy,parts:c.parts,payment:c.payment_budget_sun,fee_budget_sun:c.fee_budget_sun,
@@ -336,11 +336,12 @@ test('the discount grows with the payment and with the period, and each part has
 });
 test('the fee reserve left empty is what the executions cost, as the pool says it',()=>{
   // 97 000 and 68 000 Energy at 100 SUN and a tenth more; 640 bytes of Bandwidth each.
-  const COST={first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000',first_cost_sun:'9700000',next_cost_sun:'6800000'};
+  const COST={first_fee_limit_sun:'10670000',next_fee_limit_sun:'7480000',network_fee_sun:'640000',first_cost_sun:'9700000',next_cost_sun:'6800000',release_cost_sun:'2180000',release_budget_sun:'2400000'};
   // Not known: before the dashboard has come, and while the network's prices are not.
   assert.equal(fillCost(null),null);assert.equal(fillCost({fill_cost:null}),null);
   assert.deepEqual(fillCost({fill_cost:cost()}),COST);
   assert.throws(()=>fillCost({fill_cost:{...COST,first_cost_sun:'10670001'}}),/invalid cost/);
+  assert.throws(()=>fillCost({fill_cost:{...COST,release_cost_sun:'2400001'}}),/invalid cost/);
   // The form says the discount: of 150 TRX for a day 1% by 150 of 1000 TRX and 1% by one day of thirty.
   const OFF={...TERMS,discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'};
   const page=(cost,terms=OFF)=>renderApp(state({dashboard:{...dashboard,rental_terms:terms,fill_cost:cost},
@@ -352,23 +353,29 @@ test('the fee reserve left empty is what the executions cost, as the pool says i
   assert.ok(page(COST).includes('<p class="small muted">Unspent funds will be released.</p>'));
   for (const gone of ['pays less by what it costs','for the rounding of partial','is a limit, not an estimate','is held on the payment deposit'])
     assert.ok(!page(COST).includes(gone),gone);
-  // Two sums stand first: the cost expected — 150 TRX and 10.34 of fees less 0.275 — and the whole reserve, 150 + 11.31, the discount not taken off.
+  // Two sums stand first: the cost expected — 150 TRX, 10.34 of fees and 2.18 of the release less 0.275 — and the whole reserve, 150 + 11.31 + 2.4, the discount not taken off.
   assert.equal(feesEstimate(COST,1),'10340000');assert.equal(feesEstimate(COST,3),'25220000');
   assert.equal(feesEstimate(null,1),null);
-  assert.ok(page(COST).includes('<div class="quote-box rent-quote"><div><span class="muted">Estimated total cost</span><strong data-rent-final>160.065 TRX</strong></div><div><span class="muted">Reservation required</span><strong data-rent-total>161.31 TRX</strong></div><details class="bill" id="rent-bill"><summary>Details</summary>'));
-  // The bill under them says each part: the rental, the fees expected, the discount.
+  assert.ok(page(COST).includes('<div class="quote-box rent-quote"><div><span class="muted">Estimated total cost</span><strong data-rent-final>162.245 TRX</strong></div><div><span class="muted">Reservation required</span><strong data-rent-total>163.71 TRX</strong></div><details class="bill" id="rent-bill"><summary>Details</summary>'));
+  // The bill under them says each part: the rental, the fees expected, the release, the discount.
   const bill=page(COST).match(/<details class="bill" id="rent-bill">.*?<\/details>/s)[0];
-  // The details are the parts only, in order: the rental, the fees expected, the discount, and what comes back.
+  // The details are the parts only, in order: the rental, the fees expected, the release, the discount, and what comes back.
   const at=part=>{const i=bill.indexOf(part);assert.ok(i>=0,part);return i;};
-  const order=['data-rent-cap>150 TRX','data-fees-expected>10.34 TRX','data-discount>−0.275 TRX','Unspent funds will be released.'].map(at);
+  const order=['data-rent-cap>150 TRX','data-fees-expected>10.34 TRX','data-release-expected>2.18 TRX','data-discount>−0.275 TRX','Unspent funds will be released.'].map(at);
   assert.deepEqual([...order].sort((a,b)=>a-b),order);
   assert.ok(!bill.includes('Estimated total cost')&&!bill.includes('Reservation required'),'the two sums above are not said again');
   // The mark beside the fees opens, under that line, who pays them and how they are made less.
   assert.ok(bill.includes('Network fees, expected <button type="button" class="hint-mark" data-action="hint" data-hint="rent-fees" aria-expanded="false" aria-controls="rent-fees-hint" aria-label="About the network fees">!</button></span><strong data-fees-expected>10.34 TRX</strong></div><p class="small muted hint" id="rent-fees-hint" hidden>The network fees are paid from your payment deposit.'));
   const opened=renderRentQuote(state({hints:{'rent-fees':true},dashboard:{...dashboard,rental_terms:TERMS,fill_cost:COST}}));
   assert.ok(opened.includes('aria-expanded="true"')&&opened.includes('<p class="small muted hint" id="rent-fees-hint">The network fees are paid from your payment deposit. You can make them less: stake TRX for Energy on the deposit'));
-  // No discount: 150 TRX and 10.34 of fees. While the cost is not known the reserve of 30 TRX is what is expected.
-  assert.ok(page(COST,TERMS).includes('data-rent-final>160.34 TRX')&&!page(COST,TERMS).includes('data-discount'));
+  // The release has a mark of its own: who pays for it, what is held, and what a transaction that failed costs.
+  assert.ok(bill.includes('Release after the rental <button type="button" class="hint-mark" data-action="hint" data-hint="rent-release" aria-expanded="false" aria-controls="rent-release-hint" aria-label="About the release after the rental">!</button></span><strong data-release-expected>2.18 TRX</strong></div><p class="small muted hint" id="rent-release-hint" hidden>One transaction after the rental ends, paid from your payment deposit. Up to 2.4 TRX are held for it until then, and what is not spent is free again. If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.</p>'));
+  const release=renderRentQuote(state({hints:{'rent-release':true},dashboard:{...dashboard,rental_terms:TERMS,fill_cost:COST}}));
+  assert.ok(release.includes('<p class="small muted hint" id="rent-release-hint">')&&release.includes('id="rent-fees-hint" hidden>'));
+  // While the costs are not known nothing is held for it, and nothing is said of it.
+  assert.ok(!page(null).includes('Release after the rental'));
+  // No discount: 150 TRX, 10.34 of fees and 2.18 of the release. While the cost is not known the reserve of 30 TRX is what is expected.
+  assert.ok(page(COST,TERMS).includes('data-rent-final>162.52 TRX')&&!page(COST,TERMS).includes('data-discount'));
   assert.ok(page(null).includes('data-rent-final>179.725 TRX')&&page(null,TERMS).includes('data-rent-final>180 TRX'));
   // The cost stands last in the form: after More options, above the button.
   const formHtml=page(COST).match(/<form data-form="rent">.*?<\/form>/s)[0];
@@ -391,13 +398,15 @@ test('the fee reserve left empty is what the executions cost, as the pool says i
   const week=rentTerms(form({energy:'300000',duration:'7',max_fills:'7'}),pool,config,owner);
   assert.equal(week.min_part_energy,'42857');assert.equal(week.max_fee_limit_sun,'10670000');
   assert.equal(week.fee_budget_sun,String(10670000+6*7480000+7*640000));
+  // One release however many parts: they all end together. Nothing is signed for it while its cost is not known.
+  assert.equal(week.release_budget_sun,'2400000');assert.equal(rentTerms(form(),{...pool,fill_cost:null},config,owner).release_budget_sun,'0');
   const one=rentTerms(form({energy:'300000',duration:'7'}),pool,config,owner);
   assert.equal(one.min_part_energy,'300000');assert.equal(one.fee_budget_sun,'11310000');
   const html=renderApp(state({dashboard:pool,forms:{rent:form({energy:'300000',duration:'7'}),mint:{},unmint:{},deposit:{},faucet:{}}}));
   assert.ok(!html.includes('name="fees"')&&!html.includes('name="max_fee_limit"')&&!html.includes('Total network fee reserve'));
-  // The fee reserve is part of the reservation above, not a line of its own.
+  // The fee reserve and what is held for the release are part of the reservation above.
   const cap=Number(html.match(/data-rent-cap>([\d.,]+) TRX/)[1].replaceAll(',','')),reserved=Number(html.match(/data-rent-total>([\d.,]+) TRX/)[1].replaceAll(',',''));
-  assert.equal(Math.round((reserved-cap)*1e6),11310000);
+  assert.equal(Math.round((reserved-cap)*1e6),11310000+2400000);
   assert.ok(!html.includes('Separate fee reserve'));
   assert.ok(html.includes('Unspent funds will be released.')&&!html.includes('at the price of Energy in the network now'));
 });
@@ -415,6 +424,10 @@ test('auto caps and combined reserve reject unsigned64 overflow',()=>{
   assert.throws(()=>rentQuote(form({energy:'18446744073709551615',price:'1',max_fills:'2'})));
   assert.throws(()=>rentQuote(form({energy:'18446744073709551615',price:'1.000001'})));
   assert.throws(()=>rentTerms(form({fees:'18446744073709.551615'}),dashboard,config,owner),/Total order reserve/);
+  // What is held for the release is in that sum too: without it this one still fits.
+  const full=form({fees:'18446744073703.051615'}),priced=release=>({...dashboard,fill_cost:cost({release_cost_sun:release,release_budget_sun:release})});
+  assert.equal(rentTerms(full,priced('0'),config,owner).fee_budget_sun,'18446744073703051615');
+  assert.throws(()=>rentTerms(full,priced('1'),config,owner),/Total order reserve/);
 });
 
 test('new defaults are independent total and per-transaction caps, not estimated fees',()=>{
@@ -456,7 +469,7 @@ test('readable grant validation rejects altered price, payment and fee caps',()=
   const grant=Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,typeof value==='number'?String(value):value]));
   const prepared={grant,signature_scheme:ORDER_SIGNATURE_SCHEME,signing_mode:'utf8',signing_message:orderSigningMessage(grant)};
   assert.equal(validatePreparedOrder(prepared,terms,config,owner,'stable-rent'),grant);
-  for(const key of ['price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun']) {
+  for(const key of ['price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','release_budget_sun']) {
     const changed={...grant,[key]:(BigInt(grant[key])+1n).toString()};
     assert.throws(()=>validatePreparedOrder({...prepared,grant:changed,signing_message:orderSigningMessage(changed)},terms,config,owner,'stable-rent'));
   }
@@ -482,6 +495,14 @@ test('live estimate and review show rental cost separately from all debit caps',
   assert.ok(modal.includes('100 SUN'));
   assert.ok(modal.includes('Total fee reserve'));assert.ok(modal.includes('Energy fee limit / transaction'));
   assert.ok(modal.includes('36.5 TRX'));
+  // Nothing is held for the release: nothing is said of it.
+  assert.ok(!modal.includes('Reserved for the release')&&!modal.includes('releases it'));
+  assert.ok(!renderApp({...s,confirm:{title:'Rental',kind:'order',prepared:{grant:{...terms,receiver:owner,release_budget_sun:0}}}}).includes('Reserved for the release'),'a number as well as a text');
+  // Held: its own line, in the total, and before signing that a transaction that failed is paid too.
+  const held=renderApp({...s,confirm:{title:'Rental',kind:'order',prepared:{grant:{...terms,receiver:owner,release_budget_sun:'2400000'}}}});
+  assert.ok(held.includes('<div class="detail-row"><span>Reserved for the release</span><strong>2.4 TRX</strong></div><div class="detail-row"><span>Total reserved on the deposit</span><strong>38.9 TRX</strong></div>'));
+  assert.ok(held.includes('<p class="small muted">When the rental is over, one transaction from your payment deposit releases it, for 2.4 TRX at the most. What is not spent is free again. If the transaction fails, for example because somebody else released the rental first, its fee is still paid by you, never more than the amount held; nothing more is taken from you for the release.</p>'));
+  assert.ok(held.indexOf('its fee is still paid by you')<held.indexOf('Sign in TronLink'));
 });
 
 test('the form of a new order opens with the minimums of the pool, and says the Energy there is',()=>{
@@ -539,7 +560,7 @@ test('the period is typed or set by a slider with a minus and a plus at its ends
 });
 
 test('a deposit that does not hold the order is said in red before anything is sent',()=>{
-  const portfolio=(free,orders=[])=>({account:{deposits:{a:{balanceSun:free,available_sun:free,reserved_sun:'0',withdrawing_sun:'0'}}},orders});
+  const portfolio=(free,orders=[])=>({account:{deposits:{a:{balanceSun:free,available_sun:free,reserved_sun:'0',release_reserved_sun:'0',withdrawing_sun:'0'}}},orders});
   // 65 000 Energy for a day at 100 SUN: 6.5 TRX and 30 TRX of fee reserve.
   assert.equal(depositShortfall(state({owner,portfolio:portfolio('20000000')}),'rent','36500000'),'16500000');
   assert.equal(depositShortfall(state({owner,portfolio:portfolio('36500000')}),'rent','36500000'),'0');
@@ -560,6 +581,13 @@ test('a deposit that does not hold the order is said in red before anything is s
   assert.ok(renderRentQuote(editing({energy:'75000'}),'edit').includes('The deposit lacks 1 TRX for this order.'));
   // The form of a new order beside it counts the deposit alone.
   assert.ok(renderRentQuote(editing({}),'rent').includes('The deposit lacks 16.5 TRX'));
+  // What is held for the release of an order of which nothing was delivered comes back with it; of one delivered in part it stays.
+  const with_=(patch,edit={})=>{ const s=editing(edit);s.portfolio.orders[0]={...s.portfolio.orders[0],energy:'65000',remaining_energy:'65000',release_reserve_sun:'1000000',...patch};return s; };
+  assert.equal(rentShortfall(with_({},{energy:'75000'}),'edit'),null);
+  assert.equal(rentShortfall(with_({remaining_energy:'64999'},{energy:'75000'}),'edit'),'1000000');
+  // A new order needs what is held for its own release beside the rest: 6.5, 11.31 and 2.4 TRX.
+  assert.equal(rentShortfall(state({owner,portfolio:portfolio('20000000'),dashboard:{...dashboard,fill_cost:cost()}})),'210000');
+  assert.ok(renderRentQuote(state({owner,portfolio:portfolio('20000000'),dashboard:{...dashboard,fill_cost:cost()}})).includes('The deposit lacks 0.21 TRX for this order.'));
   // An order the deposit cannot hold is not offered for signing: its button is disabled, and opens again with enough.
   assert.equal(rentShortfall(state({owner,portfolio:portfolio('20000000')})),'16500000');
   assert.equal(rentShortfall(state({owner,portfolio:portfolio('36500000')})),null);

@@ -69,6 +69,10 @@ test('the text of a grant is the one the signer builds, whatever the order of it
   const message=orderSigningMessage(fixture.grant);
   assert.equal(message,fixture.signing_message);
   assert.ok(!message.endsWith('\n'));
+  // What is signed beside the rental is said in words, before the numbers.
+  assert.deepEqual(message.split('\n').slice(0,2),['TEP standing energy order UTF-8 v4',
+    'Authorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:']);
+  assert.ok(message.includes('\ndiscount_full_term_seconds: 86400\nrelease_budget_sun: 2400000\nexpires_at_ms: '));
   const reverse=Object.fromEntries(Object.entries(fixture.grant).reverse());
   assert.equal(orderSigningMessage(reverse),message);
 });
@@ -80,6 +84,8 @@ test('canonical grant text preserves large integer strings, normalizes target an
   assert.throws(()=>orderSigningMessage({...fixture.grant,energy:Number.MAX_SAFE_INTEGER+1}));
   assert.throws(()=>orderSigningMessage({...fixture.grant,max_target_sun:(1n<<256n).toString()}));
   assert.throws(()=>orderSigningMessage({...fixture.grant,hidden_budget:'1'}));
+  const {release_budget_sun:_,...without}=fixture.grant;
+  assert.throws(()=>orderSigningMessage(without),/release_budget_sun/);
 });
 test('grant signing schema is explicitly UTF8 and must match every prepared grant field',()=>{
   const p=prepared();

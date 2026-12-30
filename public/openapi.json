@@ -148,7 +148,9 @@
            "next_cost_sun": "6800000",
            "first_fee_limit_sun": "10670000",
            "next_fee_limit_sun": "7480000",
-           "network_fee_sun": "640000"
+           "network_fee_sun": "640000",
+           "release_cost_sun": "2180000",
+           "release_budget_sun": "2400000"
           },
           "unstake_delay_days": "14",
           "reward_policy": {
@@ -929,9 +931,6 @@
           "id": "q-1",
           "method": "get_operation_list",
           "params": {
-           "statuses": [
-            "pending"
-           ],
            "limit": 50
           }
          }
@@ -1075,6 +1074,7 @@
            "discount_full_amount_sun": "1000000000",
            "discount_term_permille": "10",
            "discount_full_term_seconds": "2592000",
+           "release_budget_sun": "2400000",
            "expires_at_ms": 1802591998000
           }
          }
@@ -1108,6 +1108,7 @@
             "discount_full_amount_sun": "1000000000",
             "discount_term_permille": "10",
             "discount_full_term_seconds": "2592000",
+            "release_budget_sun": "2400000",
             "expires_at_ms": "1802591998000",
             "signature_scheme": "tip191_utf8_v1"
            },
@@ -1275,7 +1276,9 @@
              "next_cost_sun": "6800000",
              "first_fee_limit_sun": "10670000",
              "next_fee_limit_sun": "7480000",
-             "network_fee_sun": "640000"
+             "network_fee_sun": "640000",
+             "release_cost_sun": "2180000",
+             "release_budget_sun": "2400000"
             },
             "unstake_delay_days": "14",
             "reward_policy": {
@@ -1590,9 +1593,10 @@
              "deposits": {
               "41de90517ab1de90517ab1de90517ab1de90517ab1": {
                "balanceSun": "110000000",
-               "reserved_sun": "23310000",
+               "reserved_sun": "25710000",
+               "release_reserved_sun": "2400000",
                "withdrawing_sun": "0",
-               "available_sun": "86690000"
+               "available_sun": "84290000"
               }
              },
              "deposit_energy": {
@@ -1600,7 +1604,7 @@
               "energy_used": "0",
               "delegated_stake_sun": "0",
               "free_stake_sun": "0",
-              "withdrawal_fee_sun": "0",
+              "withdrawal_fee_sun": "280000",
               "source": "live_node"
              }
             },
@@ -1617,6 +1621,8 @@
               "energy": "100000",
               "remaining_energy": "100000",
               "remaining_budget_sun": "12000000",
+              "remaining_fee_sun": "11310000",
+              "release_reserve_sun": "2400000",
               "paid_sun": "0",
               "fills_used": 0,
               "max_fills": 1,
@@ -1669,7 +1675,7 @@
            "result": {
             "schema": 1,
             "scope": "mine",
-            "total": 1,
+            "total": 2,
             "limit": 50,
             "next": null,
             "rows": [
@@ -1694,6 +1700,28 @@
                 "error": null
                }
               ]
+             },
+             {
+              "id": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+              "type": "release",
+              "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+              "started_at_ms": 1799999400000,
+              "status": "success",
+              "summary": {
+               "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+               "fee_sun": "1870000"
+              },
+              "steps": [
+               {
+                "key": "transfer",
+                "label": "Release of the rental",
+                "state": "solid",
+                "at_ms": 1799999403000,
+                "txid": "f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d",
+                "block": 49999800,
+                "error": null
+               }
+              ]
              }
             ]
            }
@@ -1714,7 +1742,7 @@
               "at_ms": "1800000001000",
               "stage": "admission",
               "status": "active",
-              "message": "Order accepted; reserved 23.31 TRX — 12 TRX for Energy and 11.31 TRX for network fees.",
+              "message": "Order accepted; reserved 25.71 TRX — 12 TRX for Energy, 11.31 TRX for network fees and 2.4 TRX for the release after the rental.",
               "error": null,
               "txid": null,
               "block_number": null,
@@ -1740,6 +1768,7 @@
               "price_sun_per_million_energy_day": 60000000,
               "budget_sun": 12000000,
               "fee_reserve_sun": 11310000,
+              "release_reserve_sun": 2400000,
               "expires_at_ms": 1802591998000
              },
              "status": "active",
@@ -1786,8 +1815,9 @@
             "deposits": {
              "41de90517ab1de90517ab1de90517ab1de90517ab1": {
               "balanceSun": "110000000",
-              "reserved_sun": 23310000,
-              "available_sun": 86690000
+              "reserved_sun": 25710000,
+              "release_reserved_sun": 2400000,
+              "available_sun": 84290000
              }
             }
            }
@@ -1813,6 +1843,7 @@
                 "price_sun_per_million_energy_day": 60000000,
                 "budget_sun": 12000000,
                 "fee_reserve_sun": 11310000,
+                "release_reserve_sun": 2400000,
                 "expires_at_ms": 1802591998000
                },
                "status": "active",
@@ -1968,6 +1999,7 @@
              "discount_full_amount_sun": "1000000000",
              "discount_term_permille": "10",
              "discount_full_term_seconds": "2592000",
+             "release_budget_sun": "2400000",
              "expires_at_ms": "1802591998000",
              "signature_scheme": "tip191_utf8_v1"
             },
@@ -1975,7 +2007,7 @@
             "signature_scheme": "tip191_utf8_v1",
             "signing_mode": "utf8",
             "receiver_defaulted": true,
-            "signing_message": "TEP standing energy order UTF-8 v3\nAuthorize cumulative limits for Energy rental:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nexpires_at_ms: 1802591998000"
+            "signing_message": "TEP standing energy order UTF-8 v4\nAuthorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:\nsignature_scheme: tip191_utf8_v1\norder_id: my-order-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nlease_seconds: 86400\nprice_sun_per_million_energy_day: 60000000\npayment_budget_sun: 12000000\nfee_budget_sun: 11310000\nmax_fee_limit_sun: 10670000\nmax_target_sun: 10662000000\nmin_part_energy: 100000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\nrelease_budget_sun: 2400000\nexpires_at_ms: 1802591998000"
            }
           }
          },
@@ -1994,6 +2026,7 @@
              "price_sun_per_million_energy_day": 60000000,
              "budget_sun": 12000000,
              "fee_reserve_sun": 11310000,
+             "release_reserve_sun": 2400000,
              "expires_at_ms": 1802591998000
             },
             "status": "active",
@@ -2019,6 +2052,7 @@
              "price_sun_per_million_energy_day": 60000000,
              "budget_sun": 12000000,
              "fee_reserve_sun": 11310000,
+             "release_reserve_sun": 2400000,
              "expires_at_ms": 1802591998000
             },
             "status": "cancelled",
@@ -2090,8 +2124,8 @@
             },
             "signature_scheme": "tip191_utf8_v1",
             "signing_mode": "utf8",
-            "withdrawable_sun": "86690000",
-            "network_fee_sun": "0",
+            "withdrawable_sun": "84010000",
+            "network_fee_sun": "280000",
             "signing_message": "TEP deposit withdrawal UTF-8 v1\nAuthorize one transfer from my payment deposit to my own wallet:\nrequest_id: my-withdrawal-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\namount_sun: 5000000\nref_block_bytes: f06d\nref_block_hash: b10cb10cb10cb10c\ntimestamp_ms: 1800000000000\nexpiration_ms: 1800000300000"
            }
           }
@@ -2554,6 +2588,20 @@
       ]
      },
      "network_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_cost_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_budget_sun": {
       "type": [
        "string",
        "integer",
@@ -4230,6 +4278,13 @@
        "null"
       ]
      },
+     "release_reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
      "withdrawing_sun": {
       "type": [
        "string",
@@ -4406,6 +4461,20 @@
       ]
      },
      "remaining_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "remaining_fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_reserve_sun": {
       "type": [
        "string",
        "integer",
@@ -4738,6 +4807,19 @@
        "object",
        "null"
       ]
+     },
+     "order": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "fee_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
      }
     },
     "additionalProperties": true
@@ -4933,7 +5015,7 @@
         "items": {
          "type": "string"
         },
-        "description": "`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent`: some of these"
+        "description": "`mint` `redeem` `deposit` `withdraw` `energy` `rewards` `rent` `release`: some of these"
        },
        "statuses": {
         "type": "array",
@@ -5152,6 +5234,13 @@
       ]
      },
      "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_reserve_sun": {
       "type": [
        "string",
        "integer",
@@ -5404,6 +5493,13 @@
        "null"
       ]
      },
+     "release_reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
      "available_sun": {
       "type": [
        "string",
@@ -5533,6 +5629,13 @@
       ]
      },
      "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_reserve_sun": {
       "type": [
        "string",
        "integer",
@@ -6635,6 +6738,13 @@
        "null"
       ]
      },
+     "release_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
      "expires_at_ms": {
       "type": [
        "string",
@@ -6760,6 +6870,10 @@
         "$ref": "#/components/schemas/Amount",
         "description": "`rental_terms.discount_full_term_seconds` of the dashboard"
        },
+       "release_budget_sun": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "What is held for the release of the rental: exactly `fill_cost.release_budget_sun` of the dashboard. While `fill_cost` is null no order is taken"
+       },
        "expires_at_ms": {
         "type": "integer",
         "description": "Until when the order waits, up to 30 days; a number"
@@ -6790,6 +6904,7 @@
        "discount_full_amount_sun",
        "discount_term_permille",
        "discount_full_term_seconds",
+       "release_budget_sun",
        "expires_at_ms",
        "signature_scheme"
       ],
@@ -6853,6 +6968,13 @@
       ]
      },
      "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_reserve_sun": {
       "type": [
        "string",
        "integer",
@@ -7011,6 +7133,13 @@
       ]
      },
      "fee_reserve_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "release_reserve_sun": {
       "type": [
        "string",
        "integer",
