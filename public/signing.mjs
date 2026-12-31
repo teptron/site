@@ -54,21 +54,26 @@ export function composeSignIn(scope,nowMs,random=bytes=>crypto.getRandomValues(b
 export const ORDER_MESSAGE_KEYS=['order_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','receiver','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','release_budget_sun','expires_at_ms'];
 const NUMERIC_KEYS=new Set(['operator_epoch','resource','energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','release_budget_sun','expires_at_ms']);
 const HEX_KEYS=new Set(['network_id','pool','owner','deposit','deposit_root','operator','receiver']);
+// What an order signed with automatic renewals says more, before the time it is good until: all of it or none.
+export const ORDER_RENEWAL_KEYS=['renewal_times','renewal_days','renewal_fee_budget_sun','renewal_max_target_sun','renewal_expires_at_ms'];
 export function orderSigningMessage(grant) {
   if (!grant||grant.signature_scheme!==ORDER_SIGNATURE_SCHEME) throw new Error('Unknown scheme of the rental permission.');
-  const allowed=new Set([...ORDER_MESSAGE_KEYS,'signature_scheme']);
+  const allowed=new Set([...ORDER_MESSAGE_KEYS,...ORDER_RENEWAL_KEYS,'signature_scheme']);
   if (Object.keys(grant).some(key=>!allowed.has(key))) throw new Error('The permission contains unknown fields.');
-  const lines=['TEP standing energy order UTF-8 v4',
-    'Authorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:',
+  const renewed=ORDER_RENEWAL_KEYS.some(key=>Object.hasOwn(grant,key));
+  const lines=[...(renewed?['TEP standing energy order UTF-8 v5',
+    'Authorize cumulative limits for Energy rental, delivered whole, and up to renewal_times payments that keep it running. Each of them is made in the last hour of the rental, or after its end while its Energy is still delivered, adds renewal_days to that end and is paid at the same price and discount. Each is one transaction from the deposit, whose fee is paid also if it fails and is renewal_fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel. Once the rental is over, authorize one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:']
+    :['TEP standing energy order UTF-8 v4',
+    'Authorize cumulative limits for Energy rental and, once the rental is over, one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:']),
     'signature_scheme: '+ORDER_SIGNATURE_SCHEME];
-  for(const key of ORDER_MESSAGE_KEYS) {
+  for(const key of renewed?[...ORDER_MESSAGE_KEYS.slice(0,-1),...ORDER_RENEWAL_KEYS,'expires_at_ms']:ORDER_MESSAGE_KEYS) {
     let value;
-    if (key==='max_target_sun') {
+    if (key==='max_target_sun'||key==='renewal_max_target_sun') {
       if (typeof grant[key]!=='string'||!/^\d+$/.test(grant[key])) throw new Error('Invalid maximum target of the permission.');
       const target=BigInt(grant[key]);
       if (target>=(1n<<256n)) throw new Error('The maximum target of the permission exceeds uint256.');
       value=target.toString();
-    } else value=NUMERIC_KEYS.has(key)?decimal(grant[key],key):text(grant[key],key);
+    } else value=NUMERIC_KEYS.has(key)||ORDER_RENEWAL_KEYS.includes(key)?decimal(grant[key],key):text(grant[key],key);
     if (HEX_KEYS.has(key)&&/^[0-9a-fA-F]+$/.test(value)) value=value.toLowerCase();
     lines.push(key+': '+value);
   }
@@ -109,18 +114,28 @@ export function validatePreparedWithdrawal(prepared,scope,now=Date.now()) {
   return message;
 }
 export const RENEWAL_MESSAGE_KEYS=['renewal_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','rental','lease','lease_end','lease_payments','receiver','resource','energy','added_days','price_sun_per_million_energy_day','payment_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','expires_at_ms'];
-const RENEWAL_HEX={network_id:/^[0-9a-f]{64}$/,rental:/^[0-9a-f]{64}$/,lease:/^[0-9a-f]{64}$/,deposit_root:/^0[23][0-9a-f]{64}$/,
+const RENEWAL_HEX={network_id:/^[0-9a-f]{64}$/,rental:/^[0-9a-f]{64}$/,lease:/^[0-9a-f]{64}$/,replaces:/^(none|[0-9a-f]{64})$/,deposit_root:/^0[23][0-9a-f]{64}$/,
   pool:/^41[0-9a-f]{40}$/,owner:/^41[0-9a-f]{40}$/,deposit:/^41[0-9a-f]{40}$/,operator:/^41[0-9a-f]{40}$/,receiver:/^41[0-9a-f]{40}$/};
 // The text of a renewal, as the signer makes it from the same fields: one payment that moves the
 // end of a running rental. Every number of it is a decimal text.
 export function renewalSigningMessage(grant) {
   if (!grant||grant.signature_scheme!==ORDER_SIGNATURE_SCHEME) throw new Error('Unknown scheme of the renewal.');
   if (Object.keys(grant).sort().join(',')!==[...RENEWAL_MESSAGE_KEYS,'signature_scheme'].sort().join(',')) throw new Error('The renewal contains unknown fields.');
-  const lines=['TEP energy rental renewal UTF-8 v1',
-    'Authorize one payment that moves the end of a running Energy rental by added_days and delivers no new Energy, by one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most:',
-    'signature_scheme: '+ORDER_SIGNATURE_SCHEME];
-  for(const key of RENEWAL_MESSAGE_KEYS) {
-    const hex=Object.hasOwn(RENEWAL_HEX,key),value=hex||key==='renewal_id'?text(grant[key],key):decimal(grant[key],key);
+  return termsText(grant,'TEP energy rental renewal UTF-8 v1',
+    'Authorize one payment that moves the end of a running Energy rental by added_days and delivers no new Energy, by one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most:',RENEWAL_MESSAGE_KEYS);
+}
+export const SERIES_MESSAGE_KEYS=['series_id','network_id','pool','owner','deposit','deposit_root','operator','operator_epoch','rental','replaces','receiver','resource','energy','added_days','times','price_sun_per_million_energy_day','discount_amount_permille','discount_full_amount_sun','discount_term_permille','discount_full_term_seconds','payment_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','expires_at_ms'];
+// The text of automatic renewals of a running rental, as the signer makes it from the same fields.
+export function seriesSigningMessage(grant) {
+  if (!grant||grant.signature_scheme!==ORDER_SIGNATURE_SCHEME) throw new Error('Unknown scheme of the automatic renewal.');
+  if (Object.keys(grant).sort().join(',')!==[...SERIES_MESSAGE_KEYS,'signature_scheme'].sort().join(',')) throw new Error('The automatic renewal contains unknown fields.');
+  return termsText(grant,'TEP energy rental automatic renewal UTF-8 v1',
+    'Authorize payments that keep an Energy rental running, up to the number in times. Each is made in the last hour of the rental, or after its end while its Energy is still delivered, adds added_days to that end and delivers no new Energy. Each is one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel:',SERIES_MESSAGE_KEYS);
+}
+function termsText(grant,title,says,keys) {
+  const lines=[title,says,'signature_scheme: '+ORDER_SIGNATURE_SCHEME];
+  for(const key of keys) {
+    const hex=Object.hasOwn(RENEWAL_HEX,key),value=hex||key===keys[0]?text(grant[key],key):decimal(grant[key],key);
     if (typeof grant[key]!=='string'||hex&&!RENEWAL_HEX[key].test(value)) throw new Error('Invalid message field: '+key);
     lines.push(key+': '+value);
   }

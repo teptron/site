@@ -1,5 +1,5 @@
 import {at,uint,parseUnits,formatUnits,energyStake,stakeLimit,resourceForStake,number,shareQuote,assetQuote} from './format.mjs';
-import {ORDER_SIGNATURE_SCHEME,validateOrderSigningMessage} from './signing.mjs';
+import {ORDER_SIGNATURE_SCHEME,ORDER_RENEWAL_KEYS,validateOrderSigningMessage} from './signing.mjs';
 const MAX_SAFE=18446744073709551615n;
 const MAX_I64=9223372036854775807n;
 const MAX_LEASE_SECONDS=2592000n;
@@ -7,9 +7,38 @@ const MAX_LEASE_SECONDS=2592000n;
 const MAX_FILLS=255n;
 // An empty `max_fills` is one execution; `fees` and `max_fee_limit` are not asked
 // for on the page and stand for what the executions cost (rentalFeeCaps); an empty
-// `order_validity_hours` is thirty days, the longest an order waits.
-export const RENT_DEFAULTS={energy:'',duration:'1',price:'',max_fills:'',fees:'',max_fee_limit:'',receiver:'',order_validity_hours:''};
+// `order_validity_hours` is thirty days, the longest an order waits. `renew` is 'on' where the
+// rental is renewed by itself, `renew_times` how many times.
+export const RENT_DEFAULTS={energy:'',duration:'1',price:'',renew:'',renew_times:'1',max_fills:'',fees:'',max_fee_limit:'',receiver:'',order_validity_hours:''};
 function positive(value,label) { const n=uint(value,label);if(n<=0n)throw new Error(label+': the value must be greater than zero');return n.toString(); }
+// All automatic renewals of a rental together add so many days at the most.
+const RENEWED_DAYS=90n;
+export const mostRenewals=days=>RENEWED_DAYS/uint(days);
+/// How many times a rental is renewed, as typed: from 1 to `most`.
+export function renewalTimes(typed,most) {
+  return at('renew_times',()=>{
+    const text=String(typed??'').trim();
+    if (!/^[1-9][0-9]{0,2}$/.test(text)||BigInt(text)>BigInt(most)) throw new Error('The rental can be renewed automatically 1 to '+most+' times.');
+    return text;
+  });
+}
+// The automatic renewals that come with an order: each for the order's own days. Null where none are asked for.
+function rentRenewals(form,leaseSeconds) {
+  if (form.renew!=='on') return null;
+  const days=(uint(leaseSeconds)+DAY-1n)/DAY;
+  return {renewal_times:renewalTimes(form.renew_times,mostRenewals(days)),renewal_days:days.toString()};
+}
+/// The most a renewal costs in network fees: what a later execution does. Nothing while it is not known.
+export function renewalFee(cost) { return cost?(uint(cost.next_fee_limit_sun)+uint(cost.network_fee_sun)).toString():'0'; }
+/// What the renewals an order comes with cost: `terms` are those of the order, its discount and its
+/// `renewal_fee_budget_sun` among them. Each is its days at the price less the discount, with no day
+/// of recovery: nothing is delivered anew. Null where there are none.
+export function orderRenewals(terms) {
+  if (terms.renewal_times===undefined||terms.renewal_times===null) return null;
+  const seconds=uint(terms.renewal_days)*DAY,full=uint(rentalPayment(terms.energy,seconds,terms.price_sun_per_million_energy_day).estimated_payment_sun);
+  const payment=full-uint(discountOf(terms,full,seconds)),fee=uint(terms.renewal_fee_budget_sun),times=uint(terms.renewal_times);
+  return {times:times.toString(),days:String(terms.renewal_days),payment_sun:payment.toString(),fee_budget_sun:fee.toString(),reserve_sun:((payment+fee)*times).toString()};
+}
 function safe(value,label) { const n=uint(value,label);if(n>MAX_SAFE)throw new Error(label+': the value exceeds the integer limit of the operator');return n.toString(); }
 const DAY=86400n;
 // Energy is rented for whole days only.
@@ -135,14 +164,16 @@ export function rentQuote(form,floor=null,terms=NO_RENTAL_TERMS) {
   });
   // The order is signed with the least part, not with a number of them: as many
   // parts as fit at that size are reserved for, maybe fewer than were asked.
-  const least=leastPart(energy,at('max_fills',()=>rentFills(form,energy,lease_seconds,terms)));
+  // One that is renewed by itself comes whole.
+  const renewals=rentRenewals(form,lease_seconds);
+  const least=renewals?uint(energy):leastPart(energy,at('max_fills',()=>rentFills(form,energy,lease_seconds,terms)));
   const fills=uint(energy)/least;
   return {energy,lease_seconds,price_sun_per_million_energy_day:price,
     ...at('energy',()=>rentalPayment(energy,lease_seconds,price,fills,terms.recovery_seconds)),max_fills:Number(fills),
     // What the payment is reckoned for: the rental and the recovery time, in seconds.
     charged_seconds:chargedTime(lease_seconds,terms.recovery_seconds).toString(),
     // The least one execution delivers, and leaves.
-    min_part_energy:least.toString()};
+    min_part_energy:least.toString(),...(renewals||{})};
 }
 // What an execution of an order costs, as the dashboard gives it: the fee
 // limit of the first execution and of each later one — the Energy it takes at
@@ -167,9 +198,14 @@ export function fillCost(dashboard) {
 // What an order holds for its release, however many parts it comes in: they all end together.
 // Nothing while the cost is not known: no order is taken then.
 export function releaseBudget(cost) { return cost?cost.release_budget_sun:'0'; }
-// All an order holds on the deposit, in SUN: the payment, the network fees of its executions, its release.
+// All an order holds on the deposit, in SUN: the payment, the network fees of its executions, its
+// release, and its automatic renewals with the fee of each.
 export function orderReserve(terms) {
-  return (uint(terms.payment_budget_sun)+uint(terms.fee_budget_sun)+uint(terms.release_budget_sun)).toString();
+  return (uint(terms.payment_budget_sun)+uint(terms.fee_budget_sun)+uint(terms.release_budget_sun)+uint(orderRenewals(terms)?.reserve_sun??0)).toString();
+}
+/// The same of an order that is being typed, as the form reckons it.
+export function quoteReserve(quote,fees,cost,dashboard) {
+  return orderReserve({...quote,...fees,release_budget_sun:releaseBudget(cost),...(quote.renewal_times?{...rentalDiscount(dashboard),renewal_fee_budget_sun:renewalFee(cost)}:{})});
 }
 // What the network fees of this many executions are expected to cost, in SUN: the Energy of
 // each without the margin of the limit, and its Bandwidth. null while the cost is not known.
@@ -213,7 +249,7 @@ export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>val
   const release_budget_sun=releaseBudget(cost);
   if (!en || !Number.isSafeInteger(dashboard?.head?.time) || dashboard.head.time<=0)
     throw new Error('Wait for the current state of the pool first.');
-  at('energy',()=>safe(orderReserve({...quote,...fees,release_budget_sun}),'Total order reserve'));
+  at('energy',()=>safe(quoteReserve(quote,fees,cost,dashboard),'Total order reserve'));
   const expires=at('order_validity_hours',()=>{
     // Left empty, the order waits as long as an order may: thirty days.
     const validity=uint(positive(String(form.order_validity_hours??'').trim()||'720','Order validity'));
@@ -226,6 +262,7 @@ export function rentTerms(form,dashboard,config={},owner,canonAddress=value=>val
     price_sun_per_million_energy_day:quote.price_sun_per_million_energy_day,payment_budget_sun:quote.payment_budget_sun,
     ...fees,max_target_sun:stakeLimit(quote.energy,en.total_energy_limit,en.total_energy_weight,stakeHeadroom(dashboard)),
     min_part_energy:quote.min_part_energy,...rentalDiscount(dashboard),release_budget_sun,
+    ...(quote.renewal_times?{renewal_times:quote.renewal_times,renewal_days:quote.renewal_days}:{}),
     expires_at_ms:Number(expires)};
   at('receiver',()=>{
     if (form.receiver?.trim()) result.receiver=canonAddress(form.receiver.trim());
@@ -277,6 +314,7 @@ export function editForm(order,owner,terms=NO_RENTAL_TERMS,nowMs=null) {
   }
   return {...RENT_DEFAULTS,energy:left.toString(),duration:(days<1n?1n:days).toString(),
     price:priceText(price),max_fills:fills,
+    ...(order.auto_renewal?.state==='on'?{renew:'on',renew_times:String(order.auto_renewal.left)}:{}),
     receiver:order.receiver&&order.receiver!==owner?order.receiver:'',order_validity_hours:waits};
 }
 // How the id of a prepared order says which order it takes the place of.
@@ -290,6 +328,8 @@ export function validatePreparedOrder(prepared,terms,config,owner,orderId) {
   for (const key of ['energy','lease_seconds','price_sun_per_million_energy_day','payment_budget_sun','fee_budget_sun','max_fee_limit_sun','max_target_sun','min_part_energy',...DISCOUNT,'release_budget_sun','expires_at_ms']) {
     if (String(g[key])!==String(terms[key])) throw new Error('The operator changed a term of the order: '+key);
   }
+  for (const key of ['renewal_times','renewal_days']) if (String(g[key]??'')!==String(terms[key]??'')) throw new Error('The operator changed a term of the order: '+key);
+  if (ORDER_RENEWAL_KEYS.some(key=>Object.hasOwn(g,key)!==Object.hasOwn(terms,'renewal_times'))) throw new Error('The operator changed the automatic renewal of the order.');
   if (String(g.resource)!=='1') throw new Error('The resource type was changed.');
   if (g.receiver!==(terms.receiver||owner)) throw new Error('The Energy recipient was changed.');
   validateOrderSigningMessage(prepared);

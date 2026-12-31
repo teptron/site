@@ -15,7 +15,7 @@ import {loadTestFaucet,checkTestFaucet,reconcileTestTrx} from './faucet.mjs';
 import {createFaucetActions} from './faucet-actions.mjs';
 import {createWalletActions} from './wallet-actions.mjs';
 import {handIn,settleWalletIntents,settleActionIntents,toldNotTaken,notTakenNotices} from './signed-actions.mjs';
-import {createRenewals,settleRenewals,openRenewals,placeRenewal,validatePreparedRenewal,renewalRefusal,RENEW_DEFAULTS} from './renewal.mjs';
+import {createRenewals,settleRenewals,openRenewals,placeRenewal,validatePreparedRenewal,renewalRefusal,RENEW_DEFAULTS,AUTO_DEFAULTS} from './renewal.mjs';
 import {composeSignIn,validatePreparedWithdrawal} from './signing.mjs';
 import {workWithFeedback,copyWithFeedback,formError,placeFormError,noticePlace,anchorOf} from './feedback.mjs';
 import {createAccountSwitch} from './account-switch.mjs';
@@ -49,7 +49,7 @@ const state={
   marketDone:newPages(20),
   // The open public orders, a page at a time as well: a busy pool has thousands.
   marketOpen:newPages(20),
-  forms:{rent:{...RENT_DEFAULTS},edit:{...RENT_DEFAULTS},renew:{...RENEW_DEFAULTS},deposit:{amount:''},withdraw:{amount:''},delegate:{amount:''},undelegate:{amount:''},mint:{amount:''},unmint:{amount:''},claim:{amount:''},faucet:{amount:''},'operator-vote':{votes:[{sr:'',count:''}],fee:'30'},'operator-claim-stake':{fee:'30'},'operator-settings':{...SETTING_FORM},'operator-exclusion':{account:''}}
+  forms:{rent:{...RENT_DEFAULTS},edit:{...RENT_DEFAULTS},renew:{...RENEW_DEFAULTS},'auto-renew':{...AUTO_DEFAULTS},deposit:{amount:''},withdraw:{amount:''},delegate:{amount:''},undelegate:{amount:''},mint:{amount:''},unmint:{amount:''},claim:{amount:''},faucet:{amount:''},'operator-vote':{votes:[{sr:'',count:''}],fee:'30'},'operator-claim-stake':{fee:'30'},'operator-settings':{...SETTING_FORM},'operator-exclusion':{account:''}}
 };
 initOperations(state);
 const ledger=new IntentLedger();
@@ -103,7 +103,8 @@ const operationActions=createOperationActions({state,api:lists,getEpoch:()=>auth
 const orderWindow=createOrderWindow({state,api,getEpoch:()=>authEpoch,render});
 const noteActions=createNoteActions({state,api:lists,storage:(()=>{try{return window.localStorage;}catch{return null;}})(),getEpoch:()=>authEpoch,render});
 const faucetActions=createFaucetActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:()=>authEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
-const renewals=createRenewals({state,api,ledger,working,requireWallet,fresh:()=>freshPool(authEpoch),free:()=>depositTotals(state.portfolio).available,getEpoch:()=>authEpoch,here:()=>here(),newIntent,requestId,render});
+const renewals=createRenewals({state,api,ledger,working,requireWallet,fresh:()=>freshPool(authEpoch),free:()=>depositTotals(state.portfolio).available,getEpoch:()=>authEpoch,here:()=>here(),newIntent,requestId,render,
+  sign:message=>wallet.signMessage(message),toast,refresh});
 function requestId(kind) { return 'web-'+kind+'-'+randomId(); }
 // The page goes back to a visitor's: its requests are made under no session
 // from now on. What the tab and the browser know of their sessions stays —
@@ -509,7 +510,7 @@ async function prepareRent(form='rent') {
     state.confirm={kind:'order',title:replaced?'Change of order '+orderReference(replaced.id):'Energy rental order',prepared,intentId:intent.id,form,input,terms,requestedId:id,
       replaces:replaced?.id,
       note:(replaced?'The order you are changing is closed and this one takes its place in one step: either both happen or neither. What was already delivered stays as it is. ':'')+
-        'The rental is paid from the payment deposit as it is filled. The signature allows delivery in parts within the limits shown. The rest of the reserve is released by the rules of the order; obligations already issued remain after it is cancelled.'};
+        'The rental is paid from the payment deposit as it is filled. '+(terms.renewal_times?'The order is delivered whole, and the renewals shown are paid from the deposit one by one. ':'The signature allows delivery in parts within the limits shown. ')+'The rest of the reserve is released by the rules of the order; obligations already issued remain after it is cancelled.'};
   });
 }
 // The Energy a stake gives at the network's rate of the moment, as the review says it.
@@ -574,6 +575,7 @@ async function confirmAction() {
   if (confirmation.kind==='operator-setting') return operatorSettingActions.confirm(confirmation);
   if (confirmation.kind==='operator-exclusion') return operatorExclusionActions.confirm(confirmation);
   if (confirmation.kind==='operator-release') return operatorReleaseActions.confirm(confirmation);
+  if (confirmation.kind==='auto-renewal') return renewals.confirmAuto(confirmation);
   const epoch=authEpoch;
   await working('Checking the wallet and the network…',async()=>{
     await requireWallet();
@@ -836,6 +838,7 @@ document.addEventListener('click',event=>{
     if (open) { render();return; }
     return renewals.open(target.dataset.id);
   }
+  if (action==='auto-off') return renewals.switchOff(target.dataset.id);
   // Under a row stands one thing: opening the history of an order closes its change.
   if (action==='op-toggle') {
     if (state.editOrder&&operationOrder(state,target.dataset.list,target.dataset.id)===state.editOrder) closeEdit();
@@ -915,13 +918,15 @@ document.addEventListener('input',event=>{
     if(item&&['sr','count'].includes(name))item[name]=event.target.value;
     return;
   }
-  state.forms[form.dataset.form][name]=event.target.value;
+  // A box that is not ticked says nothing.
+  const box=event.target.type==='checkbox';
+  state.forms[form.dataset.form][name]=box&&!event.target.checked?'':event.target.value;
   if (RENT_FORMS.includes(form.dataset.form)) updateRentQuote(form.dataset.form);
   // What the empty fields of the rental stand for follows what is typed in the others.
   // An account form is judged at once, from the balances the page already holds: "more than
   // you have" comes and goes with the typing and asks the server nothing.
   if (Object.hasOwn(ACCOUNT_FORMS,form.dataset.form)) { clearTimeout(renderTimer);render();return; }
-  if (form.dataset.form==='renew') { clearTimeout(renderTimer);render();return; }
+  if (box||['renew','auto-renew'].includes(form.dataset.form)) { clearTimeout(renderTimer);render();return; }
   if (RENT_FORMS.includes(form.dataset.form)) {
     clearTimeout(renderTimer);renderTimer=setTimeout(render,150);
   }
@@ -940,7 +945,7 @@ document.addEventListener('change',event=>{
       if(item&&['sr','count'].includes(event.target.name))item[event.target.name]=event.target.value;
       return;
     }
-    state.forms[form.dataset.form][event.target.name]=event.target.value;
+    state.forms[form.dataset.form][event.target.name]=event.target.type==='checkbox'&&!event.target.checked?'':event.target.value;
     if (RENT_FORMS.includes(form.dataset.form)) updateRentQuote(form.dataset.form);
   }
 });
@@ -972,6 +977,7 @@ function submitForm(form,source) {
   if (kind==='faucet') return faucetActions.prepare();
   if (kind==='withdraw') return prepareWithdraw();
   if (kind==='renew') return renewals.prepare();
+  if (kind==='auto-renew') return renewals.prepareAuto();
   if (kind==='claim') return prepareRewardClaim(source);
   // What is wrong with the input is said at once, by the pool as it is shown; the action itself
   // is made of the pool as it is now, where it is reckoned from it at all.

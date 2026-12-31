@@ -1,0 +1,32 @@
+{
+  "grant": {
+    "series_id": "series-1",
+    "network_id": "2222222222222222222222222222222222222222222222222222222222222222",
+    "pool": "411111111111111111111111111111111111111111",
+    "owner": "4199c851eaa3c3976914d63b822c67e201ec0bfbb8",
+    "deposit": "41c89c9d59fab821ac426eca46f8fda371611bb799",
+    "deposit_root": "0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12",
+    "operator": "414a62316623ad457f02cdc5d997ded67a383ec569",
+    "operator_epoch": "1",
+    "rental": "ea8527224b67f663c965c169cb2e2f906a448a9f170fe06c31be5304fb0f24f6",
+    "replaces": "abababababababababababababababababababababababababababababababab",
+    "receiver": "414444444444444444444444444444444444444444",
+    "resource": "1",
+    "energy": "1000000",
+    "added_days": "30",
+    "times": "3",
+    "price_sun_per_million_energy_day": "5000000",
+    "discount_amount_permille": "10",
+    "discount_full_amount_sun": "100000000",
+    "discount_term_permille": "10",
+    "discount_full_term_seconds": "2592000",
+    "payment_sun": "147000000",
+    "fee_budget_sun": "6000000",
+    "max_fee_limit_sun": "5000000",
+    "max_target_sun": "200000000",
+    "expires_at_ms": "1799000000000",
+    "signature_scheme": "tip191_utf8_v1"
+  },
+  "signing_message": "TEP energy rental automatic renewal UTF-8 v1\nAuthorize payments that keep an Energy rental running, up to the number in times. Each is made in the last hour of the rental, or after its end while its Energy is still delivered, adds added_days to that end and delivers no new Energy. Each is one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel:\nsignature_scheme: tip191_utf8_v1\nseries_id: series-1\nnetwork_id: 2222222222222222222222222222222222222222222222222222222222222222\npool: 411111111111111111111111111111111111111111\nowner: 4199c851eaa3c3976914d63b822c67e201ec0bfbb8\ndeposit: 41c89c9d59fab821ac426eca46f8fda371611bb799\ndeposit_root: 0389a7c25d0ffcc423d19264af92cab37a2e80f933eb8383209bba17c994299f12\noperator: 414a62316623ad457f02cdc5d997ded67a383ec569\noperator_epoch: 1\nrental: ea8527224b67f663c965c169cb2e2f906a448a9f170fe06c31be5304fb0f24f6\nreplaces: abababababababababababababababababababababababababababababababab\nreceiver: 414444444444444444444444444444444444444444\nresource: 1\nenergy: 1000000\nadded_days: 30\ntimes: 3\nprice_sun_per_million_energy_day: 5000000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 100000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\npayment_sun: 147000000\nfee_budget_sun: 6000000\nmax_fee_limit_sun: 5000000\nmax_target_sun: 200000000\nexpires_at_ms: 1799000000000",
+  "digest": "1cf1444fe9969502c66d1767e9f960738ece8ba6397791976bd769813bbf77f3"
+}

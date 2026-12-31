@@ -496,7 +496,7 @@
    "post": {
     "operationId": "call",
     "summary": "Any method, or a list of up to 50",
-    "description": "- `get_time`: The clock to sign by. No session needed.\n- `get_dashboard`: The pool at a glance. No session needed.\n- `get_pool`: The contract’s own state. No session needed.\n- `get_resources`: The pool’s stake in the network. No session needed.\n- `get_book`: Orders that wait for Energy. No session needed.\n- `get_completed_book`: Orders that are over. No session needed.\n- `get_active_delegations`: Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `get_active_delegation_parts`: The deliveries behind one of them. No session needed.\n- `get_delegation_history`: Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `describe`: Whether the service is in step. No session needed.\n- `login`: Open a session. No session needed.\n- `session_info`: Whose the session is and until when. Needs a session.\n- `logout`: Close the session. Needs a session.\n- `get_portfolio`: Your orders, payment wallet and actions under way. Needs a session.\n- `get_tep_status`: Your TEP, exits and rewards. Needs a session.\n- `get_operation_list`: What you have done, and how it goes. Needs a session.\n- `get_order_history`: What happened to an order. Needs a session.\n- `get_orders`: All your orders. Needs a session.\n- `get_operations`: The records of your transactions. Needs a session.\n- `get_account`: Your TEP and payment wallet, short. Needs a session.\n- `get_events`: What was noted of your orders. Needs a session.\n- `prepare_wallet`: Get a transaction to sign. Needs a session.\n- `submit_wallet`: Hand in the signed transaction. Needs a session.\n- `get_wallet_submission`: Whether it was taken. Needs a session.\n- `prepare_reward_claim`: Get your rewards. Needs a session.\n- `prepare_order`: Get the terms of an order to sign. Needs a session.\n- `place_order`: Place the signed order. Needs a session.\n- `get_renewal`: Whether a rental can be renewed, and what became of a renewal. Needs a session.\n- `prepare_renewal`: Get the terms of a renewal to sign. Needs a session.\n- `place_renewal`: Hand in the signed renewal. Needs a session.\n- `cancel_order`: Cancel what is not delivered. Needs a session. Signed as an action.\n- `get_cancel_submission`: Whether a cancellation was taken. Needs a session.\n- `prepare_web_action`: Get the text of an action to sign. Needs a session.\n- `prepare_deposit_withdrawal`: Take TRX back from the payment wallet. Needs a session.\n- `submit_deposit_withdrawal`: Hand in the signed withdrawal. Needs a session.",
+    "description": "- `get_time`: The clock to sign by. No session needed.\n- `get_dashboard`: The pool at a glance. No session needed.\n- `get_pool`: The contract’s own state. No session needed.\n- `get_resources`: The pool’s stake in the network. No session needed.\n- `get_book`: Orders that wait for Energy. No session needed.\n- `get_completed_book`: Orders that are over. No session needed.\n- `get_active_delegations`: Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `get_active_delegation_parts`: The deliveries behind one of them. No session needed.\n- `get_delegation_history`: Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `describe`: Whether the service is in step. No session needed.\n- `login`: Open a session. No session needed.\n- `session_info`: Whose the session is and until when. Needs a session.\n- `logout`: Close the session. Needs a session.\n- `get_portfolio`: Your orders, payment wallet and actions under way. Needs a session.\n- `get_tep_status`: Your TEP, exits and rewards. Needs a session.\n- `get_operation_list`: What you have done, and how it goes. Needs a session.\n- `get_order_history`: What happened to an order. Needs a session.\n- `get_orders`: All your orders. Needs a session.\n- `get_operations`: The records of your transactions. Needs a session.\n- `get_account`: Your TEP and payment wallet, short. Needs a session.\n- `get_events`: What was noted of your orders. Needs a session.\n- `prepare_wallet`: Get a transaction to sign. Needs a session.\n- `submit_wallet`: Hand in the signed transaction. Needs a session.\n- `get_wallet_submission`: Whether it was taken. Needs a session.\n- `prepare_reward_claim`: Get your rewards. Needs a session.\n- `prepare_order`: Get the terms of an order to sign. Needs a session.\n- `place_order`: Place the signed order. Needs a session.\n- `get_renewal`: Whether a rental can be renewed, and what became of a renewal. Needs a session.\n- `prepare_renewal`: Get the terms of a renewal to sign. Needs a session.\n- `place_renewal`: Hand in the signed renewal. Needs a session.\n- `prepare_auto_renewal`: Get the terms of automatic renewals to sign. Needs a session.\n- `place_auto_renewal`: Switch automatic renewals on. Needs a session.\n- `cancel_auto_renewal`: Switch them off. Needs a session.\n- `cancel_order`: Cancel what is not delivered. Needs a session. Signed as an action.\n- `get_cancel_submission`: Whether a cancellation was taken. Needs a session.\n- `prepare_web_action`: Get the text of an action to sign. Needs a session.\n- `prepare_deposit_withdrawal`: Take TRX back from the payment wallet. Needs a session.\n- `submit_deposit_withdrawal`: Hand in the signed withdrawal. Needs a session.",
     "security": [
      {},
      {
@@ -602,6 +602,15 @@
             "$ref": "#/components/schemas/call_place_renewal"
            },
            {
+            "$ref": "#/components/schemas/call_prepare_auto_renewal"
+           },
+           {
+            "$ref": "#/components/schemas/call_place_auto_renewal"
+           },
+           {
+            "$ref": "#/components/schemas/call_cancel_auto_renewal"
+           },
+           {
             "$ref": "#/components/schemas/call_cancel_order"
            },
            {
@@ -650,6 +659,9 @@
             "get_renewal": "#/components/schemas/call_get_renewal",
             "prepare_renewal": "#/components/schemas/call_prepare_renewal",
             "place_renewal": "#/components/schemas/call_place_renewal",
+            "prepare_auto_renewal": "#/components/schemas/call_prepare_auto_renewal",
+            "place_auto_renewal": "#/components/schemas/call_place_auto_renewal",
+            "cancel_auto_renewal": "#/components/schemas/call_cancel_auto_renewal",
             "cancel_order": "#/components/schemas/call_cancel_order",
             "get_cancel_submission": "#/components/schemas/call_get_cancel_submission",
             "prepare_web_action": "#/components/schemas/call_prepare_web_action",
@@ -749,6 +761,15 @@
              "$ref": "#/components/schemas/call_place_renewal"
             },
             {
+             "$ref": "#/components/schemas/call_prepare_auto_renewal"
+            },
+            {
+             "$ref": "#/components/schemas/call_place_auto_renewal"
+            },
+            {
+             "$ref": "#/components/schemas/call_cancel_auto_renewal"
+            },
+            {
              "$ref": "#/components/schemas/call_cancel_order"
             },
             {
@@ -795,6 +816,9 @@
              "get_renewal": "#/components/schemas/call_get_renewal",
              "prepare_renewal": "#/components/schemas/call_prepare_renewal",
              "place_renewal": "#/components/schemas/call_place_renewal",
+             "prepare_auto_renewal": "#/components/schemas/call_prepare_auto_renewal",
+             "place_auto_renewal": "#/components/schemas/call_place_auto_renewal",
+             "cancel_auto_renewal": "#/components/schemas/call_cancel_auto_renewal",
              "cancel_order": "#/components/schemas/call_cancel_order",
              "get_cancel_submission": "#/components/schemas/call_get_cancel_submission",
              "prepare_web_action": "#/components/schemas/call_prepare_web_action",
@@ -1194,6 +1218,67 @@
             "signature_scheme": "tip191_utf8_v1"
            },
            "grant_authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+          }
+         }
+        },
+        "prepare_auto_renewal": {
+         "summary": "Get the terms of automatic renewals to sign",
+         "value": {
+          "id": "my-auto-1",
+          "method": "prepare_auto_renewal",
+          "params": {
+           "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+           "added_days": "1",
+           "times": "10",
+           "price_sun_per_million_energy_day": "60000000"
+          }
+         }
+        },
+        "place_auto_renewal": {
+         "summary": "Switch automatic renewals on",
+         "value": {
+          "id": "my-auto-1-place",
+          "method": "place_auto_renewal",
+          "params": {
+           "grant": {
+            "series_id": "my-auto-1",
+            "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+            "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+            "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+            "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+            "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+            "operator_epoch": "1",
+            "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+            "replaces": "none",
+            "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+            "resource": "1",
+            "energy": "100000",
+            "added_days": "1",
+            "times": "10",
+            "price_sun_per_million_energy_day": "60000000",
+            "discount_amount_permille": "10",
+            "discount_full_amount_sun": "1000000000",
+            "discount_term_permille": "10",
+            "discount_full_term_seconds": "2592000",
+            "payment_sun": "5997640",
+            "fee_budget_sun": "8120000",
+            "max_fee_limit_sun": "7480000",
+            "max_target_sun": "21112000000",
+            "expires_at_ms": "1808726400000",
+            "signature_scheme": "tip191_utf8_v1"
+           },
+           "grant_authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+          }
+         }
+        },
+        "cancel_auto_renewal": {
+         "summary": "Switch them off",
+         "value": {
+          "id": "my-auto-off-1",
+          "method": "cancel_auto_renewal",
+          "params": {
+           "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070"
           }
          }
         },
@@ -1676,6 +1761,7 @@
                "balanceSun": "110000000",
                "reserved_sun": "25710000",
                "release_reserved_sun": "2400000",
+               "renewal_reserved_sun": "0",
                "withdrawing_sun": "0",
                "available_sun": "84290000"
               }
@@ -1707,6 +1793,7 @@
               "paid_sun": "0",
               "fills_used": 0,
               "max_fills": 1,
+              "auto_renewal": null,
               "expires_at_ms": 1802591998000
              }
             ],
@@ -1811,6 +1898,7 @@
               "started_at_ms": 1799999100000,
               "status": "success",
               "summary": {
+               "automatic": false,
                "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
                "digest": "4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e",
                "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
@@ -1929,6 +2017,7 @@
               "balanceSun": "110000000",
               "reserved_sun": 25710000,
               "release_reserved_sun": 2400000,
+              "renewal_reserved_sun": 0,
               "available_sun": 84290000
              }
             }
@@ -2168,7 +2257,20 @@
             "added_stake_sun": "0",
             "max_fee_limit_sun": "7480000",
             "fee_budget_sun": "8120000",
-            "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1"
+            "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+            "auto": null,
+            "auto_offer": {
+             "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+             "energy": "100000",
+             "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+             "ends_at_ms": 1800086400000,
+             "added_days": "1",
+             "most_times": "90",
+             "price_sun_per_million_energy_day": "60000000",
+             "payment_sun": "5997640",
+             "fee_budget_sun": "8120000"
+            }
            }
           }
          },
@@ -2231,6 +2333,92 @@
             "ends_at_ms": 1800086400000,
             "new_end_ms": 1800345600000,
             "at_ms": 1800000000000
+           }
+          }
+         },
+         "prepare_auto_renewal": {
+          "summary": "Get the terms of automatic renewals to sign",
+          "value": {
+           "id": "my-auto-1",
+           "ok": true,
+           "result": {
+            "grant": {
+             "series_id": "my-auto-1",
+             "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+             "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+             "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+             "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+             "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+             "operator_epoch": "1",
+             "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+             "replaces": "none",
+             "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+             "resource": "1",
+             "energy": "100000",
+             "added_days": "1",
+             "times": "10",
+             "price_sun_per_million_energy_day": "60000000",
+             "discount_amount_permille": "10",
+             "discount_full_amount_sun": "1000000000",
+             "discount_term_permille": "10",
+             "discount_full_term_seconds": "2592000",
+             "payment_sun": "5997640",
+             "fee_budget_sun": "8120000",
+             "max_fee_limit_sun": "7480000",
+             "max_target_sun": "21112000000",
+             "expires_at_ms": "1808726400000",
+             "signature_scheme": "tip191_utf8_v1"
+            },
+            "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+            "signing_message": "TEP energy rental automatic renewal UTF-8 v1\nAuthorize payments that keep an Energy rental running, up to the number in times. Each is made in the last hour of the rental, or after its end while its Energy is still delivered, adds added_days to that end and delivers no new Energy. Each is one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel:\nsignature_scheme: tip191_utf8_v1\nseries_id: my-auto-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nrental: 0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d\nreplaces: none\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nadded_days: 1\ntimes: 10\nprice_sun_per_million_energy_day: 60000000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\npayment_sun: 5997640\nfee_budget_sun: 8120000\nmax_fee_limit_sun: 7480000\nmax_target_sun: 21112000000\nexpires_at_ms: 1808726400000",
+            "signing_mode": "utf8",
+            "signature_scheme": "tip191_utf8_v1",
+            "reserved_sun": "141176400"
+           }
+          }
+         },
+         "place_auto_renewal": {
+          "summary": "Switch automatic renewals on",
+          "value": {
+           "id": "my-auto-1-place",
+           "ok": true,
+           "result": {
+            "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+            "series_id": "my-auto-1",
+            "order_id": "my-order-1",
+            "state": "on",
+            "why": null,
+            "added_days": "1",
+            "times": "10",
+            "left": "10",
+            "payment_sun": "5997640",
+            "fee_budget_sun": "8120000",
+            "reserved_sun": "141176400",
+            "at_ms": 1800000000000,
+            "expires_at_ms": 1808726400000
+           }
+          }
+         },
+         "cancel_auto_renewal": {
+          "summary": "Switch them off",
+          "value": {
+           "id": "my-auto-off-1",
+           "ok": true,
+           "result": {
+            "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+            "series_id": "my-auto-1",
+            "order_id": "my-order-1",
+            "state": "over",
+            "why": "cancelled",
+            "added_days": "1",
+            "times": "10",
+            "left": "10",
+            "payment_sun": "5997640",
+            "fee_budget_sun": "8120000",
+            "reserved_sun": "0",
+            "at_ms": 1800000000000,
+            "expires_at_ms": 1808726400000
            }
           }
          },
@@ -4482,6 +4670,13 @@
        "null"
       ]
      },
+     "renewal_reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
      "withdrawing_sun": {
       "type": [
        "string",
@@ -4696,6 +4891,14 @@
       "type": [
        "string",
        "integer",
+       "null"
+      ]
+     },
+     "auto_renewal": {
+      "type": [
+       "string",
+       "integer",
+       "object",
        "null"
       ]
      },
@@ -5015,6 +5218,12 @@
       "type": [
        "string",
        "integer",
+       "null"
+      ]
+     },
+     "automatic": {
+      "type": [
+       "boolean",
        "null"
       ]
      },
@@ -5751,6 +5960,13 @@
       ]
      },
      "release_reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "renewal_reserved_sun": {
       "type": [
        "string",
        "integer",
@@ -7146,6 +7362,14 @@
        "replaces": {
         "type": "string",
         "description": "An open order of yours this one takes the place of"
+       },
+       "renewal_times": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How many times the rental is renewed by itself; left out, never"
+       },
+       "renewal_days": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How many whole days each of these adds, 1 to 30, and all together 90 at most; with `renewal_times` only"
        }
       },
       "required": [
@@ -7340,6 +7564,79 @@
     ],
     "additionalProperties": false
    },
+   "result_get_renewal_auto_offer": {
+    "type": "object",
+    "properties": {
+     "rental": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ends_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "added_days": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "most_times": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
    "result_get_renewal": {
     "type": "object",
     "properties": {
@@ -7438,6 +7735,24 @@
       "type": [
        "string",
        "null"
+      ]
+     },
+     "auto": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "auto_offer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_get_renewal_auto_offer"
+       },
+       {
+        "type": "null"
+       }
       ]
      }
     },
@@ -7855,6 +8170,535 @@
       "required": [
        "grant",
        "grant_authorization"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_prepare_auto_renewal_grant": {
+    "type": "object",
+    "properties": {
+     "series_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pool": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deposit_root": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operator": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operator_epoch": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "rental": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "replaces": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "receiver": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "resource": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "energy": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "added_days": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "times": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "price_sun_per_million_energy_day": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_amount_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_amount_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_term_permille": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "discount_full_term_seconds": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_fee_limit_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "max_target_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "result_prepare_auto_renewal": {
+    "type": "object",
+    "properties": {
+     "grant": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/result_prepare_auto_renewal_grant"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "digest": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signing_message": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signing_mode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signature_scheme": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_prepare_auto_renewal": {
+    "type": "object",
+    "title": "prepare_auto_renewal",
+    "description": "Get the terms of automatic renewals to sign. Needs a session. Its answer: result_prepare_auto_renewal.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "prepare_auto_renewal"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "lease": {
+        "$ref": "#/components/schemas/Hash",
+        "description": "The rental, as in get_renewal"
+       },
+       "added_days": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How many whole days each renewal adds, 1 to 30"
+       },
+       "times": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "How many renewals; `added_days` × `times` is 90 at most"
+       },
+       "price_sun_per_million_energy_day": {
+        "$ref": "#/components/schemas/Amount",
+        "description": "Your price, the same for all of them"
+       }
+      },
+      "required": [
+       "lease",
+       "added_days",
+       "times",
+       "price_sun_per_million_energy_day"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_place_auto_renewal": {
+    "type": "object",
+    "properties": {
+     "digest": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "series_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "order_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "integer",
+       "object",
+       "null"
+      ]
+     },
+     "added_days": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "times": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "left": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_place_auto_renewal": {
+    "type": "object",
+    "title": "place_auto_renewal",
+    "description": "Switch automatic renewals on. Needs a session. Its answer: result_place_auto_renewal.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "place_auto_renewal"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "grant": {
+        "type": "object",
+        "description": "The terms as you got them"
+       },
+       "grant_authorization": {
+        "type": "string",
+        "description": "Your signature of `signing_message`"
+       }
+      },
+      "required": [
+       "grant",
+       "grant_authorization"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "method",
+     "params"
+    ],
+    "additionalProperties": false
+   },
+   "result_cancel_auto_renewal": {
+    "type": "object",
+    "properties": {
+     "digest": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "series_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "order_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "added_days": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "times": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "left": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "payment_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "fee_budget_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "reserved_sun": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "expires_at_ms": {
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "Made from an example: take the fields you need, pass over others"
+   },
+   "call_cancel_auto_renewal": {
+    "type": "object",
+    "title": "cancel_auto_renewal",
+    "description": "Switch them off. Needs a session. Its answer: result_cancel_auto_renewal.",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Id"
+     },
+     "method": {
+      "const": "cancel_auto_renewal"
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "digest": {
+        "$ref": "#/components/schemas/Hash",
+        "description": "`digest` of the automatic renewal, from get_renewal, of your order in get_portfolio, or from its `actions` in get_operation_list"
+       }
+      },
+      "required": [
+       "digest"
       ],
       "additionalProperties": false
      }

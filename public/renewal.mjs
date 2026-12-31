@@ -7,13 +7,15 @@
 // and nothing is signed twice.
 import {ApiError,friendlyError,handlingEnded,readFailed} from './api.mjs';
 import {at,uint,parseUnits,formatUnits as amount,number,dateTime,tronAddress,escapeHtml as e} from './format.mjs';
-import {rentalPayment,rentalDiscount,discountOf,unitsInput} from './forms.mjs';
-import {ORDER_SIGNATURE_SCHEME,UTF8_SIGNING_MODE,readableSigningText,renewalSigningMessage} from './signing.mjs';
+import {rentalPayment,rentalDiscount,discountOf,unitsInput,renewalTimes} from './forms.mjs';
+import {ORDER_SIGNATURE_SCHEME,UTF8_SIGNING_MODE,readableSigningText,renewalSigningMessage,seriesSigningMessage} from './signing.mjs';
 
 const DAY=86400,DAY_MS=DAY*1000;
 /// The longest a consent may stay good, from the chain's time (the signer takes none held longer).
 const MOST_WINDOW_MS=3600000;
 export const RENEW_DEFAULTS=Object.freeze({days:'1',price:''});
+export const AUTO_DEFAULTS=Object.freeze({renew:'',renew_times:'1'});
+export const AUTO_NOTE='The TRX for all renewals are held at once and the rest is free when you switch it off. A renewal that fails still costs its network fee, and none is made after it.';
 export const RENEWAL_NOTE='The network fee is paid even if the renewal fails. No new Energy is delivered: the rental only runs longer.';
 const TERMS_CHANGED='The terms of the renewal have changed. Nothing was signed: check them and try again.';
 const LEFT='The account or the form changed while the renewal was being prepared. Nothing was signed.';
@@ -36,9 +38,19 @@ export function renewalRecord(value,{lease,id}={}) {
     &&whole(value.added_days)&&whole(value.payment_sun)&&whole(value.fee_budget_sun)&&(value.fee_sun===null||whole(value.fee_sun))
     &&(value.txid===null||name(value.txid))&&time(value.ends_at_ms)&&time(value.new_end_ms);
 }
+/// Automatic renewals as the operator tells of them.
+export function seriesRecord(value) {
+  return record(value)&&['on','over'].includes(value.state)&&name(value.digest)&&['added_days','times','left','payment_sun','fee_budget_sun','reserved_sun'].every(key=>whole(value[key]));
+}
+/// What may be switched on for a rental.
+function seriesOffer(value) {
+  return record(value)&&name(value.rental)&&['energy','added_days','most_times','price_sun_per_million_energy_day','payment_sun','fee_budget_sun'].every(key=>whole(value[key]))&&value.most_times!=='0'
+    &&address(value.receiver)&&address(value.deposit)&&time(value.ends_at_ms);
+}
 /// The answer of get_renewal, whole and about this lease; anything else is thrown.
 export function checkRenewal(answer,{lease,id}) {
   if (!record(answer)||answer.schema!==1||typeof answer.renewable!=='boolean'||(answer.last!==null&&!renewalRecord(answer.last,{lease,id}))) throw broken();
+  if ((answer.auto??null)!==null&&!seriesRecord(answer.auto)||(answer.auto_offer??null)!==null&&!seriesOffer(answer.auto_offer)) throw broken();
   if (!answer.renewable) { if (typeof answer.reason!=='string'||!answer.reason) throw broken();return answer; }
   if (!['energy','most_days','price_sun_per_million_energy_day','minimum_price_sun_per_million_energy_day','max_fee_limit_sun','fee_budget_sun'].every(key=>whole(answer[key]))
     ||answer.most_days==='0'||!address(answer.receiver)||!address(answer.deposit)||!time(answer.ends_at_ms)) throw broken();
@@ -94,6 +106,28 @@ export function validatePreparedRenewal(prepared,scope,now=Date.now()) {
   if (until<=now) throw new Error('The time to sign this renewal is over. Prepare it again.');
   if (until>scope.head_ms+MOST_WINDOW_MS) throw new Error('The renewal would stay valid for too long. Nothing was signed.');
   return message;
+}
+/// What the automatic renewals typed cost: so many, each for the rental's own days at its price.
+export function autoQuote(form,offer) {
+  const times=renewalTimes(form.renew_times,offer.most_times),each=uint(offer.payment_sun)+uint(offer.fee_budget_sun);
+  return {times,added_days:offer.added_days,payment_sun:offer.payment_sun,fee_budget_sun:offer.fee_budget_sun,most_sun:(each*BigInt(times)).toString()};
+}
+/// What the wallet may sign: the very automatic renewals asked for, in a text made here anew.
+export function validatePreparedSeries(prepared,scope,now=Date.now()) {
+  if (prepared?.signature_scheme!==ORDER_SIGNATURE_SCHEME||prepared?.signing_mode!==UTF8_SIGNING_MODE) throw new Error('The operator did not return a supported text format of the renewal.');
+  const g=prepared.grant,message=readableSigningText(prepared.signing_message);
+  if (message!==seriesSigningMessage(g)) throw new Error('The signature text does not match the terms of the renewal.');
+  const {offer,quote}=scope;
+  for (const key of ['series_id','network_id','pool','owner']) if (g[key]!==scope[key]) throw new Error('The renewal was prepared for another rental, address or network.');
+  const asked={rental:offer.rental,deposit:offer.deposit,receiver:offer.receiver,resource:'1',energy:offer.energy,added_days:offer.added_days,times:quote.times,
+    price_sun_per_million_energy_day:offer.price_sun_per_million_energy_day,payment_sun:offer.payment_sun,fee_budget_sun:offer.fee_budget_sun,replaces:scope.replaces};
+  for (const [key,value] of Object.entries(asked)) if (g[key]!==value) throw Object.assign(new Error(TERMS_CHANGED),{changed:key});
+  if (!name(prepared.digest)||Number(g.expires_at_ms)<=now) throw new Error(TERMS_CHANGED);
+  return message;
+}
+export function autoDetails(offer,quote) {
+  return [['Automatic renewals',quote.times+' × '+quote.added_days+(quote.added_days==='1'?' day':' days')],['Energy',number(offer.energy)],['Recipient',tronAddress(offer.receiver)],
+    ['Each renewal',amount(quote.payment_sun,6,6)+' TRX and a network fee up to '+amount(quote.fee_budget_sun,6,6)+' TRX'],['Total reserved on the deposit',amount(quote.most_sun,6,6)+' TRX']];
 }
 /// The lines of the review.
 export function renewalDetails(offer,quote) {
@@ -190,8 +224,35 @@ export function renewButton(state,row) {
   const open=state.renew?.lease===row.order;
   return '<button type="button" class="button secondary toggle'+(open?' on':'')+'" data-action="renew" data-id="'+e(row.order)+'" aria-expanded="'+(open?'true':'false')+'">Renew</button>';
 }
+/// "Renew automatically" of a form.
+export function renewCheck(on,form) {
+  return '<label class="op-check renew-check"><input type="checkbox" id="'+form+'-renew" name="renew" value="on"'+(on?' checked':'')+'><span>Renew automatically</span></label>';
+}
+/// The automatic renewals of the rental: those that are on, with the way to change their number
+/// and to switch them off, or the box that switches them on.
+function autoForm(state,offer,{free,field}) {
+  const on=offer.auto?.state==='on'?offer.auto:null,may=offer.auto_offer??null,typed=state.forms['auto-renew'];
+  if (!on&&!may) return '';
+  const trx=sun=>e(amount(sun,6,6))+' TRX',row=(label,value)=>'<div><span class="muted">'+label+'</span><strong>'+value+'</strong></div>',shown=typed.renew==='on';
+  let quote=null,wrong=null;
+  if (may&&shown) try { quote=autoQuote(typed,may); } catch (error) { wrong=error; }
+  const same=on&&quote&&quote.times===on.left,lacks=quote?shortfall(quote,free===null||free===undefined?null:(uint(free)+uint(on?.reserved_sun??0)).toString()):null;
+  return '<form class="account-form renew-form" data-form="auto-renew">'+
+    (on?'<p class="small" role="status">Renews automatically: '+e(on.left)+(on.left==='1'?' time':' times')+' more, '+e(on.added_days)+(on.added_days==='1'?' day':' days')+' each. '+trx(on.reserved_sun)+' are held for it.</p>':'')+
+    (may?(on?'':renewCheck(shown,'auto'))+(shown?field('renew_times','How many times',typed.renew_times,{id:'auto-renew-times',placeholder:'1 to '+may.most_times,extra:'maxlength="2" inputmode="numeric"'+(wrong?' aria-invalid="true"':'')})+
+      '<div class="quote-box" aria-live="polite">'+(wrong&&state.formError?.form!=='auto-renew'?'<div class="quote-error danger-text small" role="alert">'+e(wrong.message)+'</div>':'')+
+        row('Each renewal, '+e(may.added_days)+(may.added_days==='1'?' day':' days'),trx(may.payment_sun))+row('Network fee of each','up to '+trx(may.fee_budget_sun))+
+        row('Reservation required',quote?trx(quote.most_sun):'—')+
+        (lacks?'<p class="small danger-text" role="alert">Your payment wallet has '+trx(free)+' free: '+trx(lacks)+' more are needed.</p>':'')+'</div>'+
+      '<button class="button primary" type="submit"'+(quote&&!lacks&&!same&&!state.busy?'':' disabled')+'>'+(on?'Change':'Sign in TronLink')+'</button>':''):'')+
+    (on?' <button type="button" class="button secondary" data-action="auto-off" data-id="'+e(on.digest)+'"'+(state.busy?' disabled':'')+'>Switch off</button>':'')+'</form>';
+}
 /// The form under the row. `free`: what is free on the payment wallet; `field`: the page's field.
-export function renewForm(state,{free,field}) {
+export function renewForm(state,has) {
+  const offer=state.renew.offer;
+  return manualForm(state,has)+(offer?autoForm(state,offer,has):'');
+}
+function manualForm(state,{free,field}) {
   const shown=state.renew,offer=shown.offer;
   const submit=enabled=>'<button class="button primary" type="submit"'+(enabled&&!state.busy?'':' disabled')+'>Sign in TronLink</button>';
   const form=body=>'<form class="account-form renew-form" data-form="renew">'+body+'</form>';
@@ -220,7 +281,7 @@ export function renewForm(state,{free,field}) {
 /// What the page does with the form: opens and closes it, reads what may be done, and prepares
 /// the consent for its review. An answer that comes after the form was closed, another was
 /// opened or the visit changed belongs to nothing.
-export function createRenewals({state,api,ledger,working,requireWallet,fresh,free,getEpoch,here,newIntent,requestId,render}) {
+export function createRenewals({state,api,ledger,working,requireWallet,fresh,free,getEpoch,here,newIntent,requestId,render,sign,toast,refresh}) {
   let asked=0;
   async function read() {
     const shown=state.renew;
@@ -229,6 +290,9 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
     try {
       const offer=checkRenewal(await api.rpc('get_renewal',{lease:shown.lease}),{lease:shown.lease});
       if (!current()) return;
+      const on=offer.auto?.state==='on'?offer.auto:null;
+      // The number typed stays; what is on is shown first, and once more when it is another.
+      if (shown.series!==(on?.digest??null)+'/'+(on?.left??'')) { shown.series=(on?.digest??null)+'/'+(on?.left??'');state.forms['auto-renew']=on?{renew:'on',renew_times:on.left}:{...AUTO_DEFAULTS}; }
       shown.offer=offer;shown.error=null;
       if (offer.renewable&&!shown.filled) {
         // The price of the order, or the least the pool takes now where that is more.
@@ -247,12 +311,62 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
   }
   return {
     read,
-    close() { asked++;state.renew=null;state.forms.renew={...RENEW_DEFAULTS};if (state.formError?.form==='renew') state.formError=null; },
+    close() { asked++;state.renew=null;state.forms.renew={...RENEW_DEFAULTS};state.forms['auto-renew']={...AUTO_DEFAULTS};if (['renew','auto-renew'].includes(state.formError?.form)) state.formError=null; },
     open(lease) {
       this.close();
       if (!state.owner||!name(lease)) return;
       state.renew={lease,offer:null,error:null,filled:false};render();
       return read();
+    },
+    prepareAuto() {
+      return working('Preparing the renewal…',async()=>{
+        const epoch=getEpoch(),shown=state.renew,offer=shown?.offer?.auto_offer,on=shown?.offer?.auto?.state==='on'?shown.offer.auto:null,input={...state.forms['auto-renew']};
+        const still=()=>{ if (epoch!==getEpoch()||!here()||state.renew!==shown) throw new Error(LEFT); };
+        if (!offer||input.renew!=='on') return;
+        await requireWallet();
+        still();
+        const quote=autoQuote(input,offer),id=requestId('auto-renewal');
+        const scope={series_id:id,network_id:state.config.network_id,pool:state.config.pool,owner:state.owner,offer,quote,replaces:on?.digest??'none'};
+        const prepared=await api.rpc('prepare_auto_renewal',{lease:shown.lease,added_days:offer.added_days,times:quote.times,price_sun_per_million_energy_day:offer.price_sun_per_million_energy_day},{id});
+        still();
+        try { validatePreparedSeries(prepared,scope); } catch (error) { if (error.changed) read();throw error; }
+        state.confirm={kind:'auto-renewal',title:'Automatic renewal of the rental',prepared,scope,id,details:autoDetails(offer,quote),note:AUTO_NOTE};
+      });
+    },
+    /// Signed and handed in. Nothing is followed afterwards: whether it is on is what the rental itself says.
+    confirmAuto(confirmation) {
+      return working('Checking the wallet and the network…',async()=>{
+        const epoch=getEpoch(),open=()=>state.confirm===confirmation&&epoch===getEpoch();
+        await requireWallet();
+        if (!open()||!here()) throw new Error(LEFT);
+        const message=validatePreparedSeries(confirmation.prepared,confirmation.scope);
+        state.busy='Confirm the operation in the TronLink window…';render();
+        const signature=await sign(message),session=api.chosen;
+        if (!open()||session?.owner!==confirmation.scope.owner) throw new Error('The account changed or the confirmation was closed during signing. The operation was not sent.');
+        state.busy='Passing the signed operation to the operator…';render();
+        try {
+          const answer=await api.rpc('place_auto_renewal',{grant:confirmation.prepared.grant,grant_authorization:signature},{id:confirmation.id+'-submit',mutation:true,session});
+          if (!seriesRecord(answer)||answer.digest!==confirmation.prepared.digest) throw broken();
+          if (!open()) return;
+          state.confirm=null;toast('The automatic renewal is on.');
+        } catch (error) {
+          if (!open()) return;
+          if (handlingEnded(error)) { confirmation.refused=true;confirmation.error=friendlyError(error); }
+          else { state.confirm=null;toast('The operator gave no clear answer. The rental shows whether the automatic renewal is on.','warning'); }
+        }
+        await read();await refresh(true);
+      });
+    },
+    /// The one named, of a rental or of an order of the list: it needs no signature.
+    switchOff(digest) {
+      return working('Switching off the automatic renewal…',async()=>{
+        const session=api.chosen;
+        if (!name(digest)||!session) return;
+        const answer=await api.rpc('cancel_auto_renewal',{digest},{id:requestId('auto-off'),mutation:true,session});
+        if (!seriesRecord(answer)||answer.digest!==digest||answer.state!=='over') throw broken();
+        toast('The automatic renewal is off. A renewal already on its way is still finished.');
+        await read();await refresh(true);
+      });
     },
     prepare() {
       return working('Preparing the renewal…',async()=>{

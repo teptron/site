@@ -87,13 +87,15 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
       ['renew','Can a rental run longer?',[
     'Yes. An order is for at most 30 days. While its rental runs, whoever pays for it can renew it at any time, and again and again, to end up to 31 days from that moment: on the <a class="inline-link" href="#/account">Account</a> tab, with Renew.',
     'You pay for the days added: Energy × price × days, less the discount. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.',
-    'A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.']],
+    'A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.',
+    'It can also be renewed by itself. Tick &ldquo;Renew automatically&rdquo; in a new order, or later with Renew on the Account tab, and say how many times: each time it is for the period of the order again, at the price you signed, and all together for 90 days at most. The TRX for all of them, with the network fees, are held in your payment wallet from the start.',
+    'Each renewal is paid shortly before the rental ends. You can change the number or switch it off at any time; what is held for the renewals not made is then free. It stops by itself, and frees the rest, when the pool has no stake for it, when a renewal fails, or when somebody else ends the rental.']],
   ['wallet','What is the payment wallet?',[
         'An address of your own inside the pool&rsquo;s service. You top it up, and your orders are paid from it.',
         'Its key is kept by the operator, not by you, and the contract does not know your orders. It is the operator&rsquo;s service that checks each payment from it against the order your wallet signed: the receiver, the Energy, the price, the period, the fee limit and the date it ends.',
         'What is not reserved for an order can be withdrawn, and only to your own address. Keep there what your orders need.']],
       ['parts','Can my order be filled in parts?',[
-        'Only if you allow it. An order is delivered whole unless you set &ldquo;Max partial executions&rdquo; in it; then it may arrive in up to that many parts, as the pool has free stake.',
+        'Only if you allow it. An order is delivered whole unless you set &ldquo;Max partial executions&rdquo; in it; then it may arrive in up to that many parts, as the pool has free stake. An order that is renewed automatically always comes whole.',
         'The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.',
         'The number sets two things. The smallest part is your Energy divided by it'+(terms?', and cannot be under '+live(number(terms.min_part_energy)+' Energy'):'')+'; a delivery never leaves less than that either, so the last of the order comes whole. And the fee reserve of the order grows with it: every part is a delivery of its own and pays its own network fee.',
         'You pay for each part as it arrives. All parts end together with the first: a later one is shorter, and its price is for the time left. What has not arrived by the middle of the period does not come any more, and the rest of the order ends.']],

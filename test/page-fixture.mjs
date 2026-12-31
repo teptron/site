@@ -148,6 +148,8 @@ export async function openPage({hash='',rows=[],network={},admin=false,answers={
     async submit(name,fields,data={}) { const form={...node(),dataset:{form:name,...data},fields};form.closest=()=>form;fire('submit',{target:form});await settle(); },
     /// A field of a form typed in.
     async type(form,name,value) { const field={...node(),name,value,form:{...node(),dataset:{form}}};fire('input',{target:field});await settle(); },
+    /// A box of a form ticked, or its tick taken away.
+    async tick_(form,name,checked) { const field={...node(),type:'checkbox',name,value:'on',checked,form:{...node(),dataset:{form}}};fire('input',{target:field});await settle(); },
     /// A box ticked, or its tick taken away.
     async change(data,checked) { fire('change',{target:{...node(),dataset:data,checked}});await settle(); },
     async go(to) { location.hash=to;fire('hashchange',{});await settle(); },

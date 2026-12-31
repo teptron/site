@@ -214,7 +214,7 @@ export function describeOperation(op) {
       return (s.delivered_energy!=null?number(s.delivered_energy)+' / ':'')+number(s.energy)+' Energy · '+duration(s.lease_seconds)+
       (s.price_sun_per_million_energy_day!=null?' · '+amount(s.price_sun_per_million_energy_day,6,6)+' SUN':'');
     // The days paid for, the end they lead to and what they cost; the network fee where it is known.
-    case 'renew':return '+'+number(s.added_days)+(String(s.added_days)==='1'?' day':' days')+' · until '+dateTime(s.new_end_ms)+' · '+amount(s.payment_sun,6,6)+' TRX'+
+    case 'renew':return (s.automatic===true?'Automatic · ':'')+'+'+number(s.added_days)+(String(s.added_days)==='1'?' day':' days')+' · until '+dateTime(s.new_end_ms)+' · '+amount(s.payment_sun,6,6)+' TRX'+
       (s.fee_sun!=null?' · Network fee '+amount(s.fee_sun,6,6)+' TRX':'');
     // The rental is named as its own row is: by the first digits of its id.
     // The fee it took from the deposit, failed or not; none is told while it is in no block.
@@ -283,7 +283,7 @@ export function operationSteps(op) {
     return '<li class="op-step s-'+known+'" tabindex="0" aria-label="'+e(tip)+'"><i>'+MARK[known]+'</i><span>'+e(stepLabel(step))+'</span></li>';
   }).join('')+'</ol>';
 }
-const ACTION={withdraw:['withdraw','Get TRX'],cancel_unmint:['cancel-unmint','Cancel withdrawal'],cancel_order:['cancel-order','Cancel order']};
+const ACTION={withdraw:['withdraw','Get TRX'],cancel_unmint:['cancel-unmint','Cancel withdrawal'],cancel_order:['cancel-order','Cancel order'],cancel_auto_renewal:['auto-off','Stop renewing']};
 // The own open order a rental row stands for, while its row says it can be changed: the
 // order may lie beyond the open ones the portfolio gave. Edit reads it by name and checks it.
 function editableOrder(state,op) {

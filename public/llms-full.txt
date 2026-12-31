@@ -157,6 +157,7 @@ An Energy order, the renewal of a rental and a withdrawal from the payment walle
 
 - Energy order: [prepare_order](#prepare_order), then [place_order](#place_order).
 - Renewal: [get_renewal](#get_renewal), [prepare_renewal](#prepare_renewal), then [place_renewal](#place_renewal).
+- Automatic renewals: with the order, or for a rental that runs [get_renewal](#get_renewal), [prepare_auto_renewal](#prepare_auto_renewal), then [place_auto_renewal](#place_auto_renewal).
 - Withdrawal: [prepare_deposit_withdrawal](#prepare_deposit_withdrawal), then [submit_deposit_withdrawal](#submit_deposit_withdrawal).
 
 Read the terms before you sign, and make the text from them yourself: after the opening lines each is `name: value`, in the order of the example.
@@ -193,6 +194,43 @@ release_budget_sun: 2400000
 expires_at_ms: 1802591998000
 ```
 
+Text of an order with automatic renewals, values made up:
+
+```text
+TEP standing energy order UTF-8 v5
+Authorize cumulative limits for Energy rental, delivered whole, and up to renewal_times payments that keep it running. Each of them is made in the last hour of the rental, or after its end while its Energy is still delivered, adds renewal_days to that end and is paid at the same price and discount. Each is one transaction from the deposit, whose fee is paid also if it fails and is renewal_fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel. Once the rental is over, authorize one attempt to release it by a transaction from the deposit, whose fee is paid also if it fails, is release_budget_sun at the most, and stays allowed after the order is closed, replaced or past expires_at_ms:
+signature_scheme: tip191_utf8_v1
+order_id: my-order-1
+network_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+owner: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+deposit: 41de90517ab1de90517ab1de90517ab1de90517ab1
+deposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de
+operator: 410be4a7040be4a7040be4a7040be4a7040be4a704
+operator_epoch: 1
+receiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+resource: 1
+energy: 100000
+lease_seconds: 86400
+price_sun_per_million_energy_day: 60000000
+payment_budget_sun: 12000000
+fee_budget_sun: 11310000
+max_fee_limit_sun: 10670000
+max_target_sun: 10662000000
+min_part_energy: 100000
+discount_amount_permille: 10
+discount_full_amount_sun: 1000000000
+discount_term_permille: 10
+discount_full_term_seconds: 2592000
+release_budget_sun: 2400000
+renewal_times: 10
+renewal_days: 1
+renewal_fee_budget_sun: 8120000
+renewal_max_target_sun: 21324000000
+renewal_expires_at_ms: 1811318398000
+expires_at_ms: 1802591998000
+```
+
 Text of a renewal, values made up:
 
 ```text
@@ -221,6 +259,39 @@ fee_budget_sun: 8120000
 max_fee_limit_sun: 7480000
 max_target_sun: 10662000000
 expires_at_ms: 1800000300000
+```
+
+Text of automatic renewals, values made up:
+
+```text
+TEP energy rental automatic renewal UTF-8 v1
+Authorize payments that keep an Energy rental running, up to the number in times. Each is made in the last hour of the rental, or after its end while its Energy is still delivered, adds added_days to that end and delivers no new Energy. Each is one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel:
+signature_scheme: tip191_utf8_v1
+series_id: my-auto-1
+network_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed
+pool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7
+owner: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+deposit: 41de90517ab1de90517ab1de90517ab1de90517ab1
+deposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de
+operator: 410be4a7040be4a7040be4a7040be4a7040be4a704
+operator_epoch: 1
+rental: 0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d
+replaces: none
+receiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce
+resource: 1
+energy: 100000
+added_days: 1
+times: 10
+price_sun_per_million_energy_day: 60000000
+discount_amount_permille: 10
+discount_full_amount_sun: 1000000000
+discount_term_permille: 10
+discount_full_term_seconds: 2592000
+payment_sun: 5997640
+fee_budget_sun: 8120000
+max_fee_limit_sun: 7480000
+max_target_sun: 21112000000
+expires_at_ms: 1808726400000
 ```
 
 Text of a withdrawal, values made up:
@@ -298,6 +369,7 @@ An unknown outcome is asked again, never sent anew. If the connection broke, the
 | `cancel_order` | [get_cancel_submission](#get_cancel_submission) |
 | `place_order` | [get_order_history](#get_order_history) with the order’s id, or send the very same request again: same id, same content |
 | `place_renewal` | [get_renewal](#get_renewal) with `renewal_id`: `last` tells of it. Null: not taken, and once its `expires_at_ms` is past it will not be. Or send the very same request again |
+| `place_auto_renewal` `cancel_auto_renewal` | [get_renewal](#get_renewal): `auto` tells what is on, by its `digest`. Or send the very same request again |
 | `submit_deposit_withdrawal` | [get_operations](#get_operations) for a record with its id, or send the very same request again |
 | A read, or anything that begins with `prepare_` | Nothing was done: ask again |
 
@@ -1193,6 +1265,7 @@ Answer, shortened, values made up:
           "balanceSun": "110000000",
           "reserved_sun": "25710000",
           "release_reserved_sun": "2400000",
+          "renewal_reserved_sun": "0",
           "withdrawing_sun": "0",
           "available_sun": "84290000"
         }
@@ -1224,6 +1297,7 @@ Answer, shortened, values made up:
         "paid_sun": "0",
         "fills_used": 0,
         "max_fills": 1,
+        "auto_renewal": null,
         "expires_at_ms": 1802591998000
       }
     ],
@@ -1233,7 +1307,7 @@ Answer, shortened, values made up:
 }
 ```
 
-`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what is not held, `release_reserved_sun` the part of `reserved_sun` held for releases: of orders that wait and of rentals that run. `release_reserve_sun` of an order is its own part of that, until something of it is delivered. `orders` are the open ones, up to 50: for more, [get_orders](#get_orders).
+`account.balance` is TEP. `related_deposit` is your payment wallet; `available_sun` in it is what is not held, `release_reserved_sun` the part of `reserved_sun` held for releases: of orders that wait and of rentals that run. `release_reserve_sun` of an order is its own part of that, until something of it is delivered. `renewal_reserved_sun` is the part held for automatic renewals not begun, and `auto_renewal` of an order tells of its own, as `auto` in [get_renewal](#get_renewal). `orders` are the open ones, up to 50: for more, [get_orders](#get_orders).
 
 ### get_tep_status
 
@@ -1368,6 +1442,7 @@ Answer, shortened, values made up:
         "started_at_ms": 1799999100000,
         "status": "success",
         "summary": {
+          "automatic": false,
           "order": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
           "digest": "4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e4e3e",
           "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
@@ -1397,7 +1472,7 @@ Answer, shortened, values made up:
 }
 ```
 
-An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet. A `renew` is the transaction from your payment wallet that moved the end of a rental: `added_days`, what was paid, the network fee and the end before and after it.
+An operation is named by its first transaction, the `txID` you signed. The payout or the cancellation of an exit is a step of that exit. A rental is named by the `payload` of [prepare_order](#prepare_order). A `release` is the transaction from your payment wallet that gives the Energy of a rental back when it is over; `summary.order` in it names the rental, `summary.fee_sun` is the network fee it took from the wallet, also when it failed: `"0"` where it never got into a block, null while it is in none yet. A `renew` is the transaction from your payment wallet that moved the end of a rental: `added_days`, what was paid, the network fee and the end before and after it; `automatic` where the rental was renewed by itself.
 
 With `id` the answer has `operation`, its history with it; null means that there is none, or none yet. An operation is `pending` until its last block is final. Only `failed` is told at once: while a step of it has `"final": false` the network may still undo the failure and the operation may succeed, so go on asking.
 
@@ -1567,6 +1642,7 @@ Answer, shortened, values made up:
         "balanceSun": "110000000",
         "reserved_sun": 25710000,
         "release_reserved_sun": 2400000,
+        "renewal_reserved_sun": 0,
         "available_sun": 84290000
       }
     }
@@ -1907,6 +1983,8 @@ Needs a session.
 | `signature_scheme` | `tip191_utf8_v1` |
 | `receiver` | Who gets the Energy; left out, you. With the address of your payment wallet its next deliveries burn less TRX |
 | `replaces` | An open order of yours this one takes the place of |
+| `renewal_times` | How many times the rental is renewed by itself; left out, never |
+| `renewal_days` | How many whole days each of these adds, 1 to 30, and all together 90 at most; with `renewal_times` only |
 
 POST /api/v1/rpc:
 
@@ -2019,6 +2097,8 @@ Each delivery pays its price less the discount of `rental_terms`: `discount_amou
 What the payment and the network fees did not take is free again when the order ends. If the network’s prices rise above what you signed, the order waits.
 
 With `replaces` the answer’s `order_id` is your id with an ending: use it as it is, and name the same order in [place_order](#place_order). Refused as under the minimum of the pool, or as `insufficient unreserved deposit`: nothing was placed.
+
+With `renewal_times` and `renewal_days` the rental is renewed by itself. Such an order is delivered whole: `min_part_energy` is its `energy`. The `grant` then has five fields more, and [its text](#sign-an-order-a-renewal-or-a-withdrawal) other opening lines. `renewal_fee_budget_sun` is the most the network fee of one renewal may be, now `next_fee_limit_sun` and `network_fee_sun` of `fill_cost`; a renewal pays what [place_auto_renewal](#place_auto_renewal) says. The payment wallet must have both free for every renewal, beside the order: they are held with it.
 
 ### place_order
 
@@ -2144,7 +2224,20 @@ Answer, shortened, values made up:
     "added_stake_sun": "0",
     "max_fee_limit_sun": "7480000",
     "fee_budget_sun": "8120000",
-    "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1"
+    "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+    "auto": null,
+    "auto_offer": {
+      "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+      "energy": "100000",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "ends_at_ms": 1800086400000,
+      "added_days": "1",
+      "most_times": "90",
+      "price_sun_per_million_energy_day": "60000000",
+      "payment_sun": "5997640",
+      "fee_budget_sun": "8120000"
+    }
   }
 }
 ```
@@ -2154,6 +2247,8 @@ Whoever pays for a running rental may move its end by whole days, at any time an
 Where it cannot be renewed now the answer is `"renewable": false` with the `reason`, a sentence, and `last`. `price_sun_per_million_energy_day` is the price of the order; you may name another, not under the minimum. `fee_budget_sun` is the most the network fee may take.
 
 `last` is the last renewal of this rental, or the one named, as [place_renewal](#place_renewal) answers; null where there is none. One of yours named by its `renewal_id` is told of also when the rental is over.
+
+`auto` is the last automatic renewal of this rental as [place_auto_renewal](#place_auto_renewal) answers, on or over. `auto_offer` is what may be switched on: `added_days` are those of the order and `most_times` goes with them, `payment_sun` is what one renewal pays. `rental` is the order it is for: `grant.rental` must be the same before you sign. Null where nothing may.
 
 ### prepare_renewal
 
@@ -2312,6 +2407,221 @@ With `"kind": "unavailable"` nothing was decided: near the end of a price period
 | `dropped` | It never got into a block: nothing was spent. `why` is `not_included`, `refused` or `not_signed` |
 
 Follow it by [get_renewal](#get_renewal) with its `renewal_id`.
+
+### prepare_auto_renewal
+
+Get the terms of automatic renewals to sign.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `lease` | The rental, as in get_renewal |
+| `added_days` | How many whole days each renewal adds, 1 to 30 |
+| `times` | How many renewals; `added_days` × `times` is 90 at most |
+| `price_sun_per_million_energy_day` | Your price, the same for all of them |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-auto-1",
+  "method": "prepare_auto_renewal",
+  "params": {
+    "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+    "added_days": "1",
+    "times": "10",
+    "price_sun_per_million_energy_day": "60000000"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-auto-1",
+  "ok": true,
+  "result": {
+    "grant": {
+      "series_id": "my-auto-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+      "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+      "operator_epoch": "1",
+      "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+      "replaces": "none",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "resource": "1",
+      "energy": "100000",
+      "added_days": "1",
+      "times": "10",
+      "price_sun_per_million_energy_day": "60000000",
+      "discount_amount_permille": "10",
+      "discount_full_amount_sun": "1000000000",
+      "discount_term_permille": "10",
+      "discount_full_term_seconds": "2592000",
+      "payment_sun": "5997640",
+      "fee_budget_sun": "8120000",
+      "max_fee_limit_sun": "7480000",
+      "max_target_sun": "21112000000",
+      "expires_at_ms": "1808726400000",
+      "signature_scheme": "tip191_utf8_v1"
+    },
+    "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+    "signing_message": "TEP energy rental automatic renewal UTF-8 v1\nAuthorize payments that keep an Energy rental running, up to the number in times. Each is made in the last hour of the rental, or after its end while its Energy is still delivered, adds added_days to that end and delivers no new Energy. Each is one transaction from the deposit, whose fee is paid also if it fails and is fee_budget_sun at the most. The operator counts the payments made and stops them when you cancel:\nsignature_scheme: tip191_utf8_v1\nseries_id: my-auto-1\nnetwork_id: 00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed\npool: 41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7\nowner: 41a11cea11cea11cea11cea11cea11cea11cea11ce\ndeposit: 41de90517ab1de90517ab1de90517ab1de90517ab1\ndeposit_root: 02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de\noperator: 410be4a7040be4a7040be4a7040be4a7040be4a704\noperator_epoch: 1\nrental: 0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d\nreplaces: none\nreceiver: 41a11cea11cea11cea11cea11cea11cea11cea11ce\nresource: 1\nenergy: 100000\nadded_days: 1\ntimes: 10\nprice_sun_per_million_energy_day: 60000000\ndiscount_amount_permille: 10\ndiscount_full_amount_sun: 1000000000\ndiscount_term_permille: 10\ndiscount_full_term_seconds: 2592000\npayment_sun: 5997640\nfee_budget_sun: 8120000\nmax_fee_limit_sun: 7480000\nmax_target_sun: 21112000000\nexpires_at_ms: 1808726400000",
+    "signing_mode": "utf8",
+    "signature_scheme": "tip191_utf8_v1",
+    "reserved_sun": "141176400"
+  }
+}
+```
+
+For a rental that runs; a new order may bring its own, by `renewal_times` in [prepare_order](#prepare_order). Nothing is held or written yet. `replaces` in `grant` is the `digest` of the automatic renewal that is on and ends with this one, or `none`.
+
+`payment_sun` is what one renewal pays, reckoned as for [prepare_renewal](#prepare_renewal). `reserved_sun` is what will be held: `payment_sun` and `fee_budget_sun`, `times` times. It must be free in the payment wallet, with what the one replaced holds.
+
+### place_auto_renewal
+
+Switch automatic renewals on.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `grant` | The terms as you got them |
+| `grant_authorization` | Your signature of `signing_message` |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-auto-1-place",
+  "method": "place_auto_renewal",
+  "params": {
+    "grant": {
+      "series_id": "my-auto-1",
+      "network_id": "00000000000000005e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed5e1ec7ed",
+      "pool": "41b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7b0a7",
+      "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "deposit": "41de90517ab1de90517ab1de90517ab1de90517ab1",
+      "deposit_root": "02c0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0dec0de",
+      "operator": "410be4a7040be4a7040be4a7040be4a7040be4a704",
+      "operator_epoch": "1",
+      "rental": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
+      "replaces": "none",
+      "receiver": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+      "resource": "1",
+      "energy": "100000",
+      "added_days": "1",
+      "times": "10",
+      "price_sun_per_million_energy_day": "60000000",
+      "discount_amount_permille": "10",
+      "discount_full_amount_sun": "1000000000",
+      "discount_term_permille": "10",
+      "discount_full_term_seconds": "2592000",
+      "payment_sun": "5997640",
+      "fee_budget_sun": "8120000",
+      "max_fee_limit_sun": "7480000",
+      "max_target_sun": "21112000000",
+      "expires_at_ms": "1808726400000",
+      "signature_scheme": "tip191_utf8_v1"
+    },
+    "grant_authorization": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-auto-1-place",
+  "ok": true,
+  "result": {
+    "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+    "series_id": "my-auto-1",
+    "order_id": "my-order-1",
+    "state": "on",
+    "why": null,
+    "added_days": "1",
+    "times": "10",
+    "left": "10",
+    "payment_sun": "5997640",
+    "fee_budget_sun": "8120000",
+    "reserved_sun": "141176400",
+    "at_ms": 1800000000000,
+    "expires_at_ms": 1808726400000
+  }
+}
+```
+
+From an hour before the end of the rental the next renewal is paid from what is held, and the end moves by `added_days`: `left` and `reserved_sun` go down by one. The Energy stays without a break.
+
+`state` is `on` or `over`, and `why` says how it ended. The rest of the money is free then.
+
+| Why | What it means |
+| --- | --- |
+| `done` | Every renewal was made |
+| `cancelled` `replaced` | You switched it off, or another on |
+| `not_delivered` | The order ended with nothing delivered |
+| `failed` | A renewal failed: its network fee is spent, and no other is made |
+| `ended_outside` | Somebody else ended the rental after its time |
+| `no_stake` `fee` `deposit` | At the end the pool had no stake for it, the network fee was above what you signed, or the payment wallet was short |
+| `refused` `not_prepared` `late` `expired` `operator_changed` | The renewal could not be made in time |
+
+Each renewal stands in [get_operation_list](#get_operation_list) as a `renew` with `"automatic": true`. The very same request sent again switches nothing on: it tells what became of the first. While a renewal is on its way another may take the place of what is on: that one still goes to its outcome. If it ends as `failed` or `refused`, what has taken its place is over too: no other renewal is made.
+
+### cancel_auto_renewal
+
+Switch them off.
+
+Needs a session.
+
+| Parameter | What it is |
+| --- | --- |
+| `digest` | `digest` of the automatic renewal, from get_renewal, of your order in get_portfolio, or from its `actions` in get_operation_list |
+
+POST /api/v1/rpc:
+
+```json
+{
+  "id": "my-auto-off-1",
+  "method": "cancel_auto_renewal",
+  "params": {
+    "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070"
+  }
+}
+```
+
+Answer, shortened, values made up:
+
+```json
+{
+  "id": "my-auto-off-1",
+  "ok": true,
+  "result": {
+    "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070",
+    "series_id": "my-auto-1",
+    "order_id": "my-order-1",
+    "state": "over",
+    "why": "cancelled",
+    "added_days": "1",
+    "times": "10",
+    "left": "10",
+    "payment_sun": "5997640",
+    "fee_budget_sun": "8120000",
+    "reserved_sun": "0",
+    "at_ms": 1800000000000,
+    "expires_at_ms": 1808726400000
+  }
+}
+```
+
+No signature is needed: it only frees what is held. A renewal already on its way goes on to its outcome. The rental runs to its end.
 
 ### cancel_order
 
@@ -2851,6 +3161,10 @@ You pay for the days added: Energy × price × days, less the discount. The reco
 
 A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.
 
+It can also be renewed by itself. Tick “Renew automatically” in a new order, or later with Renew on the Account tab, and say how many times: each time it is for the period of the order again, at the price you signed, and all together for 90 days at most. The TRX for all of them, with the network fees, are held in your payment wallet from the start.
+
+Each renewal is paid shortly before the rental ends. You can change the number or switch it off at any time; what is held for the renewals not made is then free. It stops by itself, and frees the rest, when the pool has no stake for it, when a renewal fails, or when somebody else ends the rental.
+
 ### What is the payment wallet?
 
 An address of your own inside the pool’s service. You top it up, and your orders are paid from it.
@@ -2861,7 +3175,7 @@ What is not reserved for an order can be withdrawn, and only to your own address
 
 ### Can my order be filled in parts?
 
-Only if you allow it. An order is delivered whole unless you set “Max partial executions” in it; then it may arrive in up to that many parts, as the pool has free stake.
+Only if you allow it. An order is delivered whole unless you set “Max partial executions” in it; then it may arrive in up to that many parts, as the pool has free stake. An order that is renewed automatically always comes whole.
 
 The number is a limit, not a plan. Each time the pool delivers as much as it can: an order that allows 10 parts may well arrive in one.
 

@@ -5,12 +5,12 @@ import {renderTestTrxPage} from './faucet-view.mjs';
 import {pager} from './pages.mjs';
 import {renderOperatorPage} from './operator-view.mjs';
 import {canViewOperator} from './operator.mjs';
-import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,releaseBudget,orderReserve,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
+import {stakeForEnergy,energyForStake,rentQuote,rentalPayment,rentalFeeCaps,fillCost,rentalDiscount,discountOf,feesEstimate,orderReserve,quoteReserve,orderRenewals,renewalFee,mostRenewals,rentDuration,rentFills,withdrawableDeposit,moreThanHeld,unitsInput,minimumPrice,rentalTerms,NO_RENTAL_TERMS,RENT_DEFAULTS} from './forms.mjs';
 import {operationsCard,operationsGroup,orderWindowView} from './operations.mjs';
 import {networkOf,hasTestFaucet} from './network.mjs';
 import {noteBell} from './notifications.mjs';
 import {ownOrder} from './own-orders.mjs';
-import {renewButton,renewForm,mayRenew} from './renewal.mjs';
+import {renewButton,renewForm,mayRenew,renewCheck} from './renewal.mjs';
 import {tepRate,tepValue} from './tep-value.mjs';
 import {exitPeriod,apyLabel,apyNote,apyAbout,apyBasis,percents} from './pool-words.mjs';
 import {wikiPage} from './wiki.mjs';
@@ -248,20 +248,24 @@ export function renderRentQuote(state,name='rent') {
     if (form.energy&&form.duration&&form.price) error=problem.message;
   }
   // The reserve follows the executions the order permits; without a valid order it is shown for one.
-  let off='0',expected=null,cost=null;
+  let off='0',expected=null,cost=null,renewed=null,total=null;
   try {
     cost=fillCost(state.dashboard);
     fees=rentalFeeCaps(form,quote?BigInt(quote.max_fills):1n,cost);
+    // What renewals cost is known with the pool's discount only.
+    if (quote&&(state.dashboard||!quote.renewal_times)) total=quoteReserve(quote,fees,cost,state.dashboard);
     if (quote&&state.dashboard) off=discountOf(rentalDiscount(state.dashboard),quote.estimated_payment_sun,quote.lease_seconds,quote.max_fills);
     // What the fees are expected to cost; while that is not known, the reserve for them.
     if (quote) expected=feesEstimate(cost,quote.max_fills)??fees.fee_budget_sun;
+    if (quote&&state.dashboard) renewed=orderRenewals({...quote,...rentalDiscount(state.dashboard),renewal_fee_budget_sun:renewalFee(cost)});
   } catch(problem) {
     // The reserve has no field of its own: what is wrong with it is said here.
     if (quote) error=error||problem.message;
   }
-  const total=quote&&fees?orderReserve({...quote,...fees,release_budget_sun:releaseBudget(cost)}):null;
-  // The rental, the fees and the release expected, less the discount.
-  const final=quote&&fees&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)+BigInt(cost?.release_cost_sun??0)-BigInt(off)).toString():null;
+  // A renewal costs in fees what a later execution does.
+  const again=renewed?(BigInt(renewed.payment_sun)+BigInt(cost?.next_cost_sun??0)+BigInt(cost?.network_fee_sun??0))*BigInt(renewed.times):0n;
+  // The rental, the fees and the release expected, less the discount, and its renewals.
+  const final=total!==null&&expected!==null?(BigInt(quote.estimated_payment_sun)+BigInt(expected)+BigInt(cost?.release_cost_sun??0)-BigInt(off)+again).toString():null;
   const lacks=depositShortfall(state,name,total),short=lacks!==null&&lacks!=='0';
   // A line of the bill with a mark beside its name: the mark opens the note under the line.
   const marked=(key,label,about,value,mark,note)=>{
@@ -288,6 +292,7 @@ export function renderRentQuote(state,name='rent') {
     (cost?marked('release','Release after the rental','About the release after the rental',e(amount(quote?cost.release_cost_sun:null,6,6))+' TRX','data-release-expected',
       'One transaction after the rental ends, paid from your payment deposit. Up to '+e(amount(cost.release_budget_sun,6,6))+' TRX are held for it until then, and what is not spent is free again. '+RELEASE_LOST):'')+
     (off!=='0'&&fees?row('Discount','−'+e(amount(off,6,6))+' TRX','data-discount'):'')+
+    (renewed?row('Automatic renewals, '+e(renewed.times)+' × '+e(amount(renewed.payment_sun,6,6))+' TRX and the network fee',e(amount(again.toString(),6,6))+' TRX','data-renewals'):'')+
     '<p class="small muted">Unspent funds will be released.</p></details></div>'+
     // After a submission the same remark stands beside its field; it is not said twice.
     (error&&state.formError?.form!==name?'<p class="small danger-text" role="alert">'+e(error)+'</p>':'');
@@ -323,7 +328,7 @@ export function rentShortfall(state,name='rent') {
   try {
     const form=rentFormOf(state,name),quote=rentQuote(form,minimumPrice(state.dashboard),poolTerms(state));
     const cost=fillCost(state.dashboard),fees=rentalFeeCaps(form,BigInt(quote.max_fills),cost);
-    const lacks=depositShortfall(state,name,orderReserve({...quote,...fees,release_budget_sun:releaseBudget(cost)}));
+    const lacks=depositShortfall(state,name,quoteReserve(quote,fees,cost,state.dashboard));
     return lacks!==null&&lacks!=='0'?lacks:null;
   } catch { return null; }
 }
@@ -336,6 +341,7 @@ export function depositShortfall(state,name,totalSun) {
     try { if (order) have+=BigInt(order.remaining_budget_sun||0)+BigInt(order.remaining_fee_sun||0); } catch {}
     // What is held for the release comes back only while nothing of the order was delivered.
     try { if (order&&order.remaining_energy===order.energy) have+=BigInt(order.release_reserve_sun||0); } catch {}
+    try { if (order) have+=BigInt(order.auto_renewal?.reserved_sun||0); } catch {}
   }
   const need=BigInt(totalSun);
   return (need>have?need-have:0n).toString();
@@ -354,7 +360,8 @@ function rentFields(state,name) {
   // The rental is in whole days: the pool's shortest rental rounded up to a day, never less than one.
   const leastDays=(BigInt(terms.min_lease_seconds)+86399n)/86400n;
   const leastPeriod=known?'Min '+(leastDays>1n?leastDays:1n):'';
-  const parts=partialExecutions(state,terms,f);
+  const parts=partialExecutions(state,terms,f),renewed=f.renew==='on';
+  let most='90';try{most=mostRenewals(BigInt(rentDuration(f))/86400n).toString();}catch{}
   // The reserve for network fees and the limit per transaction are not asked for: they are what the
   // executions cost, reckoned by the page and shown with the cost above.
   // What the pool has to rent now stands beside the name of the field it bounds.
@@ -367,9 +374,12 @@ function rentFields(state,name) {
         '<input id="'+(edit?'edit-':'')+'days-range" type="range" data-sets="duration" min="'+(leastDays>1n?leastDays:1n)+'" max="30" step="1" value="'+e(sliderDays(f.duration,leastDays))+'" aria-label="Rental period in days">'+
         '<button type="button" data-action="range-step" data-step="1" aria-label="One day more">+</button></div>'})+
     field('price','Price per 1 Energy per day',f.price,{placeholder:leastPrice,unit:'SUN'})+
+    renewCheck(renewed,name)+
+    (renewed?field('renew_times','How many times',f.renew_times,{placeholder:'1 to '+most,extra:'maxlength="2" inputmode="numeric"'})+
+      '<p class="small muted">Each time for the same period at the same price. Such an order is delivered whole: a large one waits until the pool has all of its Energy.</p>':'')+
     '<details class="advanced" id="'+name+'-advanced"><summary>More options</summary>'+
-    field('max_fills','Max partial executions',f.max_fills,{placeholder:parts.placeholder,required:false,extra:'maxlength="3" inputmode="numeric"'})+
-    '<p class="small muted" data-smallest-delegate>Smallest delegate: '+e(parts.smallest)+'</p>'+
+    (renewed?'':field('max_fills','Max partial executions',f.max_fills,{placeholder:parts.placeholder,required:false,extra:'maxlength="3" inputmode="numeric"'})+
+    '<p class="small muted" data-smallest-delegate>Smallest delegate: '+e(parts.smallest)+'</p>')+
     field('receiver','Energy recipient',f.receiver,{placeholder:'T…',required:false,extra:'inputmode="text"'})+
     '<p class="small muted">Empty field — your address receives the Energy.</p>'+
     field('order_validity_hours','How many hours the order waits to be filled',f.order_validity_hours,{placeholder:'720',unit:'h',required:false})+
@@ -707,6 +717,13 @@ function stakePage(state) {
   if (!state.owner) return title+'<div class="account-split"><section class="card">'+walletGate()+'</section>'+pool+'</div>';
   return title+'<div class="account-split">'+stakeCard(state)+pool+'</div>'+operationsCard(state,'stake');
 }
+// What an order signed with automatic renewals says of them.
+function renewalRows(g) {
+  const of=orderRenewals(g);
+  if (!of) return [];
+  return [['Automatic renewals',of.times+' × '+of.days+(of.days==='1'?' day':' days')],['Each renewal',amount(of.payment_sun,6,6)+' TRX and a network fee up to '+amount(of.fee_budget_sun,6,6)+' TRX'],
+    ['Reserved for the renewals',amount(of.reserve_sun,6,6)+' TRX']];
+}
 function dialog(state) {
   if (state.networkDialog) {
     const net=networkOf(state.config);
@@ -721,7 +738,7 @@ function dialog(state) {
   const c=state.confirm;
   if (!c) return orderWindowView(state);
   // A renewal is told by its own lines.
-  const g=c.kind==='renewal'?null:c.prepared?.grant;
+  const g=['renewal','auto-renewal'].includes(c.kind)?null:c.prepared?.grant;
   let rows='';
   if (g) {
     const release=String(g.release_budget_sun)!=='0'?amount(g.release_budget_sun,6,6)+' TRX':null;
@@ -731,9 +748,10 @@ function dialog(state) {
       ['Total fee reserve',amount(g.fee_budget_sun,6,6)+' TRX'],
       ['Energy fee limit / transaction',amount(g.max_fee_limit_sun,6,6)+' TRX'],
       ...(release?[['Reserved for the release',release]]:[]),
+      ...renewalRows(g),
       ['Total reserved on the deposit',amount(orderReserve(g),6,6)+' TRX'],
-      ['Max partial executions',number((BigInt(g.energy)/BigInt(g.min_part_energy)).toString())],
-      ['Smallest partial execution',number(g.min_part_energy)+' Energy'],
+      ...(orderRenewals(g)?[['Delivered','whole']]:[['Max partial executions',number((BigInt(g.energy)/BigInt(g.min_part_energy)).toString())],
+      ['Smallest partial execution',number(g.min_part_energy)+' Energy']]),
       ['Discount','up to '+amount(g.discount_amount_permille,1,1)+'% for the amount and '+amount(g.discount_term_permille,1,1)+'% for the period'],
       ['The order is valid until',dateTime(g.expires_at_ms)]].map(([a,b])=>'<div class="detail-row"><span>'+e(a)+'</span><strong>'+e(b)+'</strong></div>').join('')+
       (release?'<p class="small muted">When the rental is over, one transaction from your payment deposit releases it, for '+e(release)+' at the most. What is not spent is free again. '+RELEASE_LOST+'</p>':'');
