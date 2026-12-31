@@ -135,10 +135,10 @@ test('what is signed for a running rental is what was asked and shown',()=>{
 });
 
 async function page(t) {
-  const now=Date.now(),said={auto:null,offer:offered(),refuse:null};
+  const now=Date.now(),said={auto:null,offer:offered(),refuse:null,manual:null};
   const p=await openPage({hash:'#/account',answers:{
     get_active_delegations:()=>({rows:[{order:LEASE,receiver:RECEIVER,resource:1,amount_sun:'1000000',expiry:Math.floor(now/1000)+4*DAY/1000,status:'leased',match:{account:OWNER,role:'any'}}]}),
-    get_renewal:()=>({schema:1,renewable:false,reason:'Later.',last:null,auto:said.auto,auto_offer:said.offer}),
+    get_renewal:()=>({schema:1,renewable:false,reason:'Later.',last:null,...said.manual,auto:said.auto,auto_offer:said.offer}),
     prepare_auto_renewal:({id,params})=>signable(seriesGrant({series_id:id,times:params.times,replaces:said.auto?.state==='on'?said.auto.digest:'none'})),
     place_auto_renewal:({params})=>{ if (said.refuse) throw said.refuse;const {times}=params.grant;return said.auto=series({times,left:times,reserved_sun:String(18000000*Number(times))}); },
     cancel_auto_renewal:({params})=>{ assert.equal(params.digest,DIGEST);return said.auto=series({state:'over',why:'cancelled',reserved_sun:'0'}); }}});
@@ -170,6 +170,17 @@ test('a running rental: switched on, changed and switched off',async t=>{
   await p.click('auto-off',{id:/data-action="auto-off" data-id="([0-9a-f]+)"/.exec(p.form())[1]});
   assert.ok(p.toast().startsWith('The automatic renewal is off.')&&!p.form().includes('auto-off')&&!p.form().includes('name="renew_times"'));
   assert.ok(!/signer|nonce|series|digest/i.test(p.form().replace(/<[^>]*>/g,'')));
+});
+test('a rental that may be renewed by hand only says so',async t=>{
+  const none='This rental cannot be renewed automatically. A new order can.';
+  const manual={renewable:true,reason:null,energy:'100000',receiver:RECEIVER,ends_at_ms:Date.now()+4*DAY,most_days:'27',price_sun_per_million_energy_day:'60000000',minimum_price_sun_per_million_energy_day:'5000000',added_stake_sun:'0',max_fee_limit_sun:'5000000',fee_budget_sun:'6000000',deposit:DEPOSIT};
+  // Not renewable now: its reason is said, and nothing of what may be later.
+  for (const [by,offer,auto,said,form] of [[manual,null,null,true,false],[manual,null,series({state:'over',why:'done',left:'0',reserved_sun:'0'}),true,false],[manual,null,series(),false,true],[manual,offered(),null,false,true],[null,null,null,false,false]]) {
+    const p=await page(t);
+    Object.assign(p.said,{manual:by,offer,auto});
+    await p.click('renew',{id:LEASE});
+    assert.deepEqual([p.html.includes(none),p.form()!==null],[said,form]);
+  }
 });
 test('what is on is switched off at its order, waiting or over, without a signature',async t=>{
   const {operationsGroup,initOperations}=await import('../public/operations.mjs');

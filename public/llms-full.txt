@@ -2248,7 +2248,7 @@ Where it cannot be renewed now the answer is `"renewable": false` with the `reas
 
 `last` is the last renewal of this rental, or the one named, as [place_renewal](#place_renewal) answers; null where there is none. One of yours named by its `renewal_id` is told of also when the rental is over.
 
-`auto` is the last automatic renewal of this rental as [place_auto_renewal](#place_auto_renewal) answers, on or over. `auto_offer` is what may be switched on: `added_days` are those of the order and `most_times` goes with them, `payment_sun` is what one renewal pays. `rental` is the order it is for: `grant.rental` must be the same before you sign. Null where nothing may.
+`auto` is the last automatic renewal of this rental as [place_auto_renewal](#place_auto_renewal) answers, on or over. `auto_offer` is what may be switched on: `added_days` are those of the order and `most_times` goes with them, `payment_sun` is what one renewal pays. `rental` is the order it is for: `grant.rental` must be the same before you sign. Null where nothing may, as for a rental of an older order: it is renewed by hand only.
 
 ### prepare_renewal
 

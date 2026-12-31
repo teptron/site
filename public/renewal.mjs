@@ -229,10 +229,11 @@ export function renewCheck(on,form) {
   return '<label class="op-check renew-check"><input type="checkbox" id="'+form+'-renew" name="renew" value="on"'+(on?' checked':'')+'><span>Renew automatically</span></label>';
 }
 /// The automatic renewals of the rental: those that are on, with the way to change their number
-/// and to switch them off, or the box that switches them on.
+/// and to switch them off, or the box that switches them on. Where a rental that may be renewed
+/// by hand may have none, that is said.
 function autoForm(state,offer,{free,field}) {
   const on=offer.auto?.state==='on'?offer.auto:null,may=offer.auto_offer??null,typed=state.forms['auto-renew'];
-  if (!on&&!may) return '';
+  if (!on&&!may) return offer.renewable?'<p class="small muted">This rental cannot be renewed automatically. A new order can.</p>':'';
   const trx=sun=>e(amount(sun,6,6))+' TRX',row=(label,value)=>'<div><span class="muted">'+label+'</span><strong>'+value+'</strong></div>',shown=typed.renew==='on';
   let quote=null,wrong=null;
   if (may&&shown) try { quote=autoQuote(typed,may); } catch (error) { wrong=error; }
