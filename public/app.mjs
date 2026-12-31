@@ -91,7 +91,7 @@ const wallet=new TronWallet({onInvalidated:(reason,address)=>{if (reason==='setN
 // The one check of the wallet's network the page makes, for a sign-in and
 // for every action (sign-in-network.mjs).
 const verifyNetwork=createNetworkCheck({wallet,state,readOwnGenesis:()=>ownGenesis(location.origin)});
-const authorizeAction=createWebActionAuthorizer({state,api,wallet,ledger,getEpoch:()=>authEpoch,render,isOpen:id=>state.confirm?.intentId===id,verifyNetwork});
+const authorizeAction=createWebActionAuthorizer({state,api,wallet,ledger,getEpoch:()=>authEpoch,render,isOpen:id=>(state.confirm?.intentId??state.confirm?.id)===id,verifyNetwork});
 const operatorVoteActions=createOperatorVoteActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,canonicalAddress,refresh,render,toast,verifyNetwork});
 const operatorClaimActions=createOperatorClaimActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
 const operatorSettingActions=createOperatorSettingActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:adminEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
@@ -104,7 +104,7 @@ const orderWindow=createOrderWindow({state,api,getEpoch:()=>authEpoch,render});
 const noteActions=createNoteActions({state,api:lists,storage:(()=>{try{return window.localStorage;}catch{return null;}})(),getEpoch:()=>authEpoch,render});
 const faucetActions=createFaucetActions({state,api,wallet,ledger,working,authorizeAction,requireWallet,getEpoch:()=>authEpoch,newIntent,requestId,refresh,render,toast,verifyNetwork});
 const renewals=createRenewals({state,api,ledger,working,requireWallet,fresh:()=>freshPool(authEpoch),free:()=>depositTotals(state.portfolio).available,getEpoch:()=>authEpoch,here:()=>here(),newIntent,requestId,render,
-  sign:message=>wallet.signMessage(message),toast,refresh});
+  sign:message=>wallet.signMessage(message),authorizeAction,toast,refresh});
 function requestId(kind) { return 'web-'+kind+'-'+randomId(); }
 // The page goes back to a visitor's: its requests are made under no session
 // from now on. What the tab and the browser know of their sessions stays —
@@ -576,6 +576,7 @@ async function confirmAction() {
   if (confirmation.kind==='operator-exclusion') return operatorExclusionActions.confirm(confirmation);
   if (confirmation.kind==='operator-release') return operatorReleaseActions.confirm(confirmation);
   if (confirmation.kind==='auto-renewal') return renewals.confirmAuto(confirmation);
+  if (confirmation.kind==='auto-off') return renewals.confirmOff(confirmation);
   const epoch=authEpoch;
   await working('Checking the wallet and the network…',async()=>{
     await requireWallet();
@@ -838,7 +839,7 @@ document.addEventListener('click',event=>{
     if (open) { render();return; }
     return renewals.open(target.dataset.id);
   }
-  if (action==='auto-off') return renewals.switchOff(target.dataset.id);
+  if (action==='auto-off') return renewals.prepareOff(target.dataset.id);
   // Under a row stands one thing: opening the history of an order closes its change.
   if (action==='op-toggle') {
     if (state.editOrder&&operationOrder(state,target.dataset.list,target.dataset.id)===state.editOrder) closeEdit();

@@ -1,8 +1,9 @@
 import {validateWebActionChallenge,canonicalSortedJson} from './signing.mjs';
 import {REVIEW_CLOSED} from './review.mjs';
-/// `isOpen(intentId)`: whether the review of that action is the one open in the page.
+/// `isOpen(intentId)`: whether the review of that action, by its row or its own id, is the one open in the page.
+/// `kept`: false where the page keeps no row of the action, what it changes telling of it.
 export function createWebActionAuthorizer({state,api,wallet,ledger,getEpoch,render,origin=globalThis.location?.origin,now=()=>Date.now(),isOpen=()=>true,verifyNetwork=expected=>wallet.verifyNetwork(expected)}) {
-  return async function authorizeAction({method,params,id,intentId=id}) {
+  return async function authorizeAction({method,params,id,intentId=id,kept=true}) {
     const owner=state.owner,epoch=getEpoch(),network=state.config?.network_id,pool=state.config?.pool;
     const guard=()=>{
       if(!owner||state.owner!==owner||getEpoch()!==epoch||state.config?.network_id!==network||
@@ -19,6 +20,7 @@ export function createWebActionAuthorizer({state,api,wallet,ledger,getEpoch,rend
     // Expired challenges cannot be refreshed or re-signed implicitly.
     validateWebActionChallenge(challenge,{method,request_id:id,params,owner,network_id:network,pool,origin},now());
     const authorization={...challenge.authorization,signature};
+    if(!kept)return authorization;
     const intent=ledger.forOwner(owner).find(row=>row.id===intentId);
     if(!intent)throw new Error('The action ID no longer belongs to the current confirmation.');
     const actionRequest={method,id,params:structuredClone(params),authorization:structuredClone(authorization)};

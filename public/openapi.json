@@ -496,7 +496,7 @@
    "post": {
     "operationId": "call",
     "summary": "Any method, or a list of up to 50",
-    "description": "- `get_time`: The clock to sign by. No session needed.\n- `get_dashboard`: The pool at a glance. No session needed.\n- `get_pool`: The contract’s own state. No session needed.\n- `get_resources`: The pool’s stake in the network. No session needed.\n- `get_book`: Orders that wait for Energy. No session needed.\n- `get_completed_book`: Orders that are over. No session needed.\n- `get_active_delegations`: Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `get_active_delegation_parts`: The deliveries behind one of them. No session needed.\n- `get_delegation_history`: Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `describe`: Whether the service is in step. No session needed.\n- `login`: Open a session. No session needed.\n- `session_info`: Whose the session is and until when. Needs a session.\n- `logout`: Close the session. Needs a session.\n- `get_portfolio`: Your orders, payment wallet and actions under way. Needs a session.\n- `get_tep_status`: Your TEP, exits and rewards. Needs a session.\n- `get_operation_list`: What you have done, and how it goes. Needs a session.\n- `get_order_history`: What happened to an order. Needs a session.\n- `get_orders`: All your orders. Needs a session.\n- `get_operations`: The records of your transactions. Needs a session.\n- `get_account`: Your TEP and payment wallet, short. Needs a session.\n- `get_events`: What was noted of your orders. Needs a session.\n- `prepare_wallet`: Get a transaction to sign. Needs a session.\n- `submit_wallet`: Hand in the signed transaction. Needs a session.\n- `get_wallet_submission`: Whether it was taken. Needs a session.\n- `prepare_reward_claim`: Get your rewards. Needs a session.\n- `prepare_order`: Get the terms of an order to sign. Needs a session.\n- `place_order`: Place the signed order. Needs a session.\n- `get_renewal`: Whether a rental can be renewed, and what became of a renewal. Needs a session.\n- `prepare_renewal`: Get the terms of a renewal to sign. Needs a session.\n- `place_renewal`: Hand in the signed renewal. Needs a session.\n- `prepare_auto_renewal`: Get the terms of automatic renewals to sign. Needs a session.\n- `place_auto_renewal`: Switch automatic renewals on. Needs a session.\n- `cancel_auto_renewal`: Switch them off. Needs a session.\n- `cancel_order`: Cancel what is not delivered. Needs a session. Signed as an action.\n- `get_cancel_submission`: Whether a cancellation was taken. Needs a session.\n- `prepare_web_action`: Get the text of an action to sign. Needs a session.\n- `prepare_deposit_withdrawal`: Take TRX back from the payment wallet. Needs a session.\n- `submit_deposit_withdrawal`: Hand in the signed withdrawal. Needs a session.",
+    "description": "- `get_time`: The clock to sign by. No session needed.\n- `get_dashboard`: The pool at a glance. No session needed.\n- `get_pool`: The contract’s own state. No session needed.\n- `get_resources`: The pool’s stake in the network. No session needed.\n- `get_book`: Orders that wait for Energy. No session needed.\n- `get_completed_book`: Orders that are over. No session needed.\n- `get_active_delegations`: Energy that is rented out now. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `get_active_delegation_parts`: The deliveries behind one of them. No session needed.\n- `get_delegation_history`: Every delivery and every end of one. No session needed where `account` is named. Without it, the wallet of the session is meant.\n- `describe`: Whether the service is in step. No session needed.\n- `login`: Open a session. No session needed.\n- `session_info`: Whose the session is and until when. Needs a session.\n- `logout`: Close the session. Needs a session.\n- `get_portfolio`: Your orders, payment wallet and actions under way. Needs a session.\n- `get_tep_status`: Your TEP, exits and rewards. Needs a session.\n- `get_operation_list`: What you have done, and how it goes. Needs a session.\n- `get_order_history`: What happened to an order. Needs a session.\n- `get_orders`: All your orders. Needs a session.\n- `get_operations`: The records of your transactions. Needs a session.\n- `get_account`: Your TEP and payment wallet, short. Needs a session.\n- `get_events`: What was noted of your orders. Needs a session.\n- `prepare_wallet`: Get a transaction to sign. Needs a session.\n- `submit_wallet`: Hand in the signed transaction. Needs a session.\n- `get_wallet_submission`: Whether it was taken. Needs a session.\n- `prepare_reward_claim`: Get your rewards. Needs a session.\n- `prepare_order`: Get the terms of an order to sign. Needs a session.\n- `place_order`: Place the signed order. Needs a session.\n- `get_renewal`: Whether a rental can be renewed, and what became of a renewal. Needs a session.\n- `prepare_renewal`: Get the terms of a renewal to sign. Needs a session.\n- `place_renewal`: Hand in the signed renewal. Needs a session.\n- `prepare_auto_renewal`: Get the terms of automatic renewals to sign. Needs a session.\n- `place_auto_renewal`: Switch automatic renewals on. Needs a session.\n- `cancel_auto_renewal`: Switch them off. Needs a session. Signed as an action.\n- `cancel_order`: Cancel what is not delivered. Needs a session. Signed as an action.\n- `get_cancel_submission`: Whether a cancellation was taken. Needs a session.\n- `prepare_web_action`: Get the text of an action to sign. Needs a session.\n- `prepare_deposit_withdrawal`: Take TRX back from the payment wallet. Needs a session.\n- `submit_deposit_withdrawal`: Hand in the signed withdrawal. Needs a session.",
     "security": [
      {},
      {
@@ -1279,6 +1279,15 @@
           "method": "cancel_auto_renewal",
           "params": {
            "digest": "a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070a070"
+          },
+          "authorization": {
+           "owner": "41a11cea11cea11cea11cea11cea11cea11cea11ce",
+           "origin": "https://pool.example",
+           "nonce": "action/0ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff0",
+           "issued_at_ms": 1800000000000,
+           "expires_at_ms": 1800000180000,
+           "signature": "515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151511b",
+           "signature_scheme": "tip191_utf8_v1"
           }
          }
         },
@@ -8681,7 +8690,7 @@
    "call_cancel_auto_renewal": {
     "type": "object",
     "title": "cancel_auto_renewal",
-    "description": "Switch them off. Needs a session. Its answer: result_cancel_auto_renewal.",
+    "description": "Switch them off. Needs a session. Signed as an action. Its answer: result_cancel_auto_renewal.",
     "properties": {
      "id": {
       "$ref": "#/components/schemas/Id"
@@ -8701,12 +8710,16 @@
        "digest"
       ],
       "additionalProperties": false
+     },
+     "authorization": {
+      "$ref": "#/components/schemas/Authorization"
      }
     },
     "required": [
      "id",
      "method",
-     "params"
+     "params",
+     "authorization"
     ],
     "additionalProperties": false
    },
@@ -9080,7 +9093,7 @@
       "properties": {
        "method": {
         "type": "string",
-        "description": "`cancel_order`"
+        "description": "`cancel_order` or `cancel_auto_renewal`"
        },
        "request_id": {
         "type": "string",

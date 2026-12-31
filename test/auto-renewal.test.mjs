@@ -135,13 +135,13 @@ test('what is signed for a running rental is what was asked and shown',()=>{
 });
 
 async function page(t) {
-  const now=Date.now(),said={auto:null,offer:offered(),refuse:null,manual:null};
+  const now=Date.now(),said={auto:null,offer:offered(),refuse:null,manual:null,ended:null};
   const p=await openPage({hash:'#/account',answers:{
     get_active_delegations:()=>({rows:[{order:LEASE,receiver:RECEIVER,resource:1,amount_sun:'1000000',expiry:Math.floor(now/1000)+4*DAY/1000,status:'leased',match:{account:OWNER,role:'any'}}]}),
     get_renewal:()=>({schema:1,renewable:false,reason:'Later.',last:null,...said.manual,auto:said.auto,auto_offer:said.offer}),
     prepare_auto_renewal:({id,params})=>signable(seriesGrant({series_id:id,times:params.times,replaces:said.auto?.state==='on'?said.auto.digest:'none'})),
     place_auto_renewal:({params})=>{ if (said.refuse) throw said.refuse;const {times}=params.grant;return said.auto=series({times,left:times,reserved_sun:String(18000000*Number(times))}); },
-    cancel_auto_renewal:({params})=>{ assert.equal(params.digest,DIGEST);return said.auto=series({state:'over',why:'cancelled',reserved_sun:'0'}); }}});
+    cancel_auto_renewal:({params,authorization})=>{ if (said.refuse) throw said.refuse;assert.deepEqual([params,authorization?.signature],[{digest:DIGEST},SIGNATURE]);if (said.ended) return said.ended;return said.auto=series({state:'over',why:'cancelled',reserved_sun:'0'}); }}});
   t.after(()=>p.close());
   p.dashboard=dashboard({head:{number:101,time:now},solid:{number:99,time:now-3000}});
   return Object.assign(p,{said,form:()=>/<form class="account-form renew-form" data-form="auto-renew"[^]*?<\/form>/.exec(p.html)?.[0]??null});
@@ -168,7 +168,14 @@ test('a running rental: switched on, changed and switched off',async t=>{
   assert.equal(p.requests.filter(call=>call.method==='place_auto_renewal')[1].params.grant.replaces,DIGEST);
   assert.ok(p.form().includes('5 times more'));
   await p.click('auto-off',{id:/data-action="auto-off" data-id="([0-9a-f]+)"/.exec(p.form())[1]});
-  assert.ok(p.toast().startsWith('The automatic renewal is off.')&&!p.form().includes('auto-off')&&!p.form().includes('name="renew_times"'));
+  assert.deepEqual([p.dialog(),p.count('cancel_auto_renewal')],['Switch off the automatic renewal?',0]);
+  const off=p.html.slice(p.html.indexOf('role="dialog"'));
+  for (const said of ['<span>Renewals left now</span><strong>5</strong>','<span>Held for them now</span><strong>90 TRX</strong>','one begun before that is still paid']) assert.ok(off.includes(said),said);
+  await p.click('confirm-action');
+  assert.ok(p.signs[2].what.includes('\nMethod: cancel_auto_renewal\n')&&p.signs[2].what.includes('\nParameters: {"digest":"'+DIGEST+'"}\n'));
+  p.signs[2].resolve(SIGNATURE);await settle();
+  assert.deepEqual([p.dialog(),p.rows()],[null,[]]);
+  assert.ok(p.toast().startsWith('The renewals you chose are off.')&&!p.form().includes('auto-off')&&!p.form().includes('name="renew_times"'));
   assert.ok(!/signer|nonce|series|digest/i.test(p.form().replace(/<[^>]*>/g,'')));
 });
 test('a rental that may be renewed by hand only says so',async t=>{
@@ -182,7 +189,7 @@ test('a rental that may be renewed by hand only says so',async t=>{
     assert.deepEqual([p.html.includes(none),p.form()!==null],[said,form]);
   }
 });
-test('what is on is switched off at its order, waiting or over, without a signature',async t=>{
+test('what is on is switched off at its order, waiting or over, by a signature only',async t=>{
   const {operationsGroup,initOperations}=await import('../public/operations.mjs');
   const row=(status,actions)=>({id:'ab'.repeat(32),type:'rent',owner:OWNER,started_at_ms:1,status,summary:{order_id:'o',energy:'100000',lease_seconds:'86400',editable:status==='pending'},steps:[],actions,history:[]});
   const off={type:'cancel_auto_renewal',id:DIGEST};
@@ -198,8 +205,37 @@ test('what is on is switched off at its order, waiting or over, without a signat
   }
   const p=await page(t);
   p.said.auto=series();
-  await p.click('auto-off',{id:DIGEST});
-  assert.deepEqual([p.count('cancel_auto_renewal'),p.signs.length,p.toast().startsWith('The automatic renewal is off.')],[1,0,true]);
+  const asked=()=>[p.count('cancel_auto_renewal'),p.signs.length];
+  // Left before it is signed, or while the wallet is asked: nothing is sent.
+  await p.click('auto-off',{id:DIGEST});await p.click('close-dialog');
+  assert.deepEqual([p.dialog(),...asked()],[null,0,0]);
+  await p.click('auto-off',{id:DIGEST});await p.click('confirm-action');await p.click('close-dialog');
+  p.signs[0].resolve(SIGNATURE);await settle();
+  assert.deepEqual([p.dialog(),...asked()],[null,0,1]);
+  // Declined, it may be signed again; refused, the reason is said in its window.
+  await p.click('auto-off',{id:DIGEST});await p.click('confirm-action');
+  p.signs[1].reject(new Error('declined'));await settle();
+  assert.deepEqual([p.dialog(),...asked()],['Switch off the automatic renewal?',0,2]);
+  p.said.refuse=new Error('There is no such automatic renewal.');
+  await p.click('confirm-action');p.signs[2].resolve(SIGNATURE);await settle();
+  assert.ok(p.html.includes('no such automatic renewal')&&!p.html.includes('data-action="confirm-action"'));
+  p.said.refuse=null;
+  await p.click('close-dialog');await p.click('auto-off',{id:DIGEST});await p.click('confirm-action');p.signs[3].resolve(SIGNATURE);await settle();
+  assert.deepEqual([p.dialog(),p.rows(),...asked(),p.toast().startsWith('The renewals you chose are off.')],[null,[],2,4,true]);
+});
+test('what had ended before it was signed for is not told as switched off',async t=>{
+  for (const [why,left,said] of [['replaced','3','had been replaced by others, which are still on. Switch those off separately.'],['done','0','had already ended. Nothing was switched off.'],['failed','2','had already ended. Nothing was switched off.']]) {
+    const p=await page(t),next='ab'.repeat(32);
+    p.said.auto=series();
+    await p.click('renew',{id:LEASE});await p.click('auto-off',{id:DIGEST});await p.click('confirm-action');
+    // Another tab, or the operator, was first.
+    p.said.ended=series({state:'over',why,left,reserved_sun:'0'});
+    p.said.auto=why==='replaced'?series({digest:next,times:'5',left:'5',reserved_sun:'90000000'}):p.said.ended;
+    p.signs[0].resolve(SIGNATURE);await settle();
+    assert.ok(p.toast().includes(said)&&!p.toast().includes('are off'),p.toast());
+    assert.deepEqual([p.dialog(),p.requests.filter(call=>call.method==='cancel_auto_renewal').map(call=>call.params.digest),p.signs.length],[null,[DIGEST],1]);
+    assert.equal(p.form().includes('5 times more')&&p.form().includes('data-id="'+next+'">Switch off<'),why==='replaced');
+  }
 });
 test('a refusal is said in its window, a lost answer is looked for at the rental, and nothing is left',async t=>{
   const p=await page(t);

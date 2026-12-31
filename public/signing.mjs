@@ -142,7 +142,7 @@ function termsText(grant,title,says,keys) {
   return readableSigningText(lines.join('\n'));
 }
 
-export const WEB_ACTION_METHODS=new Set(['cancel_order','request_test_trx','request_operator_vote','request_operator_claim_stake','set_operator_setting','request_operator_exclusion','request_operator_release']);
+export const WEB_ACTION_METHODS=new Set(['cancel_order','cancel_auto_renewal','request_test_trx','request_operator_vote','request_operator_claim_stake','set_operator_setting','request_operator_exclusion','request_operator_release']);
 export function canonicalSortedJson(value) {
   if(value===null||typeof value==='string'||typeof value==='boolean')return JSON.stringify(value);
   if(typeof value==='number'){

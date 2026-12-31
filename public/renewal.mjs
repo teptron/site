@@ -8,6 +8,7 @@
 import {ApiError,friendlyError,handlingEnded,readFailed} from './api.mjs';
 import {at,uint,parseUnits,formatUnits as amount,number,dateTime,tronAddress,escapeHtml as e} from './format.mjs';
 import {rentalPayment,rentalDiscount,discountOf,unitsInput,renewalTimes} from './forms.mjs';
+import {REVIEW_CLOSED} from './review.mjs';
 import {ORDER_SIGNATURE_SCHEME,UTF8_SIGNING_MODE,readableSigningText,renewalSigningMessage,seriesSigningMessage} from './signing.mjs';
 
 const DAY=86400,DAY_MS=DAY*1000;
@@ -16,6 +17,7 @@ const MOST_WINDOW_MS=3600000;
 export const RENEW_DEFAULTS=Object.freeze({days:'1',price:''});
 export const AUTO_DEFAULTS=Object.freeze({renew:'',renew_times:'1'});
 export const AUTO_NOTE='The TRX for all renewals are held at once and the rest is free when you switch it off. A renewal that fails still costs its network fee, and none is made after it.';
+export const OFF_NOTE='In TronLink you will confirm a permission to switch off exactly these renewals. What is held for those not begun is free again; one begun before that is still paid and finished. The rental runs to its end.';
 export const RENEWAL_NOTE='The network fee is paid even if the renewal fails. No new Energy is delivered: the rental only runs longer.';
 const TERMS_CHANGED='The terms of the renewal have changed. Nothing was signed: check them and try again.';
 const LEFT='The account or the form changed while the renewal was being prepared. Nothing was signed.';
@@ -224,6 +226,13 @@ export function renewButton(state,row) {
   const open=state.renew?.lease===row.order;
   return '<button type="button" class="button secondary toggle'+(open?' on':'')+'" data-action="renew" data-id="'+e(row.order)+'" aria-expanded="'+(open?'true':'false')+'">Renew</button>';
 }
+/// What is said of the renewals that were to be switched off, and how: they may have ended otherwise
+/// before, and others may be on in their place.
+function offOutcome({why}) {
+  if (why==='cancelled') return ['The renewals you chose are off. One already on its way is still finished.'];
+  if (why==='replaced') return ['The renewals you chose had been replaced by others, which are still on. Switch those off separately.','warning'];
+  return ['The renewals you chose had already ended. Nothing was switched off.','warning'];
+}
 /// "Renew automatically" of a form.
 export function renewCheck(on,form) {
   return '<label class="op-check renew-check"><input type="checkbox" id="'+form+'-renew" name="renew" value="on"'+(on?' checked':'')+'><span>Renew automatically</span></label>';
@@ -282,7 +291,7 @@ function manualForm(state,{free,field}) {
 /// What the page does with the form: opens and closes it, reads what may be done, and prepares
 /// the consent for its review. An answer that comes after the form was closed, another was
 /// opened or the visit changed belongs to nothing.
-export function createRenewals({state,api,ledger,working,requireWallet,fresh,free,getEpoch,here,newIntent,requestId,render,sign,toast,refresh}) {
+export function createRenewals({state,api,ledger,working,requireWallet,fresh,free,getEpoch,here,newIntent,requestId,render,sign,authorizeAction,toast,refresh}) {
   let asked=0;
   async function read() {
     const shown=state.renew;
@@ -358,14 +367,33 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
         await read();await refresh(true);
       });
     },
-    /// The one named, of a rental or of an order of the list: it needs no signature.
-    switchOff(digest) {
-      return working('Switching off the automatic renewal…',async()=>{
-        const session=api.chosen;
-        if (!name(digest)||!session) return;
-        const answer=await api.rpc('cancel_auto_renewal',{digest},{id:requestId('auto-off'),mutation:true,session});
-        if (!seriesRecord(answer)||answer.digest!==digest||answer.state!=='over') throw broken();
-        toast('The automatic renewal is off. A renewal already on its way is still finished.');
+    /// The one named, of a rental or of an order of the list: what ends is shown where it is known, and signed for.
+    prepareOff(digest) {
+      if (!name(digest)||!state.owner||state.busy) return;
+      const known=[state.renew?.offer?.auto,...[...state.portfolio?.orders??[],...state.portfolio?.named_orders??[]].map(order=>order.auto_renewal)],on=known.find(one=>one?.digest===digest&&one.state==='on');
+      state.confirm={kind:'auto-off',title:'Switch off the automatic renewal?',id:requestId('auto-off'),digest,owner:state.owner,
+        details:on?[['Renewals left now',on.left],['Held for them now',amount(on.reserved_sun,6,6)+' TRX']]:[],note:OFF_NOTE};
+      render();
+    },
+    /// Nothing is followed afterwards here either.
+    confirmOff(confirmation) {
+      return working('Checking the wallet and the network…',async()=>{
+        const epoch=getEpoch(),open=()=>state.confirm===confirmation&&epoch===getEpoch(),{digest,id}=confirmation;
+        await requireWallet();
+        if (!open()||!here()) throw new Error(REVIEW_CLOSED);
+        const authorization=await authorizeAction({method:'cancel_auto_renewal',params:{digest},id,kept:false}),session=api.chosen;
+        if (!open()||session?.owner!==confirmation.owner) throw new Error(REVIEW_CLOSED);
+        state.busy='Passing the signed operation to the operator…';render();
+        try {
+          const answer=await api.rpc('cancel_auto_renewal',{digest},{id,mutation:true,authorization,session});
+          if (!seriesRecord(answer)||answer.digest!==digest||answer.state!=='over') throw broken();
+          if (!open()) return;
+          state.confirm=null;toast(...offOutcome(answer));
+        } catch (error) {
+          if (!open()) return;
+          if (handlingEnded(error)) { confirmation.refused=true;confirmation.error=friendlyError(error); }
+          else { state.confirm=null;toast('The operator gave no clear answer. The rental shows whether the automatic renewal is on.','warning'); }
+        }
         await read();await refresh(true);
       });
     },
