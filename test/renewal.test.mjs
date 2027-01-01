@@ -15,7 +15,7 @@ import {openPage,dashboard,settle,OWNER,NET,POOL,DEPOSIT} from './page-fixture.m
 const LEASE='cd'.repeat(32),DIGEST='ef'.repeat(32),TX='ab'.repeat(32),DAY=86400000,SIGNATURE='0x'+'11'.repeat(65),RECEIVER='41'+'44'.repeat(20);
 const terms=(over={})=>({rental_terms:{discount_amount_permille:'0',discount_full_amount_sun:'1',discount_term_permille:'0',discount_full_term_seconds:'1',...over}});
 const offered=(over={})=>({schema:1,renewable:true,reason:null,last:null,energy:'1000000',receiver:RECEIVER,ends_at_ms:1800000000000,most_days:'27',price_sun_per_million_energy_day:'33000000',
-  minimum_price_sun_per_million_energy_day:'5000000',added_stake_sun:'0',max_fee_limit_sun:'5000000',fee_budget_sun:'6000000',deposit:DEPOSIT,...over});
+  added_stake_sun:'0',max_fee_limit_sun:'5000000',fee_budget_sun:'6000000',deposit:DEPOSIT,...over});
 const last=(state,over={})=>({digest:DIGEST,renewal_id:'r',order_id:'o',lease:LEASE,state,why:null,txid:TX,added_days:'10',payment_sun:'326700000',fee_budget_sun:'6000000',fee_sun:null,ends_at_ms:1800000000000,new_end_ms:1800000000000+10*DAY,at_ms:1,...over});
 
 test('the text is the one the signer makes of the same terms',()=>{
@@ -24,17 +24,15 @@ test('the text is the one the signer makes of the same terms',()=>{
 });
 test('the days cost Energy by days by price, rounded up, less the discount; no recovery day',()=>{
   // A million Energy, ten days at 33 TRX, is 330 TRX; a hundredth off is 326.7.
-  const quote=renewalQuote({days:'10',price:'33'},offered(),terms({discount_amount_permille:'10'}));
+  const quote=renewalQuote({days:'10'},offered(),terms({discount_amount_permille:'10'}));
   assert.deepEqual([quote.full_sun,quote.discount_sun,quote.payment_sun,quote.most_sun,quote.new_end_ms],['330000000','3300000','326700000','332700000',1800000000000+10*DAY]);
   // 65,001 × 60,000,001 / 1,000,000 = 3,900,060.065001.
-  assert.equal(renewalQuote({days:'1',price:'60.000001'},offered({energy:'65001'}),terms()).payment_sun,'3900061');
+  assert.equal(renewalQuote({days:'1'},offered({energy:'65001',price_sun_per_million_energy_day:'60000001'}),terms()).payment_sun,'3900061');
   // 18 TRX: 18 of 1,000 TRX and 3 of 30 days, a hundredth each: 3,240 and 18,000 SUN.
-  const both=renewalQuote({days:'3',price:'60'},offered({energy:'100000'}),terms({discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'}));
+  const both=renewalQuote({days:'3'},offered({energy:'100000',price_sun_per_million_energy_day:'60000000'}),terms({discount_amount_permille:'10',discount_full_amount_sun:'1000000000',discount_term_permille:'10',discount_full_term_seconds:'2592000'}));
   assert.deepEqual([both.full_sun,both.discount_sun,both.payment_sun],['18000000','21240','17978760']);
-  for (const days of ['0','28','','1.5','-1','x']) assert.throws(()=>renewalQuote({days,price:'33'},offered(),terms()),error=>error.field==='days'&&/1 to 27 days now/.test(error.message),days);
-  assert.throws(()=>renewalQuote({days:'2',price:'33'},offered({most_days:'1'}),terms()),/by 1 day now/);
-  for (const price of ['4.999999','0','','x']) assert.throws(()=>renewalQuote({days:'1',price},offered(),terms()),error=>error.field==='price',price);
-  assert.throws(()=>renewalQuote({days:'1',price:'4.9'},offered(),terms()),/minimum of the pool: 5 SUN/);
+  for (const days of ['0','28','','1.5','-1','x']) assert.throws(()=>renewalQuote({days},offered(),terms()),error=>error.field==='days'&&/1 to 27 days now/.test(error.message),days);
+  assert.throws(()=>renewalQuote({days:'2'},offered({most_days:'1'}),terms()),/by 1 day now/);
 });
 
 const HEAD=1799000000000;
@@ -48,7 +46,7 @@ const TEXT='TEP energy rental renewal UTF-8 v1\n'+
   'rental: '+'ab'.repeat(32)+'\nlease: '+LEASE+'\nlease_end: 1800000000\nlease_payments: 7\nreceiver: '+RECEIVER+'\nresource: 1\nenergy: 1000000\nadded_days: 10\nprice_sun_per_million_energy_day: 33000000\n'+
   'payment_sun: 326700000\nfee_budget_sun: 6000000\nmax_fee_limit_sun: 5000000\nmax_target_sun: 100000000\nexpires_at_ms: '+(HEAD+300000);
 const signable=(g=grant(),over={})=>({grant:g,digest:DIGEST,signing_message:renewalSigningMessage(g),signing_mode:'utf8',signature_scheme:'tip191_utf8_v1',new_end_ms:1800000000000+10*DAY,...over});
-const scope=()=>({renewal_id:'renewal-1',lease:LEASE,network_id:NET,pool:POOL,owner:OWNER,offer:offered(),quote:renewalQuote({days:'10',price:'33'},offered(),terms({discount_amount_permille:'10'})),head_ms:HEAD});
+const scope=()=>({renewal_id:'renewal-1',lease:LEASE,network_id:NET,pool:POOL,owner:OWNER,offer:offered(),quote:renewalQuote({days:'10'},offered(),terms({discount_amount_permille:'10'})),head_ms:HEAD});
 
 test('the text is made here anew, and any other field than what was asked and shown is refused',()=>{
   assert.equal(renewalSigningMessage(grant()),TEXT);
@@ -203,8 +201,9 @@ async function page(t,over={}) {
     get_active_delegations:()=>({rows:[{order:LEASE,receiver:RECEIVER,resource:1,amount_sun:'1000000',expiry:ends/1000,status:'leased',match:{account:OWNER,role:'any'}}]}),
     get_renewal:()=>{ if (said.offer instanceof Error) throw said.offer;return {...said.offer,last:said.last}; },
     prepare_renewal:({id,params})=>{
-      const days=Number(params.added_days),g=grant({renewal_id:id,lease:params.lease,lease_end:String(ends/1000),energy:'100000',added_days:params.added_days,price_sun_per_million_energy_day:params.price_sun_per_million_energy_day,
-        payment_sun:String(days*Number(params.price_sun_per_million_energy_day)/10),expires_at_ms:String(Date.now()+300000),...said.change});
+      assert.deepEqual(Object.keys(params),['lease','added_days']);
+      const days=Number(params.added_days),price=said.offer.price_sun_per_million_energy_day,g=grant({renewal_id:id,lease:params.lease,lease_end:String(ends/1000),energy:'100000',added_days:params.added_days,price_sun_per_million_energy_day:price,
+        payment_sun:String(days*Number(price)/10),expires_at_ms:String(Date.now()+300000),...said.change});
       return signable(g,{new_end_ms:ends+days*DAY});
     },
     place_renewal:({params})=>{
@@ -224,17 +223,15 @@ test('the form asks first, says why not, and reckons as it is typed in',async t=
   p.hold.add('get_renewal');await p.open();
   assert.ok(p.form().includes('Checking the rental…')&&disabled(p.form()));
   await p.release('get_renewal');
-  assert.match(p.form(),/Days \(1 to 27\)/);assert.match(p.form(),/name="days"[^>]*value="1"/);assert.match(p.form(),/name="price"[^>]*value="60"/);
+  assert.match(p.form(),/Days \(1 to 27\)/);assert.match(p.form(),/name="days"[^>]*value="1"/);assert.ok(!p.form().includes('name="price"'));
   assert.ok(p.form().includes('<strong>6 TRX</strong>')&&p.form().includes('up to 6 TRX')&&p.form().includes(dateTime(p.ends+DAY))&&!disabled(p.form())&&!p.form().includes('Discount'));
   await p.type('renew','days','3');
   assert.ok(p.form().includes('<strong>18 TRX</strong>')&&p.form().includes(dateTime(p.ends+3*DAY)));
   await p.type('renew','days','28');
   assert.ok(p.form().includes('1 to 27 days now')&&disabled(p.form()));
-  await p.type('renew','days','3');await p.type('renew','price','4');
-  assert.ok(p.form().includes('below the minimum of the pool')&&disabled(p.form()));
   // Read anew with the page, what was typed stays.
-  await p.turn();
-  assert.match(p.form(),/name="price"[^>]*value="4"/);
+  await p.type('renew','days','3');await p.turn();
+  assert.match(p.form(),/name="days"[^>]*value="3"/);
   assert.ok(!/signer|nonce|lease|digest/i.test(p.form().replace(/<[^>]*>/g,'')));
   await p.open();assert.equal(p.form(),null);
 });
@@ -245,18 +242,17 @@ test('what cannot be renewed says why, and too few TRX say how many are needed',
   assert.ok(p.form().includes('A renewal is &lt;on&gt; its way.')&&disabled(p.form()));
   p.said.offer=new Error('This account pays for no such rental.');await p.open();await p.open();
   assert.ok(p.form().includes('This account pays for no such rental.')&&disabled(p.form()));
-  // 900,000 TRX are free; a price under the least of now is not offered.
-  p.said.offer=offered({energy:'100000000000',ends_at_ms:p.ends,price_sun_per_million_energy_day:'1',minimum_price_sun_per_million_energy_day:'10000000'});await p.open();await p.open();
-  assert.match(p.form(),/name="price"[^>]*value="10"/);
+  // 900,000 TRX are free.
+  p.said.offer=offered({energy:'100000000000',ends_at_ms:p.ends,price_sun_per_million_energy_day:'10000000'});await p.open();await p.open();
   assert.ok(p.form().includes('has 900,000 TRX free: 100,006 TRX more are needed.')&&disabled(p.form()));
 });
 
 test('prepared, reviewed, signed and handed in once; the outcome is told once',async t=>{
   const p=await page(t);
-  await p.open();await p.submit('renew',{days:'3',price:'60'});
+  await p.open();await p.submit('renew',{days:'3'});
   assert.deepEqual([p.dialog(),p.count('prepare_renewal'),p.signs.length],['Renewal of the rental',1,0]);
   const dialog=p.html.slice(p.html.indexOf('role="dialog"'));
-  for (const said of ['<span>Days added</span><strong>3</strong>','<strong>'+dateTime(p.ends+3*DAY)+'</strong>','<strong>100,000</strong>',tronAddress(RECEIVER),'<strong>18 TRX</strong>','<strong>up to 6 TRX</strong>','The network fee is paid even if the renewal fails. No new Energy is delivered: the rental only runs longer.'])
+  for (const said of ['<span>Days added</span><strong>3</strong>','<strong>'+dateTime(p.ends+3*DAY)+'</strong>','<strong>100,000</strong>',tronAddress(RECEIVER),'<span>Price per 1 Energy per day</span><strong>60 SUN</strong>','<strong>18 TRX</strong>','<strong>up to 6 TRX</strong>','The network fee is paid even if the renewal fails. No new Energy is delivered: the rental only runs longer.'])
     assert.ok(dialog.includes(said),said);
   assert.deepEqual(p.rows(),[]);
   await p.click('confirm-action');
@@ -277,10 +273,10 @@ test('prepared, reviewed, signed and handed in once; the outcome is told once',a
 test('other terms than were shown open no review; the wait for the network can be ended, and nothing is left',async t=>{
   const p=await page(t);
   await p.open();
-  p.said.change={fee_budget_sun:'7000000'};await p.submit('renew',{days:'3',price:'60'});
+  p.said.change={fee_budget_sun:'7000000'};await p.submit('renew',{days:'3'});
   assert.deepEqual([p.dialog(),p.signs.length,p.rows()],[null,0,[]]);
   assert.match(p.formError.message,/terms of the renewal have changed/);
-  p.said.change={};await p.submit('renew',{days:'3',price:'60'});
+  p.said.change={};await p.submit('renew',{days:'3'});
   p.said.refuse=Object.assign(new Error('later'),{status:200,refusal:{code:'operator_unavailable',message:'later'}});
   await p.click('confirm-action');p.signs[0].resolve(SIGNATURE);await settle();
   assert.ok(p.html.includes('Waiting for the network…')&&p.html.includes('Stop waiting'));

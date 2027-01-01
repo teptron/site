@@ -1181,8 +1181,7 @@
           "method": "prepare_renewal",
           "params": {
            "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
-           "added_days": "3",
-           "price_sun_per_million_energy_day": "60000000"
+           "added_days": "3"
           }
          }
         },
@@ -1229,8 +1228,7 @@
           "params": {
            "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
            "added_days": "1",
-           "times": "10",
-           "price_sun_per_million_energy_day": "60000000"
+           "times": "10"
           }
          }
         },
@@ -2262,7 +2260,6 @@
             "ends_at_ms": 1800086400000,
             "most_days": "30",
             "price_sun_per_million_energy_day": "60000000",
-            "minimum_price_sun_per_million_energy_day": "60000000",
             "added_stake_sun": "0",
             "max_fee_limit_sun": "7480000",
             "fee_budget_sun": "8120000",
@@ -7712,13 +7709,6 @@
        "null"
       ]
      },
-     "minimum_price_sun_per_million_energy_day": {
-      "type": [
-       "string",
-       "integer",
-       "null"
-      ]
-     },
      "added_stake_sun": {
       "type": [
        "string",
@@ -8029,16 +8019,11 @@
        "added_days": {
         "$ref": "#/components/schemas/Amount",
         "description": "How many whole days more, 1 to `most_days`"
-       },
-       "price_sun_per_million_energy_day": {
-        "$ref": "#/components/schemas/Amount",
-        "description": "Your price"
        }
       },
       "required": [
        "lease",
-       "added_days",
-       "price_sun_per_million_energy_day"
+       "added_days"
       ],
       "additionalProperties": false
      }
@@ -8440,17 +8425,12 @@
        "times": {
         "$ref": "#/components/schemas/Amount",
         "description": "How many renewals; `added_days` × `times` is 90 at most"
-       },
-       "price_sun_per_million_energy_day": {
-        "$ref": "#/components/schemas/Amount",
-        "description": "Your price, the same for all of them"
        }
       },
       "required": [
        "lease",
        "added_days",
-       "times",
-       "price_sun_per_million_energy_day"
+       "times"
       ],
       "additionalProperties": false
      }

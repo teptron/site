@@ -2220,7 +2220,6 @@ Answer, shortened, values made up:
     "ends_at_ms": 1800086400000,
     "most_days": "30",
     "price_sun_per_million_energy_day": "60000000",
-    "minimum_price_sun_per_million_energy_day": "60000000",
     "added_stake_sun": "0",
     "max_fee_limit_sun": "7480000",
     "fee_budget_sun": "8120000",
@@ -2244,7 +2243,7 @@ Answer, shortened, values made up:
 
 Whoever pays for a running rental may move its end by whole days, at any time and again and again, to at most 31 days from now: `most_days` tells by how many now. The Energy and its receiver stay. A rental you do not pay for is refused: `This account pays for no such rental.`
 
-Where it cannot be renewed now the answer is `"renewable": false` with the `reason`, a sentence, and `last`. `price_sun_per_million_energy_day` is the price of the order; you may name another, not under the minimum. `fee_budget_sun` is the most the network fee may take.
+Where it cannot be renewed now the answer is `"renewable": false` with the `reason`, a sentence, and `last`. `price_sun_per_million_energy_day` is what a renewal goes at: the price of the order, or the minimum of the pool where that is higher now. You name none. `fee_budget_sun` is the most the network fee may take.
 
 `last` is the last renewal of this rental, or the one named, as [place_renewal](#place_renewal) answers; null where there is none. One of yours named by its `renewal_id` is told of also when the rental is over.
 
@@ -2260,7 +2259,6 @@ Needs a session.
 | --- | --- |
 | `lease` | The rental, as in get_renewal |
 | `added_days` | How many whole days more, 1 to `most_days` |
-| `price_sun_per_million_energy_day` | Your price |
 
 POST /api/v1/rpc:
 
@@ -2270,8 +2268,7 @@ POST /api/v1/rpc:
   "method": "prepare_renewal",
   "params": {
     "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
-    "added_days": "3",
-    "price_sun_per_million_energy_day": "60000000"
+    "added_days": "3"
   }
 }
 ```
@@ -2319,7 +2316,7 @@ Answer, shortened, values made up:
 
 Keep the `id` of this request: it is the `renewal_id`. Nothing is held or written yet. All numbers in `grant` are decimal texts. Sign `signing_message` within five minutes.
 
-`payment_sun` is `energy` × `added_days` × the price / 1,000,000, rounded up, less the discount of `rental_terms` for that payment and `added_days` × 86,400 seconds, reckoned as for [an order](#prepare_order). The recovery time is not charged: no new Energy is delivered. The payment wallet must have `payment_sun` and `fee_budget_sun` free.
+`payment_sun` is `energy` × `added_days` × the price of get_renewal / 1,000,000, rounded up, less the discount of `rental_terms` for that payment and `added_days` × 86,400 seconds, reckoned as for [an order](#prepare_order). The recovery time is not charged: no new Energy is delivered. The payment wallet must have `payment_sun` and `fee_budget_sun` free.
 
 ### place_renewal
 
@@ -2419,7 +2416,6 @@ Needs a session.
 | `lease` | The rental, as in get_renewal |
 | `added_days` | How many whole days each renewal adds, 1 to 30 |
 | `times` | How many renewals; `added_days` × `times` is 90 at most |
-| `price_sun_per_million_energy_day` | Your price, the same for all of them |
 
 POST /api/v1/rpc:
 
@@ -2430,8 +2426,7 @@ POST /api/v1/rpc:
   "params": {
     "lease": "0a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4de40a4d",
     "added_days": "1",
-    "times": "10",
-    "price_sun_per_million_energy_day": "60000000"
+    "times": "10"
   }
 }
 ```
@@ -2482,7 +2477,7 @@ Answer, shortened, values made up:
 
 For a rental that runs; a new order may bring its own, by `renewal_times` in [prepare_order](#prepare_order). Nothing is held or written yet. `replaces` in `grant` is the `digest` of the automatic renewal that is on and ends with this one, or `none`.
 
-`payment_sun` is what one renewal pays, reckoned as for [prepare_renewal](#prepare_renewal). `reserved_sun` is what will be held: `payment_sun` and `fee_budget_sun`, `times` times. It must be free in the payment wallet, with what the one replaced holds.
+The price is that of `auto_offer`, the same for all of them. `payment_sun` is what one renewal pays, reckoned as for [prepare_renewal](#prepare_renewal). `reserved_sun` is what will be held: `payment_sun` and `fee_budget_sun`, `times` times. It must be free in the payment wallet, with what the one replaced holds.
 
 ### place_auto_renewal
 
@@ -2630,7 +2625,7 @@ Answer, shortened, values made up:
 }
 ```
 
-Signed [as a cancellation is](#sign-a-cancellation). It is about the renewals of this `digest` only: `why` other than `cancelled` says that they had ended otherwise before, and after `replaced` others are on, to be switched off by their own `digest`. What is held for the renewals not begun is free again. A renewal already on its way goes on to its outcome. The rental runs to its end.
+Signed [as a cancellation is](#sign-a-cancellation). It is about the renewals of this `digest` only: `why` other than `cancelled` says that they had ended otherwise before, `replaced` that others took their place, which have a `digest` of their own. What is held for the renewals not begun is free again. A renewal already on its way goes on to its outcome. The rental runs to its end.
 
 ### cancel_order
 
@@ -3166,7 +3161,7 @@ The contract will be made immutable: once it is final, no key will be able to ch
 
 Yes. An order is for at most 30 days. While its rental runs, whoever pays for it can renew it at any time, and again and again, to end up to 31 days from that moment: on the [Account](https://pool.example/#/account) tab, with Renew.
 
-You pay for the days added: Energy × price × days, less the discount. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.
+You pay for the days added: Energy × price × days, less the discount. The price is that of your order, or the lowest the pool takes now if that is higher. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.
 
 A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.
 

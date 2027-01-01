@@ -516,7 +516,7 @@ function activeLeases(state) {
     // The form of the rental being renewed stands under its row.
     (state.renew?.lease===r.order&&mayRenew(state,r)?'<tr class="renew-row"><td colspan="3">'+renewForm(state,{free:depositTotals(state.portfolio).available,field})+'</td></tr>':'');
   return '<section class="card"><div class="section-heading"><div><h2>Delegated Energy</h2></div></div>'+
-    (!state.active&&!state.activeError?empty('Rental data has not been received yet'):state.activeError?'<p class="muted">Rental data is temporarily unavailable.</p>':rows.length?'<div class="table-scroll"><table><thead><tr><th>Amount</th><th>Recipient</th><th>Expires</th></tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>':empty('No delegations in force yet','A rental for you or paid by you will appear here.'))+'</section>';
+    (!state.active&&!state.activeError?empty('Rental data has not been received yet'):state.activeError?'<p class="muted">Rental data is temporarily unavailable.</p>':rows.length?'<div class="table-scroll leases"><table><thead><tr><th>Amount</th><th>Recipient</th><th>Expires</th></tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>':empty('No delegations in force yet','A rental for you or paid by you will appear here.'))+'</section>';
 }
 // What can be done with the account's TRX and TEP. Each is a button in the
 // row of what it acts on; pressing it opens its form right under that row,

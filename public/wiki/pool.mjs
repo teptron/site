@@ -86,7 +86,7 @@ export const RENTERS={name:'renters',title:'For renters',items:({dashboard:d})=>
         IMMUTABLE]],
       ['renew','Can a rental run longer?',[
     'Yes. An order is for at most 30 days. While its rental runs, whoever pays for it can renew it at any time, and again and again, to end up to 31 days from that moment: on the <a class="inline-link" href="#/account">Account</a> tab, with Renew.',
-    'You pay for the days added: Energy × price × days, less the discount. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.',
+    'You pay for the days added: Energy × price × days, less the discount. The price is that of your order, or the lowest the pool takes now if that is higher. The recovery time is not charged again: no new Energy is delivered, the same Energy stays longer.',
     'A renewal is one transaction from your payment wallet, and it does not wait: what cannot be done now is refused with the reason. If the transaction fails, nothing is paid for the days, but its network fee is spent.',
     'It can also be renewed by itself. Tick &ldquo;Renew automatically&rdquo; in a new order, or later with Renew on the Account tab, and say how many times: each time it is for the period of the order again, at the price you signed, and all together for 90 days at most. The TRX for all of them, with the network fees, are held in your payment wallet from the start.',
     'Each renewal is paid shortly before the rental ends. You can change the number or switch it off at any time; what is held for the renewals not made is then free. It stops by itself, and frees the rest, when the pool has no stake for it, when a renewal fails, or when somebody else ends the rental.']],

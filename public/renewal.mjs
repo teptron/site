@@ -6,15 +6,15 @@
 // — so while the service only says "not now" it is handed in again as it is (`placeRenewal`),
 // and nothing is signed twice.
 import {ApiError,friendlyError,handlingEnded,readFailed} from './api.mjs';
-import {at,uint,parseUnits,formatUnits as amount,number,dateTime,tronAddress,escapeHtml as e} from './format.mjs';
-import {rentalPayment,rentalDiscount,discountOf,unitsInput,renewalTimes} from './forms.mjs';
+import {at,uint,formatUnits as amount,number,dateTime,tronAddress,escapeHtml as e} from './format.mjs';
+import {rentalPayment,rentalDiscount,discountOf,renewalTimes} from './forms.mjs';
 import {REVIEW_CLOSED} from './review.mjs';
 import {ORDER_SIGNATURE_SCHEME,UTF8_SIGNING_MODE,readableSigningText,renewalSigningMessage,seriesSigningMessage} from './signing.mjs';
 
 const DAY=86400,DAY_MS=DAY*1000;
 /// The longest a consent may stay good, from the chain's time (the signer takes none held longer).
 const MOST_WINDOW_MS=3600000;
-export const RENEW_DEFAULTS=Object.freeze({days:'1',price:''});
+export const RENEW_DEFAULTS=Object.freeze({days:'1'});
 export const AUTO_DEFAULTS=Object.freeze({renew:'',renew_times:'1'});
 export const AUTO_NOTE='The TRX for all renewals are held at once and the rest is free when you switch it off. A renewal that fails still costs its network fee, and none is made after it.';
 export const OFF_NOTE='In TronLink you will confirm a permission to switch off exactly these renewals. What is held for those not begun is free again; one begun before that is still paid and finished. The rental runs to its end.';
@@ -54,7 +54,7 @@ export function checkRenewal(answer,{lease,id}) {
   if (!record(answer)||answer.schema!==1||typeof answer.renewable!=='boolean'||(answer.last!==null&&!renewalRecord(answer.last,{lease,id}))) throw broken();
   if ((answer.auto??null)!==null&&!seriesRecord(answer.auto)||(answer.auto_offer??null)!==null&&!seriesOffer(answer.auto_offer)) throw broken();
   if (!answer.renewable) { if (typeof answer.reason!=='string'||!answer.reason) throw broken();return answer; }
-  if (!['energy','most_days','price_sun_per_million_energy_day','minimum_price_sun_per_million_energy_day','max_fee_limit_sun','fee_budget_sun'].every(key=>whole(answer[key]))
+  if (!['energy','most_days','price_sun_per_million_energy_day','max_fee_limit_sun','fee_budget_sun'].every(key=>whole(answer[key]))
     ||answer.most_days==='0'||!address(answer.receiver)||!address(answer.deposit)||!time(answer.ends_at_ms)) throw broken();
   return answer;
 }
@@ -65,21 +65,15 @@ export async function renewalStanding(api,{lease,id,session}) {
   return checkRenewal(await api.rpc('get_renewal',{lease,renewal_id:id},{session}),{lease,id}).last;
 }
 
-/// What the days typed cost at the price typed. No day of recovery is added, unlike in a new
-/// order: nothing is delivered anew. An error names the field it is about.
+/// What the days typed cost at the price of the offer. No day of recovery is added, unlike in a
+/// new order: nothing is delivered anew. An error names the field it is about.
 export function renewalQuote(form,offer,dashboard) {
   const days=at('days',()=>{
     const typed=String(form.days??'').trim(),most=BigInt(offer.most_days);
     if (!/^[1-9][0-9]{0,3}$/.test(typed)||BigInt(typed)>most) throw new Error(most===1n?'This rental can be renewed by 1 day now.':'This rental can be renewed by 1 to '+most+' days now.');
     return typed;
   });
-  const price=at('price',()=>{
-    const typed=parseUnits(form.price,6,'Price in SUN'),least=BigInt(offer.minimum_price_sun_per_million_energy_day);
-    if (BigInt(typed)<=0n) throw new Error('Price: the value must be greater than zero');
-    if (BigInt(typed)<least) throw new Error('The price is below the minimum of the pool: '+amount(least,6,6)+' SUN per 1 Energy per day.');
-    return typed;
-  });
-  const seconds=String(BigInt(days)*BigInt(DAY));
+  const price=offer.price_sun_per_million_energy_day,seconds=String(BigInt(days)*BigInt(DAY));
   const full=rentalPayment(offer.energy,seconds,price).estimated_payment_sun,off=discountOf(rentalDiscount(dashboard),full,seconds,1);
   const payment=uint(full)-uint(off);
   return {added_days:days,price_sun_per_million_energy_day:price,full_sun:full,discount_sun:off,payment_sun:payment.toString(),
@@ -127,13 +121,14 @@ export function validatePreparedSeries(prepared,scope,now=Date.now()) {
   if (!name(prepared.digest)||Number(g.expires_at_ms)<=now) throw new Error(TERMS_CHANGED);
   return message;
 }
+const priceLine=offer=>['Price per 1 Energy per day',amount(offer.price_sun_per_million_energy_day,6,6)+' SUN'];
 export function autoDetails(offer,quote) {
-  return [['Automatic renewals',quote.times+' × '+quote.added_days+(quote.added_days==='1'?' day':' days')],['Energy',number(offer.energy)],['Recipient',tronAddress(offer.receiver)],
+  return [['Automatic renewals',quote.times+' × '+quote.added_days+(quote.added_days==='1'?' day':' days')],['Energy',number(offer.energy)],['Recipient',tronAddress(offer.receiver)],priceLine(offer),
     ['Each renewal',amount(quote.payment_sun,6,6)+' TRX and a network fee up to '+amount(quote.fee_budget_sun,6,6)+' TRX'],['Total reserved on the deposit',amount(quote.most_sun,6,6)+' TRX']];
 }
 /// The lines of the review.
 export function renewalDetails(offer,quote) {
-  return [['Days added',quote.added_days],['Runs until',dateTime(quote.new_end_ms)],['Energy',number(offer.energy)],['Recipient',tronAddress(offer.receiver)],
+  return [['Days added',quote.added_days],['Runs until',dateTime(quote.new_end_ms)],['Energy',number(offer.energy)],['Recipient',tronAddress(offer.receiver)],priceLine(offer),
     ['Payment',amount(quote.payment_sun,6,6)+' TRX'],['Network fee','up to '+amount(offer.fee_budget_sun,6,6)+' TRX']];
 }
 
@@ -230,7 +225,7 @@ export function renewButton(state,row) {
 /// before, and others may be on in their place.
 function offOutcome({why}) {
   if (why==='cancelled') return ['The renewals you chose are off. One already on its way is still finished.'];
-  if (why==='replaced') return ['The renewals you chose had been replaced by others, which are still on. Switch those off separately.','warning'];
+  if (why==='replaced') return ['The renewals you chose were replaced. If you want to stop the current renewals, check the rental and switch them off separately.','warning'];
   return ['The renewals you chose had already ended. Nothing was switched off.','warning'];
 }
 /// "Renew automatically" of a form.
@@ -242,7 +237,7 @@ export function renewCheck(on,form) {
 /// by hand may have none, that is said.
 function autoForm(state,offer,{free,field}) {
   const on=offer.auto?.state==='on'?offer.auto:null,may=offer.auto_offer??null,typed=state.forms['auto-renew'];
-  if (!on&&!may) return offer.renewable?'<p class="small muted">This rental cannot be renewed automatically. A new order can.</p>':'';
+  if (!on&&!may) return offer.renewable?'<p class="small muted renew-form">This rental cannot be renewed automatically. A new order can.</p>':'';
   const trx=sun=>e(amount(sun,6,6))+' TRX',row=(label,value)=>'<div><span class="muted">'+label+'</span><strong>'+value+'</strong></div>',shown=typed.renew==='on';
   let quote=null,wrong=null;
   if (may&&shown) try { quote=autoQuote(typed,may); } catch (error) { wrong=error; }
@@ -269,14 +264,13 @@ function manualForm(state,{free,field}) {
   if (shown.error) return form('<p class="small danger-text" role="alert">'+e(shown.error)+'</p>'+submit(false));
   if (!offer) return form('<p class="small muted" role="status">Checking the rental…</p>'+submit(false));
   if (!offer.renewable) return form('<p class="small" role="status">'+e(friendlyError(offer.reason))+'</p>'+submit(false));
-  const typed=state.forms.renew,least=offer.minimum_price_sun_per_million_energy_day;
+  const typed=state.forms.renew;
   let quote=null,wrong=null;
   try { quote=renewalQuote(typed,offer,state.dashboard); } catch (error) { wrong=error; }
   const lacks=quote?shortfall(quote,free):null,trx=sun=>e(amount(sun,6,6))+' TRX';
   const mark=key=>wrong?.field===key?' aria-invalid="true"':'';
   const row=(label,value)=>'<div><span class="muted">'+label+'</span><strong>'+value+'</strong></div>';
   return form(field('days','Days ('+(offer.most_days==='1'?'1 at most':'1 to '+number(offer.most_days))+')',typed.days,{id:'renew-days',placeholder:'1',unit:'days',extra:'maxlength="2" inputmode="numeric"'+mark('days')})+
-    field('price','Price per 1 Energy per day',typed.price,{id:'renew-price',placeholder:least==='0'?'':'Min '+amount(least,6,6),unit:'SUN',extra:mark('price').trim()})+
     '<div class="quote-box" aria-live="polite">'+
       // After a submission the same remark stands beside its field; it is not said twice.
       (wrong&&state.formError?.form!=='renew'?'<div class="quote-error danger-text small" role="alert">'+e(wrong.message)+'</div>':'')+
@@ -304,11 +298,6 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
       // The number typed stays; what is on is shown first, and once more when it is another.
       if (shown.series!==(on?.digest??null)+'/'+(on?.left??'')) { shown.series=(on?.digest??null)+'/'+(on?.left??'');state.forms['auto-renew']=on?{renew:'on',renew_times:on.left}:{...AUTO_DEFAULTS}; }
       shown.offer=offer;shown.error=null;
-      if (offer.renewable&&!shown.filled) {
-        // The price of the order, or the least the pool takes now where that is more.
-        const [price,least]=[offer.price_sun_per_million_energy_day,offer.minimum_price_sun_per_million_energy_day].map(BigInt);
-        state.forms.renew={...RENEW_DEFAULTS,price:unitsInput(price>least?price:least,6)};shown.filled=true;
-      }
     } catch (error) {
       if (!current()) return;
       const refused=error instanceof ApiError&&error.kind==='operation';
@@ -325,7 +314,7 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
     open(lease) {
       this.close();
       if (!state.owner||!name(lease)) return;
-      state.renew={lease,offer:null,error:null,filled:false};render();
+      state.renew={lease,offer:null,error:null};render();
       return read();
     },
     prepareAuto() {
@@ -337,7 +326,7 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
         still();
         const quote=autoQuote(input,offer),id=requestId('auto-renewal');
         const scope={series_id:id,network_id:state.config.network_id,pool:state.config.pool,owner:state.owner,offer,quote,replaces:on?.digest??'none'};
-        const prepared=await api.rpc('prepare_auto_renewal',{lease:shown.lease,added_days:offer.added_days,times:quote.times,price_sun_per_million_energy_day:offer.price_sun_per_million_energy_day},{id});
+        const prepared=await api.rpc('prepare_auto_renewal',{lease:shown.lease,added_days:offer.added_days,times:quote.times},{id});
         still();
         try { validatePreparedSeries(prepared,scope); } catch (error) { if (error.changed) read();throw error; }
         state.confirm={kind:'auto-renewal',title:'Automatic renewal of the rental',prepared,scope,id,details:autoDetails(offer,quote),note:AUTO_NOTE};
@@ -408,7 +397,7 @@ export function createRenewals({state,api,ledger,working,requireWallet,fresh,fre
         const quote=renewalQuote(input,offer,dashboard);
         if (shortfall(quote,free())) throw new Error('Not enough TRX on the payment wallet for this renewal.');
         const id=requestId('renewal'),scope={renewal_id:id,lease:shown.lease,network_id:state.config.network_id,pool:state.config.pool,owner:state.owner,offer,quote,head_ms:dashboard.head.time};
-        const prepared=await api.rpc('prepare_renewal',{lease:shown.lease,added_days:quote.added_days,price_sun_per_million_energy_day:quote.price_sun_per_million_energy_day},{id});
+        const prepared=await api.rpc('prepare_renewal',{lease:shown.lease,added_days:quote.added_days},{id});
         still();
         // Other terms than were shown: what is offered now is read, to be shown first.
         try { validatePreparedRenewal(prepared,scope); } catch (error) { if (error.changed) read();throw error; }
